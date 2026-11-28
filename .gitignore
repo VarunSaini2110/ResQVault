@@ -22,7 +22,6 @@ pptx_enhanced_temp
 project_submission_ete/pptx_enhanced_temp
 project_submission_ete/*.py
 project_submission_ete/*.md
-vercel.json
 netlify.toml
 
 # Legacy Scratch Scripts & Earlier Project Files
