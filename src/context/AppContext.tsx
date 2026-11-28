@@ -15,7 +15,11 @@ import {
   logAccessEventBackend,
   fetchUsersBackend
 } from '../lib/api'
-import { syncPatientToSupabase, syncAuditLogToSupabase } from '../lib/supabase'
+import {
+  syncPatientToSupabase,
+  syncAuditLogToSupabase,
+  subscribeToSupabaseRealtime
+} from '../lib/supabase'
 
 export const DEFAULT_USERS: UserAccount[] = [
   {
@@ -203,6 +207,54 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           setUsersList(backendUsers)
         }
       }).catch(() => {})
+    }
+  }, [isOfflineMode])
+
+  // Real-Time Supabase Cloud PostgreSQL Channel Subscription
+  useEffect(() => {
+    if (isOfflineMode) return
+
+    const unsubscribe = subscribeToSupabaseRealtime(
+      newLog => {
+        if (!newLog) return
+        addNotification({
+          type: 'CLOUD_SYNC',
+          title: '⚡ Supabase Realtime Sync',
+          message: `${newLog.doctor_name || 'Practitioner'} accessed ${newLog.patient_id} (${newLog.purpose || 'Verification'}) • Realtime PostgreSQL`,
+          patientId: newLog.patient_id
+        })
+      },
+      updated => {
+        if (updated && updated.id) {
+          setPatients(prev =>
+            prev.map(p =>
+              p.id === updated.id
+                ? {
+                    ...p,
+                    bloodGroup: updated.blood_group || p.bloodGroup,
+                    organDonor: updated.organ_donor !== undefined ? Boolean(updated.organ_donor) : p.organDonor
+                  }
+                : p
+            )
+          )
+        }
+      },
+      beacon => {
+        if (!beacon) return
+        addNotification({
+          type: 'DISPATCH_ALERT',
+          title: '🚑 Live 108 Incident Telemetry',
+          message: `Incident pin for patient ${beacon.patient_id} assigned to ${beacon.allocated_unit || 'Ambulance 108'}.`,
+          patientId: beacon.patient_id,
+          meta: {
+            coordinates: { lat: Number(beacon.latitude), lng: Number(beacon.longitude) }
+          }
+        })
+      }
+    )
+
+    return () => {
+      unsubscribe()
     }
   }, [isOfflineMode])
 

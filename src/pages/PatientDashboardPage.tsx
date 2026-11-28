@@ -58,7 +58,7 @@ export default function PatientDashboardPage() {
   const [inputAbha, setInputAbha] = useState('91-8821-4910-3329')
   const [inputOtp, setInputOtp] = useState('482910')
   const [activeTab, setActiveTab] = useState<'CARD' | 'VITALS' | 'RECORDS' | 'AUDIT'>('CARD')
-  const [cardTheme, setCardTheme] = useState<'OBSIDIAN' | 'CRIMSON' | 'COBALT'>('OBSIDIAN')
+  const [cardTheme, setCardTheme] = useState<'OBSIDIAN' | 'CRIMSON' | 'COBALT' | 'HAZARD_YELLOW' | 'PRINT_WHITE'>('OBSIDIAN')
   const [cardFormat, setCardFormat] = useState<'WALLET' | 'STICKER' | 'LOCKSCREEN'>('WALLET')
 
   const primaryContact = patient.emergencyContacts.find(c => c.isPrimary) || patient.emergencyContacts[0]
@@ -314,16 +314,20 @@ export default function PatientDashboardPage() {
 
   const triageUrl = `${window.location.origin}/emergency/${patient.id}`
 
-  // Card theme styling helper
+  // Card theme styling helper with high-contrast safety modes
   const getCardThemeClasses = () => {
     switch (cardTheme) {
+      case 'HAZARD_YELLOW':
+        return 'bg-gradient-to-br from-amber-950 via-slate-900 to-yellow-950 border-amber-400 shadow-xl shadow-amber-500/10'
+      case 'PRINT_WHITE':
+        return 'bg-slate-900 border-2 border-slate-300 shadow-2xl'
       case 'CRIMSON':
-        return 'bg-gradient-to-br from-red-950 via-slate-900 to-red-900 border-red-500/50'
+        return 'bg-gradient-to-br from-red-950 via-slate-900 to-red-900 border-red-500/60 shadow-xl shadow-red-500/10'
       case 'COBALT':
-        return 'bg-gradient-to-br from-indigo-950 via-slate-900 to-blue-900 border-indigo-500/50'
+        return 'bg-gradient-to-br from-indigo-950 via-slate-900 to-blue-900 border-indigo-500/60 shadow-xl shadow-indigo-500/10'
       case 'OBSIDIAN':
       default:
-        return 'bg-gradient-to-br from-slate-900 via-slate-900 to-slate-950 border-slate-700/80'
+        return 'bg-gradient-to-br from-slate-900 via-slate-900 to-slate-950 border-slate-700/80 shadow-2xl'
     }
   }
 
@@ -622,36 +626,55 @@ export default function PatientDashboardPage() {
                 </button>
               </div>
 
-              {/* Theme Selector (for Wallet Card) */}
-              {cardFormat === 'WALLET' && (
-                <div className="flex items-center gap-1.5 bg-slate-900 border border-slate-800 p-1 rounded-xl text-xs">
-                  <Palette size={13} className="text-indigo-400 ml-1" />
-                  <button
-                    onClick={() => setCardTheme('OBSIDIAN')}
-                    className={`px-2 py-0.5 rounded-lg font-bold text-[10px] ${
-                      cardTheme === 'OBSIDIAN' ? 'bg-slate-800 text-white' : 'text-slate-400'
-                    }`}
-                  >
-                    Dark
-                  </button>
-                  <button
-                    onClick={() => setCardTheme('CRIMSON')}
-                    className={`px-2 py-0.5 rounded-lg font-bold text-[10px] ${
-                      cardTheme === 'CRIMSON' ? 'bg-red-600 text-white' : 'text-slate-400'
-                    }`}
-                  >
-                    Crimson
-                  </button>
-                  <button
-                    onClick={() => setCardTheme('COBALT')}
-                    className={`px-2 py-0.5 rounded-lg font-bold text-[10px] ${
-                      cardTheme === 'COBALT' ? 'bg-indigo-600 text-white' : 'text-slate-400'
-                    }`}
-                  >
-                    Cobalt
-                  </button>
-                </div>
-              )}
+              {/* High-Contrast Safety Color Toggles (All Formats) */}
+              <div className="flex flex-wrap items-center gap-1.5 bg-slate-900 border border-slate-800 p-1 rounded-xl text-xs">
+                <Palette size={13} className="text-slate-400 ml-1 flex-shrink-0" />
+                <button
+                  onClick={() => setCardTheme('OBSIDIAN')}
+                  className={`px-2 py-0.5 rounded-lg font-bold text-[10px] transition ${
+                    cardTheme === 'OBSIDIAN' ? 'bg-slate-800 text-white shadow-sm' : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                  title="Dark Obsidian theme"
+                >
+                  Dark
+                </button>
+                <button
+                  onClick={() => setCardTheme('HAZARD_YELLOW')}
+                  className={`px-2 py-0.5 rounded-lg font-bold text-[10px] transition ${
+                    cardTheme === 'HAZARD_YELLOW' ? 'bg-amber-500 text-slate-950 font-black shadow-sm' : 'text-amber-400/80 hover:text-amber-300'
+                  }`}
+                  title="High-Visibility Reflective Safety Yellow for Helmets & Night Highway"
+                >
+                  High-Vis Yellow
+                </button>
+                <button
+                  onClick={() => setCardTheme('CRIMSON')}
+                  className={`px-2 py-0.5 rounded-lg font-bold text-[10px] transition ${
+                    cardTheme === 'CRIMSON' ? 'bg-red-600 text-white shadow-sm' : 'text-red-400/80 hover:text-red-300'
+                  }`}
+                  title="Paramedic Red Cross theme"
+                >
+                  Red Alert
+                </button>
+                <button
+                  onClick={() => setCardTheme('COBALT')}
+                  className={`px-2 py-0.5 rounded-lg font-bold text-[10px] transition ${
+                    cardTheme === 'COBALT' ? 'bg-indigo-600 text-white shadow-sm' : 'text-indigo-400/80 hover:text-indigo-300'
+                  }`}
+                  title="Cobalt Hospital theme"
+                >
+                  Cobalt
+                </button>
+                <button
+                  onClick={() => setCardTheme('PRINT_WHITE')}
+                  className={`px-2 py-0.5 rounded-lg font-bold text-[10px] transition ${
+                    cardTheme === 'PRINT_WHITE' ? 'bg-white text-slate-950 font-bold shadow-sm' : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                  title="Clean White for PVC cards and zero-ink home printing"
+                >
+                  Print White
+                </button>
+              </div>
             </div>
 
             {/* FORMAT 1: WALLET SMART CARD */}
@@ -815,7 +838,7 @@ export default function PatientDashboardPage() {
             {/* Actions for Card */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <button
-                onClick={() => downloadEmergencyCardPng(patient, cardFormat)}
+                onClick={() => downloadEmergencyCardPng(patient, cardFormat, cardTheme)}
                 className="py-3 px-3 bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-lg shadow-red-600/30 transition active:scale-95"
               >
                 <Download size={14} /> Download HD Image (PNG)

@@ -91,3 +91,54 @@ export async function fetchSupabaseAuditLogs(patientId: string) {
     return []
   }
 }
+
+/**
+ * Real-time channel listener for cloud PostgreSQL changes.
+ * Listens for inserts in `access_logs`, `patients`, and `dispatch_beacons`.
+ */
+export function subscribeToSupabaseRealtime(
+  onAccessLogInsert?: (log: any) => void,
+  onPatientUpdate?: (patient: any) => void,
+  onBeaconInsert?: (beacon: any) => void
+) {
+  if (!isSupabaseConfigured()) return () => {}
+
+  try {
+    const channel = supabase
+      .channel('resqvault-realtime-events')
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'access_logs' },
+        payload => {
+          console.log('[Supabase Realtime] New access log:', payload.new)
+          onAccessLogInsert?.(payload.new)
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'patients' },
+        payload => {
+          console.log('[Supabase Realtime] Patient record updated:', payload.new)
+          onPatientUpdate?.(payload.new)
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'dispatch_beacons' },
+        payload => {
+          console.log('[Supabase Realtime] New dispatch beacon:', payload.new)
+          onBeaconInsert?.(payload.new)
+        }
+      )
+      .subscribe(status => {
+        console.log('[Supabase Realtime Channel Status]:', status)
+      })
+
+    return () => {
+      supabase.removeChannel(channel)
+    }
+  } catch (err) {
+    console.warn('[Supabase Realtime Initialization Notice]:', err)
+    return () => {}
+  }
+}

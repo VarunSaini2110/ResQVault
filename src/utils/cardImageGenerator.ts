@@ -6,7 +6,8 @@ import type { PatientProfile } from '../types'
  */
 export function downloadEmergencyCardPng(
   patient: PatientProfile,
-  format: 'WALLET' | 'STICKER' | 'LOCKSCREEN' = 'WALLET'
+  format: 'WALLET' | 'STICKER' | 'LOCKSCREEN' = 'WALLET',
+  theme: string = 'OBSIDIAN'
 ): void {
   const canvas = document.createElement('canvas')
   const ctx = canvas.getContext('2d')
@@ -26,19 +27,36 @@ export function downloadEmergencyCardPng(
     canvas.width = 1050
     canvas.height = 600
 
-    // 1. Dark Gradient Background
+    // 1. Dynamic Contrast Gradient Background
     const bgGrad = ctx.createLinearGradient(0, 0, 1050, 600)
-    bgGrad.addColorStop(0, '#020617')
-    bgGrad.addColorStop(0.5, '#0f172a')
-    bgGrad.addColorStop(1, '#1e1b4b')
+    if (theme === 'HAZARD_YELLOW') {
+      bgGrad.addColorStop(0, '#1c1917')
+      bgGrad.addColorStop(0.5, '#292524')
+      bgGrad.addColorStop(1, '#451a03')
+    } else if (theme === 'CRIMSON') {
+      bgGrad.addColorStop(0, '#450a0a')
+      bgGrad.addColorStop(0.5, '#0f172a')
+      bgGrad.addColorStop(1, '#7f1d1d')
+    } else if (theme === 'COBALT') {
+      bgGrad.addColorStop(0, '#1e1b4b')
+      bgGrad.addColorStop(0.5, '#0f172a')
+      bgGrad.addColorStop(1, '#1e3a8a')
+    } else if (theme === 'PRINT_WHITE') {
+      bgGrad.addColorStop(0, '#f8fafc')
+      bgGrad.addColorStop(1, '#e2e8f0')
+    } else {
+      bgGrad.addColorStop(0, '#020617')
+      bgGrad.addColorStop(0.5, '#0f172a')
+      bgGrad.addColorStop(1, '#1e1b4b')
+    }
     ctx.fillStyle = bgGrad
     ctx.roundRect ? ctx.roundRect(0, 0, 1050, 600, 32) : ctx.rect(0, 0, 1050, 600)
     ctx.fill()
 
     // 2. Outer Border
-    ctx.strokeStyle = '#334155'
-    ctx.lineWidth = 4
-    if (ctx.roundRect) ctx.roundRect(2, 2, 1046, 596, 30)
+    ctx.strokeStyle = theme === 'HAZARD_YELLOW' ? '#f59e0b' : theme === 'CRIMSON' ? '#ef4444' : '#334155'
+    ctx.lineWidth = 6
+    if (ctx.roundRect) ctx.roundRect(3, 3, 1044, 594, 30)
     ctx.stroke()
 
     // 3. Top Header Bar
