@@ -60,11 +60,11 @@ const DEFAULT_NOTIFICATIONS: SystemNotification[] = [
   {
     id: 'notif-1',
     type: 'EMERGENCY_SCAN',
-    title: '🚨 Roadside QR Scan Detected',
-    message: 'Varun Saini (RQV-8821) scanned near NH-44 Ambala. Critical vital triage loaded in 1.4s. Automated SMS dispatched to guardian.',
+    title: '🚨 Roadside QR Scan Logged',
+    message: 'Varun Saini (RQV-8821) roadside QR scanned. Critical emergency vitals loaded in 1.4s. Automated SMS dispatched to guardian.',
     timestamp: '2 mins ago',
     patientId: 'RQV-8821',
-    read: false,
+    read: true,
     meta: { coordinates: { lat: 30.7046, lng: 76.7179 }, phone: '+91 98765 43210' }
   },
   {
@@ -74,7 +74,7 @@ const DEFAULT_NOTIFICATIONS: SystemNotification[] = [
     message: 'Dynamic 6-digit consent OTP dispatched for clinical decryption. Active 300s window.',
     timestamp: '8 mins ago',
     patientId: 'RQV-8821',
-    read: false,
+    read: true,
     meta: { otpCode: '482910', phone: '+91 98765 43210' }
   },
   {

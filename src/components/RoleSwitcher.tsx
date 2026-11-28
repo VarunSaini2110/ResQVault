@@ -3,7 +3,6 @@ import {
   Stethoscope,
   ShieldAlert,
   UserCheck,
-  Radio,
   ChevronDown,
   Check,
   Shield
@@ -45,10 +44,10 @@ export const RoleSwitcher: React.FC = () => {
   const roles: RoleOption[] = [
     {
       role: 'FIRST_RESPONDER_PARAMEDIC',
-      name: 'Paramedic Team 108',
+      name: 'Paramedic Team',
       title: 'Paramedic',
       identifier: 'PB-EMT-4410',
-      organization: 'CATS Trauma Rescue 108',
+      organization: 'Emergency Trauma First Responder',
       icon: <ShieldAlert size={14} className="text-red-400" />,
       color: 'border-red-500/50 text-red-300',
       badgeBg: 'bg-red-950/60',
@@ -75,17 +74,6 @@ export const RoleSwitcher: React.FC = () => {
       color: 'border-emerald-500/50 text-emerald-300',
       badgeBg: 'bg-emerald-950/60',
       landingRoute: '/dashboard'
-    },
-    {
-      role: 'AMBULANCE_DISPATCHER',
-      name: 'State Highway Dispatch',
-      title: 'Dispatcher',
-      identifier: 'PB-DSP-0108',
-      organization: 'State Highway Emergency Command',
-      icon: <Radio size={14} className="text-amber-400" />,
-      color: 'border-amber-500/50 text-amber-300',
-      badgeBg: 'bg-amber-950/60',
-      landingRoute: '/dispatch'
     }
   ]
 
@@ -119,7 +107,7 @@ export const RoleSwitcher: React.FC = () => {
               <span>RBAC Identity Selector</span>
             </div>
             <span className="text-[10px] font-mono text-slate-400 px-1.5 py-0.5 rounded bg-slate-800">
-              4 Roles
+              3 Portals
             </span>
           </div>
 

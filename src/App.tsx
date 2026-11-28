@@ -1,7 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom'
 import { AppProvider } from './context/AppContext'
 import ResQNavbar from './components/ResQNavbar'
-import OfflineModeBanner from './components/OfflineModeBanner'
 import AuthModal from './components/AuthModal'
 import { ToastNotification } from './components/ToastNotification'
 import LandingPage from './pages/LandingPage'
@@ -9,7 +8,6 @@ import PatientDashboardPage from './pages/PatientDashboardPage'
 import DoctorPortalPage from './pages/DoctorPortalPage'
 import EmergencyTriagePage from './pages/EmergencyTriagePage'
 import ArchitectureSecurityPage from './pages/ArchitectureSecurityPage'
-import AmbulanceDispatchPage from './pages/AmbulanceDispatchPage'
 import EmergencySimulatorPage from './pages/EmergencySimulatorPage'
 import QRScannerPage from './pages/QRScannerPage'
 
@@ -17,7 +15,6 @@ function LayoutWithNav() {
   return (
     <div className="min-h-screen bg-[#090d16] flex flex-col">
       <ResQNavbar />
-      <OfflineModeBanner />
       <ToastNotification />
       <main className="flex-1">
         <Outlet />
@@ -39,7 +36,7 @@ export default function App() {
             <Route path="/doctor" element={<DoctorPortalPage />} />
             <Route path="/emergency/:patientId" element={<EmergencyTriagePage />} />
             <Route path="/scanner" element={<QRScannerPage />} />
-            <Route path="/dispatch" element={<AmbulanceDispatchPage />} />
+            <Route path="/dispatch" element={<Navigate to="/" replace />} />
             <Route path="/simulator" element={<EmergencySimulatorPage />} />
             <Route path="/architecture" element={<ArchitectureSecurityPage />} />
           </Route>
