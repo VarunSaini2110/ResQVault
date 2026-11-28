@@ -86,7 +86,7 @@ export default function ResQNavbar() {
             }`}
           >
             <ShieldAlert size={13} className={isEmergency ? 'text-white' : 'text-red-400'} />
-            <span>Triage</span>
+            <span>Emergency</span>
           </Link>
 
           <Link
@@ -177,7 +177,7 @@ export default function ResQNavbar() {
           }`}
         >
           <ShieldAlert size={15} />
-          <span>Triage</span>
+          <span>Emergency</span>
         </Link>
         <Link
           to="/dispatch"

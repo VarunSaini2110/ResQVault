@@ -24,7 +24,7 @@ export const INITIAL_PATIENT: PatientProfile = {
   emergencyContacts: [
     {
       id: 'c1',
-      name: 'Rajesh Saini (Father)',
+      name: 'Rajesh Saini',
       relationship: 'Father',
       phone: '+91 98765 43210',
       email: 'rajesh.saini@gmail.com',
@@ -32,7 +32,7 @@ export const INITIAL_PATIENT: PatientProfile = {
     },
     {
       id: 'c2',
-      name: 'Sunita Saini (Mother)',
+      name: 'Sunita Saini',
       relationship: 'Mother',
       phone: '+91 98765 43211',
       email: 'sunita.saini@gmail.com',
@@ -129,7 +129,7 @@ export const PATIENT_2: PatientProfile = {
   emergencyContacts: [
     {
       id: 'c2-1',
-      name: 'Rohan Roy (Spouse)',
+      name: 'Rohan Roy',
       relationship: 'Spouse',
       phone: '+91 98112 34568',
       email: 'rohan.roy@gmail.com',
@@ -205,7 +205,7 @@ export const PATIENT_3: PatientProfile = {
   emergencyContacts: [
     {
       id: 'c3-1',
-      name: 'Gurmeet Kaur (Wife)',
+      name: 'Gurmeet Kaur',
       relationship: 'Spouse',
       phone: '+91 98450 11224',
       email: 'gurmeet.kaur@gmail.com',
@@ -213,7 +213,7 @@ export const PATIENT_3: PatientProfile = {
     },
     {
       id: 'c3-2',
-      name: 'Capt. Aman Singh (Son)',
+      name: 'Capt. Aman Singh',
       relationship: 'Son',
       phone: '+91 98450 11225',
       email: 'aman.singh@army.in',

@@ -856,7 +856,7 @@ export default function PatientDashboardPage() {
                 target="_blank"
                 className="py-3 px-3 bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 transition active:scale-95"
               >
-                <ExternalLink size={14} /> Test Triage View
+                <ExternalLink size={14} /> View Emergency Card
               </Link>
             </div>
           </div>

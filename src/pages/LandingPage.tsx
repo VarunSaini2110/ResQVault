@@ -51,7 +51,7 @@ export default function LandingPage() {
           </h1>
 
           <p className="text-lg sm:text-2xl font-bold text-slate-200 max-w-2xl mx-auto leading-snug">
-            Immediate Health Triage for the{' '}
+            Immediate Emergency Medical ID for the{' '}
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-500 via-rose-400 to-amber-400">
               Trauma Golden Hour
             </span>
@@ -97,7 +97,7 @@ export default function LandingPage() {
                 <Scan size={15} /> Emergency Response Demonstration
               </div>
               <h2 className="text-xl font-bold text-white">
-                Simulate Roadside Emergency Triage
+                Simulate Roadside Emergency ID
               </h2>
               <p className="text-xs text-slate-400 max-w-xl">
                 Test how a paramedic or Good Samaritan instantly accesses critical blood groups and allergy flags during vehicular trauma:
@@ -162,7 +162,7 @@ export default function LandingPage() {
                     <ShieldAlert size={18} />
                   </div>
                   <div>
-                    <h3 className="text-base font-bold text-white">Roadside Triage</h3>
+                    <h3 className="text-base font-bold text-white">Emergency ID</h3>
                     <span className="text-[10px] text-slate-400 font-mono">Tier 1 • Public Layer</span>
                   </div>
                 </div>
@@ -195,7 +195,7 @@ export default function LandingPage() {
               to={`/emergency/${selectedCaseId}`}
               className="w-full py-2.5 bg-red-600 hover:bg-red-500 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
             >
-              <span>Launch Roadside Triage</span>
+              <span>View Emergency Profile</span>
               <ArrowRight size={14} />
             </Link>
           </div>
@@ -381,7 +381,7 @@ export default function LandingPage() {
 
           <div className="flex items-center gap-6 text-slate-400">
             <Link to="/emergency/RQV-8821" className="hover:text-white transition-colors">
-              Roadside Triage
+              Emergency ID
             </Link>
             <Link to="/doctor" className="hover:text-white transition-colors">
               Doctor Portal

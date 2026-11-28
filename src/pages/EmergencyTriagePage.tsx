@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import {
   AlertTriangle,
@@ -11,7 +11,11 @@ import {
   ChevronRight,
   Copy,
   Check,
-  Printer
+  Printer,
+  ShieldCheck,
+  Activity,
+  Pill,
+  Clock
 } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { playEmergencyAlertSound } from '../utils/soundEffects'
@@ -27,39 +31,24 @@ export default function EmergencyTriagePage() {
   const [isSpeaking, setIsSpeaking] = useState(false)
   const [copiedLink, setCopiedLink] = useState(false)
   const [copiedHandover, setCopiedHandover] = useState(false)
+  const hasLoggedRef = useRef<string | null>(null)
 
-  const handleCopyHandover = () => {
-    const lat = coords?.lat || 30.7046
-    const lng = coords?.lng || 76.7179
-    const handoverSummary = `🚨 RESQVAULT EMERGENCY TRAUMA HANDOVER REPORT
---------------------------------------------------
-PATIENT: ${currentPatient.name} (${currentPatient.age} Yrs, ${currentPatient.gender})
-CASE ID: ${currentPatient.id}
-BLOOD GROUP: ${currentPatient.bloodGroup} (Organ Donor: ${currentPatient.organDonor ? 'Opted In' : 'Standard'})
+  // Clean contact names by removing any existing redundant parenthesis like "(Father)"
+  const cleanName = (name: string) => name.replace(/\s*\([^)]*\)\s*/g, '').trim()
 
-CRITICAL ALLERGIES:
-${currentPatient.criticalAllergies.length > 0 ? currentPatient.criticalAllergies.map(a => `• ${a}`).join('\n') : '• No Known Drug Allergies (NKDA)'}
+  const primaryContact =
+    currentPatient.emergencyContacts.find(c => c.isPrimary) ||
+    currentPatient.emergencyContacts[0]
 
-CHRONIC CONDITIONS:
-${currentPatient.chronicConditions.length > 0 ? currentPatient.chronicConditions.map(c => `• ${c}`).join('\n') : '• None reported'}
-
-EMERGENCY GUARDIAN (ICE):
-${primaryContact ? `${primaryContact.name} (${primaryContact.relationship}) - ${primaryContact.phone}` : 'N/A'}
-
-ROADSIDE GPS COORDINATES:
-${lat}° N, ${lng}° E (https://maps.google.com/?q=${lat},${lng})
-
-TIMESTAMP: ${new Date().toLocaleString()}
---------------------------------------------------
-Authenticated via ResQVault Level-1 Public Triage Layer`
-
-    navigator.clipboard.writeText(handoverSummary)
-    setCopiedHandover(true)
-    setTimeout(() => setCopiedHandover(false), 2500)
-  }
+  const secondaryContact =
+    currentPatient.emergencyContacts.find(c => !c.isPrimary)
 
   useEffect(() => {
-    // 0. Play audible triage confirmation sound
+    // Prevent duplicate access log spam on rapid re-renders or StrictMode remounts
+    if (hasLoggedRef.current === currentPatient.id) return
+    hasLoggedRef.current = currentPatient.id
+
+    // 0. Play audible emergency confirmation chime
     try {
       playEmergencyAlertSound()
     } catch (_e) {}
@@ -69,9 +58,9 @@ Authenticated via ResQVault Level-1 Public Triage Layer`
       {
         doctorName: 'Emergency First Responder / Paramedic',
         doctorLicense: 'PUBLIC-SCAN',
-        hospitalName: 'Roadside Trauma Triage Incident',
+        hospitalName: 'Roadside Emergency Response Incident',
         timestamp: new Date().toLocaleString(),
-        purpose: 'Emergency QR Triage Scan',
+        purpose: 'Emergency QR Identity Resolution',
         verificationMethod: 'EMERGENCY_SCAN',
         status: 'ACTIVE'
       },
@@ -104,7 +93,37 @@ Authenticated via ResQVault Level-1 Public Triage Layer`
     } else {
       handleRegisterBeacon(30.7046, 76.7179)
     }
-  }, [currentPatient.id])
+  }, [currentPatient.id, addAccessLog])
+
+  const handleCopyHandover = () => {
+    const lat = coords?.lat || 30.7046
+    const lng = coords?.lng || 76.7179
+    const handoverSummary = `🚨 RESQVAULT EMERGENCY TRAUMA HANDOVER REPORT
+--------------------------------------------------
+PATIENT: ${currentPatient.name} (${currentPatient.age} Yrs, ${currentPatient.gender})
+CASE ID: ${currentPatient.id}
+BLOOD GROUP: ${currentPatient.bloodGroup} (Organ Donor: ${currentPatient.organDonor ? 'Opted In' : 'Standard'})
+
+CRITICAL ALLERGIES:
+${currentPatient.criticalAllergies.length > 0 ? currentPatient.criticalAllergies.map(a => `• ${a}`).join('\n') : '• No Known Drug Allergies (NKDA)'}
+
+CHRONIC CONDITIONS:
+${currentPatient.chronicConditions.length > 0 ? currentPatient.chronicConditions.map(c => `• ${c}`).join('\n') : '• None reported'}
+
+EMERGENCY GUARDIAN (ICE):
+${primaryContact ? `${cleanName(primaryContact.name)} (${primaryContact.relationship}) - ${primaryContact.phone}` : 'N/A'}
+
+ROADSIDE GPS COORDINATES:
+${lat}° N, ${lng}° E (https://maps.google.com/?q=${lat},${lng})
+
+TIMESTAMP: ${new Date().toLocaleString()}
+--------------------------------------------------
+Authenticated via ResQVault Level-1 Emergency Public Layer`
+
+    navigator.clipboard.writeText(handoverSummary)
+    setCopiedHandover(true)
+    setTimeout(() => setCopiedHandover(false), 2500)
+  }
 
   // Native Web Speech API for Hands-Free Paramedic Audio
   const handleSpeakVitals = () => {
@@ -119,13 +138,15 @@ Authenticated via ResQVault Level-1 Public Triage Layer`
       currentPatient.bloodGroup
     }. ${
       currentPatient.criticalAllergies.length > 0
-        ? `Lethal drug allergies: ${currentPatient.criticalAllergies.join(', ')}.`
-        : 'No known drug allergies.'
+        ? `Critical drug allergies: ${currentPatient.criticalAllergies.join(', ')}.`
+        : 'No known drug allergies reported.'
     } ${
       currentPatient.chronicConditions.length > 0
         ? `Chronic conditions: ${currentPatient.chronicConditions.join(', ')}.`
         : ''
-    } Organ Donor Status: ${currentPatient.organDonor ? 'Opted In' : 'Standard'}.`
+    } Organ Donor Status: ${currentPatient.organDonor ? 'Opted In' : 'Standard'}. Primary contact: ${
+      primaryContact ? `${cleanName(primaryContact.name)}, phone ${primaryContact.phone}` : 'not listed'
+    }.`
 
     const utterance = new SpeechSynthesisUtterance(textToSpeak)
     utterance.rate = 0.95
@@ -138,14 +159,10 @@ Authenticated via ResQVault Level-1 Public Triage Layer`
     window.speechSynthesis.speak(utterance)
   }
 
-  const primaryContact =
-    currentPatient.emergencyContacts.find(c => c.isPrimary) ||
-    currentPatient.emergencyContacts[0]
-
   const handleShareIncident = () => {
     const lat = coords?.lat || 30.7046
     const lng = coords?.lng || 76.7179
-    const shareMessage = `🚨 RESQVAULT TRAUMA ALERT: Patient ${currentPatient.name} (Blood: ${
+    const shareMessage = `🚨 RESQVAULT EMERGENCY ALERT: Patient ${currentPatient.name} (Blood: ${
       currentPatient.bloodGroup
     }, ID: ${currentPatient.id}). Allergies: ${currentPatient.criticalAllergies.join(
       ', '
@@ -155,7 +172,7 @@ Authenticated via ResQVault Level-1 Public Triage Layer`
 
     if (navigator.share) {
       navigator.share({
-        title: `Emergency Trauma: ${currentPatient.name}`,
+        title: `Emergency Medical Record: ${currentPatient.name}`,
         text: shareMessage,
         url: window.location.href
       }).catch(() => {})
@@ -167,188 +184,302 @@ Authenticated via ResQVault Level-1 Public Triage Layer`
   }
 
   return (
-    <div className="min-h-screen bg-[#090d16] text-slate-100 flex flex-col justify-start p-4 sm:p-6 md:p-8 font-sans">
+    <div className="min-h-screen bg-[#070b12] text-slate-100 flex flex-col justify-start p-3 sm:p-6 md:p-8 font-sans">
       <div className="max-w-2xl mx-auto w-full space-y-4">
-        {/* Context / Workflow Explanation Banner */}
-        <div className="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 text-xs text-slate-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-md">
-          <div className="flex items-start sm:items-center gap-2.5">
-            <span className="w-2 h-2 rounded-full bg-red-500 animate-ping mt-1 sm:mt-0 flex-shrink-0" />
-            <p className="text-[11px] leading-relaxed">
-              <strong className="text-white">Paramedic Live View:</strong> This zero-login triage screen resolves in under 2 seconds when any phone camera scans the physical QR card on the victim's helmet, wallet, or bike decal.
-            </p>
+        
+        {/* Top Clinical Header Bar */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-2 border-b border-slate-800/80">
+          <div className="flex items-center gap-2.5">
+            <span className="relative flex h-3 w-3">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-3 w-3 bg-red-500"></span>
+            </span>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-extrabold tracking-wide uppercase text-white">
+                  Critical Emergency Medical ID
+                </span>
+                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-red-950 text-red-400 border border-red-800/60 font-bold">
+                  Zero Login
+                </span>
+              </div>
+              <span className="text-[11px] text-slate-400">
+                Tier-1 Roadside Public Vitals • Trauma Golden Hour
+              </span>
+            </div>
           </div>
-          <Link
-            to="/dashboard"
-            className="self-start sm:self-center flex items-center gap-1 text-[11px] font-bold text-emerald-400 hover:text-emerald-300 underline underline-offset-2 flex-shrink-0"
-          >
-            <span>Create Your QR</span>
-            <ChevronRight size={12} />
-          </Link>
+
+          <div className="flex items-center gap-2 self-start sm:self-auto">
+            <span className="text-[11px] font-mono px-2 py-1 rounded-lg bg-slate-900 text-emerald-400 border border-emerald-900/60 font-medium flex items-center gap-1.5">
+              <ShieldCheck size={12} className="text-emerald-400" />
+              <span>ABDM Verified</span>
+            </span>
+            <span className="text-[11px] font-mono px-2 py-1 rounded-lg bg-slate-900 text-slate-400 border border-slate-800">
+              DPDP Compliant
+            </span>
+          </div>
         </div>
 
-        {/* Clean Emergency Status Badge */}
-        <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-          <div className="flex items-center gap-2 text-xs font-semibold text-slate-300">
-            <span className="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse" />
-            <span className="uppercase tracking-wider font-bold text-white">Emergency Roadside Triage</span>
-          </div>
-          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-red-950 text-red-400 border border-red-800 font-bold">
-            Zero-Login Access
-          </span>
-        </div>
-
-        {/* The Main High-Impact Trauma Card */}
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl">
-          {/* Top Section: Blood Group + Name */}
-          <div className="p-6 bg-slate-900 border-b border-slate-800 flex items-center gap-5">
-            {/* Big High-Visibility Red Blood Group */}
-            <div className="w-24 h-24 rounded-2xl bg-red-600 flex flex-col items-center justify-center text-center flex-shrink-0 shadow-lg">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-red-200">Blood</span>
-              <span className="text-4xl font-black text-white leading-none my-1">{currentPatient.bloodGroup}</span>
-              <span className="text-[9px] font-semibold text-red-100 flex items-center gap-0.5">
-                <Heart size={10} fill="currentColor" /> {currentPatient.organDonor ? 'Donor' : 'Standard'}
+        {/* The Main High-Impact Trauma Identity Card */}
+        <div className="bg-slate-900/90 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl backdrop-blur-md">
+          
+          {/* Section 1: Blood Group + Patient Demographics */}
+          <div className="p-5 sm:p-6 bg-gradient-to-r from-slate-900 via-slate-900 to-slate-950 border-b border-slate-800 flex items-center gap-5">
+            {/* High-Visibility Red Blood Group Badge */}
+            <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-gradient-to-br from-red-600 via-red-600 to-rose-700 flex flex-col items-center justify-center text-center flex-shrink-0 shadow-xl shadow-red-950/60 border border-red-400/30">
+              <span className="text-[10px] sm:text-[11px] font-black uppercase tracking-widest text-red-100">
+                BLOOD
+              </span>
+              <span className="text-4xl sm:text-5xl font-black text-white leading-none my-1 tracking-tighter">
+                {currentPatient.bloodGroup}
+              </span>
+              <span className="text-[10px] font-bold text-red-100 flex items-center gap-1">
+                <Heart size={11} className="fill-current" />
+                {currentPatient.organDonor ? 'Organ Donor' : 'Standard'}
               </span>
             </div>
 
-            {/* Patient Name & Demographics */}
-            <div className="space-y-1">
-              <span className="text-[11px] font-mono text-slate-400">Case ID: {currentPatient.id}</span>
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-white">{currentPatient.name}</h1>
-              <p className="text-xs text-slate-300">
-                {currentPatient.age} Yrs • {currentPatient.gender} • National Health Registry Active
-              </p>
+            {/* Demographics & Identifiers */}
+            <div className="space-y-1.5 min-w-0 flex-1">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
+                  Case ID: {currentPatient.id}
+                </span>
+                <span className="text-[11px] font-mono text-slate-400">
+                  ABHA: 91-8821-4432-1098
+                </span>
+              </div>
+              <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight truncate">
+                {currentPatient.name}
+              </h1>
+              <div className="text-xs sm:text-sm text-slate-300 flex items-center gap-2 flex-wrap">
+                <span className="font-semibold text-white">{currentPatient.age} Yrs</span>
+                <span className="text-slate-600">•</span>
+                <span>{currentPatient.gender}</span>
+                <span className="text-slate-600">•</span>
+                <span className="text-emerald-400 font-medium">National Registry Active</span>
+              </div>
             </div>
           </div>
 
-          {/* 1-Tap Call Emergency Guardian Button (Prominent & Green) */}
+          {/* Section 2: 1-Tap Emergency Guardian Call (High-Visibility Emerald Green) */}
           {primaryContact && (
-            <div className="p-4 bg-slate-950 border-b border-slate-800">
+            <div className="p-4 sm:p-5 bg-slate-950/95 border-b border-slate-800 space-y-3">
               <a
                 href={`tel:${primaryContact.phone.replace(/[^0-9+]/g, '')}`}
-                className="w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm sm:text-base flex items-center justify-center gap-2.5 transition-colors shadow-md"
+                className="w-full py-4 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white font-bold text-sm sm:text-base flex items-center justify-between gap-3 transition-all shadow-lg shadow-emerald-950/50 group"
               >
-                <PhoneCall size={18} />
-                <span>Call Primary Guardian ({primaryContact.relationship} - {primaryContact.name}): {primaryContact.phone}</span>
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 rounded-xl bg-emerald-700/90 flex items-center justify-center flex-shrink-0 group-hover:bg-emerald-800 transition">
+                    <PhoneCall size={20} className="text-white animate-pulse" />
+                  </div>
+                  <div className="text-left truncate">
+                    <div className="text-[11px] font-semibold text-emerald-100 uppercase tracking-wider">
+                      Call Primary Emergency Contact ({primaryContact.relationship})
+                    </div>
+                    <div className="text-base sm:text-lg font-black text-white tracking-tight">
+                      {cleanName(primaryContact.name)} • {primaryContact.phone}
+                    </div>
+                  </div>
+                </div>
+                <span className="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded bg-emerald-700/80 text-white flex-shrink-0 hidden sm:inline-block">
+                  1-Tap Dial
+                </span>
               </a>
+
+              {/* Secondary ICE Contact if available */}
+              {secondaryContact && (
+                <div className="flex items-center justify-between px-3 py-2 rounded-lg bg-slate-900/60 border border-slate-800/80 text-xs">
+                  <div className="flex items-center gap-2 text-slate-300">
+                    <span className="text-slate-500 font-medium">Secondary ICE:</span>
+                    <span className="font-semibold text-slate-200">
+                      {cleanName(secondaryContact.name)} ({secondaryContact.relationship})
+                    </span>
+                  </div>
+                  <a
+                    href={`tel:${secondaryContact.phone.replace(/[^0-9+]/g, '')}`}
+                    className="text-emerald-400 hover:text-emerald-300 font-bold flex items-center gap-1 hover:underline"
+                  >
+                    <PhoneCall size={12} />
+                    <span>{secondaryContact.phone}</span>
+                  </a>
+                </div>
+              )}
             </div>
           )}
 
-          {/* Critical Lethal Allergies Alert (High Priority Red Flag) */}
-          <div className="p-5 border-b border-slate-800 bg-red-950/20">
-            <div className="flex items-center gap-2 text-red-400 font-bold text-xs uppercase tracking-wider mb-2.5">
-              <AlertTriangle size={16} />
-              <span>Critical Drug & Medical Allergies</span>
+          {/* Section 3: Critical Drug & Medical Allergies (Urgent Red Hazard Warning) */}
+          <div className="p-5 border-b border-slate-800 bg-red-950/25">
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2 text-red-400 font-extrabold text-xs uppercase tracking-wider">
+                <AlertTriangle size={17} className="text-red-400 flex-shrink-0" />
+                <span>Critical Drug & Medical Allergies</span>
+              </div>
+              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-red-950 text-red-300 border border-red-800/80 font-bold">
+                DO NOT ADMINISTER
+              </span>
             </div>
 
             {currentPatient.criticalAllergies.length > 0 ? (
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 {currentPatient.criticalAllergies.map((allergy, i) => (
-                  <div key={i} className="p-2.5 rounded-lg bg-red-950/60 border border-red-800/80 text-red-200 text-xs font-bold flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-red-500 flex-shrink-0" />
+                  <div
+                    key={i}
+                    className="p-3 rounded-xl bg-red-950/70 border border-red-700/70 text-red-100 text-xs sm:text-sm font-bold flex items-center gap-3 shadow-inner"
+                  >
+                    <span className="w-2.5 h-2.5 rounded-full bg-red-500 flex-shrink-0" />
                     <span>{allergy}</span>
                   </div>
                 ))}
               </div>
             ) : (
-              <div className="text-xs text-slate-400 font-medium">No Known Drug Allergies (NKDA)</div>
+              <div className="p-3 rounded-xl bg-emerald-950/40 border border-emerald-800/60 text-emerald-300 text-xs font-bold flex items-center gap-2">
+                <Check size={16} />
+                <span>No Known Drug Allergies (NKDA) Reported</span>
+              </div>
             )}
           </div>
 
-          {/* Medical Conditions & Active Prescriptions */}
+          {/* Section 4: Chronic Conditions & Daily Medications Grid */}
           <div className="p-5 grid grid-cols-1 sm:grid-cols-2 gap-4 border-b border-slate-800 bg-slate-900/60 text-xs">
-            <div>
-              <span className="font-bold text-slate-400 uppercase tracking-wider block text-[10px] mb-2">
-                Chronic Medical Conditions
-              </span>
+            <div className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800/80 space-y-2">
+              <div className="flex items-center justify-between border-b border-slate-800 pb-1.5">
+                <div className="flex items-center gap-1.5 text-amber-400 font-bold uppercase tracking-wider text-[11px]">
+                  <Activity size={13} />
+                  <span>Chronic Conditions</span>
+                </div>
+                <span className="text-[10px] font-mono text-slate-500">Trauma Vital</span>
+              </div>
               <ul className="space-y-1.5 text-slate-200">
-                {currentPatient.chronicConditions.map((c, i) => (
-                  <li key={i} className="flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
-                    <span>{c}</span>
+                {currentPatient.chronicConditions.map((condition, i) => (
+                  <li key={i} className="flex items-start gap-2 text-xs">
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-400 mt-1.5 flex-shrink-0" />
+                    <span>{condition}</span>
                   </li>
                 ))}
               </ul>
             </div>
 
-            <div>
-              <span className="font-bold text-slate-400 uppercase tracking-wider block text-[10px] mb-2">
-                Daily Maintenance Medications
-              </span>
+            <div className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800/80 space-y-2">
+              <div className="flex items-center justify-between border-b border-slate-800 pb-1.5">
+                <div className="flex items-center gap-1.5 text-sky-400 font-bold uppercase tracking-wider text-[11px]">
+                  <Pill size={13} />
+                  <span>Current Medications</span>
+                </div>
+                <span className="text-[10px] font-mono text-slate-500">Active RX</span>
+              </div>
               <ul className="space-y-1.5 text-slate-200">
-                {currentPatient.currentMedications.map((m, i) => (
-                  <li key={i} className="flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 rounded-full bg-sky-400" />
-                    <span>{m}</span>
+                {currentPatient.currentMedications.map((med, i) => (
+                  <li key={i} className="flex items-start gap-2 text-xs">
+                    <span className="w-1.5 h-1.5 rounded-full bg-sky-400 mt-1.5 flex-shrink-0" />
+                    <span>{med}</span>
                   </li>
                 ))}
               </ul>
             </div>
           </div>
 
-          {/* Compact First Responder Action Tools */}
-          <div className="p-4 bg-slate-950 flex flex-wrap items-center justify-between gap-3 text-xs">
-            <button
-              onClick={handleSpeakVitals}
-              className={`px-3 py-2 rounded-lg border font-semibold flex items-center gap-1.5 transition-colors ${
-                isSpeaking ? 'bg-amber-600 text-white border-amber-500' : 'bg-slate-900 text-slate-300 border-slate-800 hover:border-slate-700'
-              }`}
-            >
-              <Volume2 size={15} className={isSpeaking ? 'animate-bounce' : 'text-amber-400'} />
-              <span>{isSpeaking ? 'Speaking Vitals...' : 'Voice Readout'}</span>
-            </button>
+          {/* Section 5: Roadside Incident GPS Telemetry */}
+          <div className="p-4 bg-slate-950/90 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+            <div className="flex items-center gap-2.5 text-slate-300">
+              <div className="w-8 h-8 rounded-lg bg-red-950/60 border border-red-800/60 flex items-center justify-center text-red-400 flex-shrink-0">
+                <MapPin size={16} />
+              </div>
+              <div>
+                <div className="text-white font-bold flex items-center gap-2">
+                  <span>Incident Location Telemetry</span>
+                  <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-slate-800 text-slate-400 flex items-center gap-1">
+                    <Clock size={10} /> Live
+                  </span>
+                </div>
+                <span className="font-mono text-slate-300 text-[11px]">
+                  {coords?.lat || 30.7046}° N, {coords?.lng || 76.7179}° E • NH-44 Ambala Highway Corridor
+                </span>
+              </div>
+            </div>
 
             <a
               href={`https://maps.google.com/?q=${coords?.lat || 30.7046},${coords?.lng || 76.7179}`}
               target="_blank"
               rel="noreferrer"
-              className="px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 hover:text-white flex items-center gap-1.5 transition-colors"
+              className="px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-sky-400 hover:text-sky-300 font-semibold flex items-center justify-center gap-1.5 transition text-xs flex-shrink-0"
             >
-              <MapPin size={15} className="text-red-400" />
-              <span>Incident GPS: {coords?.lat || 30.7046}° N, {coords?.lng || 76.7179}° E</span>
+              <span>Open in Google Maps</span>
+              <ChevronRight size={13} />
             </a>
+          </div>
+
+          {/* Section 6: Paramedic & First Responder Action Toolbar */}
+          <div className="p-4 bg-slate-950 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+            <button
+              onClick={handleSpeakVitals}
+              className={`px-3.5 py-2 rounded-lg border font-semibold flex items-center gap-1.5 transition-colors ${
+                isSpeaking
+                  ? 'bg-amber-600 text-white border-amber-500 shadow-md'
+                  : 'bg-slate-900 text-slate-300 border-slate-800 hover:border-slate-700 hover:text-white'
+              }`}
+              title="Read critical vitals aloud using browser speech synthesis for hands-free paramedic operation"
+            >
+              <Volume2 size={15} className={isSpeaking ? 'animate-bounce text-white' : 'text-amber-400'} />
+              <span>{isSpeaking ? 'Reading Vitals Aloud...' : 'Read Vitals Aloud'}</span>
+            </button>
 
             <button
               onClick={handleCopyHandover}
-              className={`px-3 py-2 rounded-lg border font-semibold flex items-center gap-1.5 transition-colors ${
+              className={`px-3.5 py-2 rounded-lg border font-semibold flex items-center gap-1.5 transition-colors ${
                 copiedHandover
                   ? 'bg-emerald-600 text-white border-emerald-500'
-                  : 'bg-slate-900 text-slate-300 border-slate-800 hover:border-slate-700'
+                  : 'bg-slate-900 text-slate-300 border-slate-800 hover:border-slate-700 hover:text-white'
               }`}
-              title="Copy structured SBAR handover summary to clipboard for ER receiving desk"
+              title="Copy structured clinical SBAR summary to clipboard for ER hospital receiving desk"
             >
               {copiedHandover ? <Check size={15} className="text-white" /> : <Copy size={15} className="text-indigo-400" />}
-              <span>{copiedHandover ? 'Handover Copied!' : 'Copy EMT Handover'}</span>
+              <span>{copiedHandover ? 'Handover Copied!' : 'Copy SBAR Handover'}</span>
             </button>
 
             <button
               onClick={() => window.print()}
-              className="px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 hover:text-white flex items-center gap-1.5 transition-colors"
-              title="Print roadside triage bedside intake sheet"
+              className="px-3.5 py-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 hover:text-white hover:border-slate-700 flex items-center gap-1.5 transition-colors"
+              title="Print roadside intake slip for hospital trauma intake desk"
             >
               <Printer size={15} className="text-slate-400" />
-              <span>Print Slip</span>
+              <span>Print Intake Slip</span>
             </button>
 
             <button
               onClick={handleShareIncident}
-              className="px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 hover:text-white flex items-center gap-1.5 transition-colors"
+              className="px-3.5 py-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 hover:text-white hover:border-slate-700 flex items-center gap-1.5 transition-colors"
+              title="Share emergency link via WhatsApp or messaging"
             >
               <Share2 size={15} className="text-sky-400" />
-              <span>{copiedLink ? 'Copied Link!' : 'Share WhatsApp'}</span>
+              <span>{copiedLink ? 'Copied Link!' : 'Share Alert'}</span>
             </button>
           </div>
         </div>
 
-        {/* Hospital Attending Physician Notice */}
-        <div className="p-3.5 bg-slate-900/50 border border-slate-800 rounded-xl flex items-center justify-between text-xs text-slate-400">
-          <div className="flex items-center gap-2">
-            <Lock size={14} className="text-slate-500" />
-            <span>Full surgical logs and diagnostic CT scans are protected under patient consent.</span>
+        {/* Protected Tier-2 Clinical Records Notice (Hospital Doctor Consent Gateway) */}
+        <div className="p-4 bg-slate-900/60 border border-slate-800 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-400">
+          <div className="flex items-start sm:items-center gap-2.5">
+            <div className="w-7 h-7 rounded-lg bg-sky-950/80 border border-sky-800/60 flex items-center justify-center text-sky-400 flex-shrink-0 mt-0.5 sm:mt-0">
+              <Lock size={14} />
+            </div>
+            <div>
+              <span className="font-semibold text-slate-300">Tier-2 Protected Clinical Records: </span>
+              <span className="text-slate-400">
+                Surgeries, CT scans, and lab reports are encrypted under DPDP Act 2023 and require OTP consent from the patient or guardian.
+              </span>
+            </div>
           </div>
-          <Link to="/doctor" className="text-sky-400 font-bold hover:underline flex items-center gap-1">
-            Doctor Login <ChevronRight size={13} />
+
+          <Link
+            to="/doctor"
+            className="self-start sm:self-center px-3 py-1.5 rounded-lg bg-sky-950/70 hover:bg-sky-900 border border-sky-800 text-sky-300 font-bold hover:text-white flex items-center gap-1 flex-shrink-0 transition"
+          >
+            <span>Attending Doctor Access</span>
+            <ChevronRight size={13} />
           </Link>
         </div>
+
       </div>
     </div>
   )

@@ -170,7 +170,7 @@ export default function QRScannerPage() {
             <span>Paramedic Rapid Optical Scanner</span>
           </div>
           <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
-            Emergency QR Scanner & Triage Resolver
+            Emergency QR Scanner & Medical ID Resolver
           </h1>
           <p className="text-xs sm:text-sm text-slate-400 max-w-xl mx-auto">
             Scan physical ResQVault smart cards, helmet stickers, or upload badge images to access zero-login roadside trauma vitals in under 2 seconds.
@@ -219,7 +219,7 @@ export default function QRScannerPage() {
             <div className="flex items-center gap-2.5">
               <CheckCircle2 size={20} className="text-emerald-400 animate-bounce" />
               <span>
-                QR Code Verified! Opening Triage Vitals for {scannedPatient.name} ({scannedPatient.id})...
+                QR Code Verified! Opening Emergency Vitals for {scannedPatient.name} ({scannedPatient.id})...
               </span>
             </div>
             <span className="font-mono text-emerald-300">Routing in 1.2s →</span>
@@ -333,7 +333,7 @@ export default function QRScannerPage() {
                   type="submit"
                   className="w-full py-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold shadow-lg shadow-emerald-600/30"
                 >
-                  Resolve Triage Case
+                  Resolve Emergency Case
                 </button>
               </form>
             </div>

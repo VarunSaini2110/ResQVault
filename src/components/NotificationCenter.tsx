@@ -176,7 +176,7 @@ export const NotificationCenter: React.FC = () => {
                         onClick={() => setIsOpen(false)}
                         className="text-red-400 hover:underline inline-flex items-center gap-0.5 font-semibold"
                       >
-                        Inspect Triage Record <ExternalLink size={9} />
+                        View Emergency Record <ExternalLink size={9} />
                       </Link>
                       {!notif.read && (
                         <span className="text-slate-500 flex items-center gap-0.5">

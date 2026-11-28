@@ -29,7 +29,7 @@ export default function OfflineModeBanner() {
             to={`/emergency/${activePatientId}`}
             className="px-3 py-1 bg-amber-500 text-slate-950 hover:bg-amber-400 rounded-lg text-[11px] font-bold flex items-center gap-1 transition-all"
           >
-            <span>Test Offline Triage</span>
+            <span>Test Offline Emergency ID</span>
             <ArrowRight size={12} />
           </Link>
           <button

@@ -262,7 +262,7 @@ export function downloadEmergencyCardPng(
 
     ctx.fillStyle = '#94a3b8'
     ctx.font = '16px sans-serif'
-    ctx.fillText('First Responders: Scan QR for Live Trauma Triage', 300, 1020)
+    ctx.fillText('First Responders: Scan QR for Emergency Medical ID', 300, 1020)
     ctx.fillText('Zero App Download • Zero Login Required', 300, 1050)
   }
 

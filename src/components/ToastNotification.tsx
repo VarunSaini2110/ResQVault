@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react'
 import { useApp } from '../context/AppContext'
 import { ShieldAlert, Key, Radio, CloudCheck, X, ExternalLink } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import type { SystemNotification } from '../types'
 
 export const ToastNotification: React.FC = () => {
   const { notifications, markNotificationAsRead } = useApp()
   const [activeToast, setActiveToast] = useState<SystemNotification | null>(null)
+  const location = useLocation()
 
   // Trigger toast whenever a new unread notification arrives
   useEffect(() => {
@@ -23,6 +24,11 @@ export const ToastNotification: React.FC = () => {
   }, [notifications])
 
   if (!activeToast) return null
+
+  // Suppress emergency scan toast if the user is ALREADY actively viewing the emergency card
+  if (location.pathname.startsWith('/emergency') && activeToast.type === 'EMERGENCY_SCAN') {
+    return null
+  }
 
   const getIcon = (type: string) => {
     switch (type) {
@@ -107,7 +113,7 @@ export const ToastNotification: React.FC = () => {
                 onClick={handleDismiss}
                 className="inline-flex items-center gap-1 text-[10px] font-semibold text-red-400 hover:text-red-300 hover:underline"
               >
-                Open Triage View <ExternalLink size={9} />
+                View Emergency Card <ExternalLink size={9} />
               </Link>
             </div>
           )}
