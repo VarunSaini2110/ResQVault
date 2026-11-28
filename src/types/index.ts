@@ -65,3 +65,35 @@ export interface DoctorProfile {
   specialization: string
   role: 'DOCTOR'
 }
+
+export type UserRole =
+  | 'TRAUMA_DOCTOR'
+  | 'FIRST_RESPONDER_PARAMEDIC'
+  | 'CIVILIAN_PATIENT'
+  | 'AMBULANCE_DISPATCHER'
+
+export interface UserAccount {
+  id: string
+  name: string
+  email: string
+  role: UserRole
+  identifier: string // MCI License / ABHA ID / EMT Badge / Dispatcher ID
+  organization: string
+}
+
+export interface SystemNotification {
+  id: string
+  type: 'EMERGENCY_SCAN' | 'OTP_CONSENT' | 'DISPATCH_ALERT' | 'CLOUD_SYNC'
+  title: string
+  message: string
+  timestamp: string
+  patientId?: string
+  read: boolean
+  meta?: {
+    coordinates?: { lat: number; lng: number }
+    phone?: string
+    email?: string
+    otpCode?: string
+    ambulanceUnit?: string
+  }
+}

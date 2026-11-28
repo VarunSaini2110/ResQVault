@@ -124,3 +124,37 @@ export async function logAccessEventBackend(logData: {
     return null
   }
 }
+
+export async function fetchUsersBackend() {
+  try {
+    const res = await fetch(`${API_BASE}/users`, { signal: AbortSignal.timeout(2000) })
+    if (!res.ok) return null
+    return await res.json()
+  } catch (_e) {
+    return null
+  }
+}
+
+export async function createDispatchBeaconBackend(beacon: {
+  patientId: string
+  latitude: number
+  longitude: number
+  severity?: string
+  allocatedUnit?: string
+}) {
+  try {
+    const res = await fetch(`${API_BASE}/dispatch/beacons`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(beacon),
+      signal: AbortSignal.timeout(3000)
+    })
+    return await res.json()
+  } catch (_e) {
+    return {
+      id: `beacon-${Date.now()}`,
+      ...beacon,
+      offline: true
+    }
+  }
+}

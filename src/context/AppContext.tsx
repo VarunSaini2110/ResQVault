@@ -1,7 +1,87 @@
 import { createContext, useContext, useState, useEffect } from 'react'
-import type { PatientProfile, DoctorProfile, MedicalRecord, AccessLog } from '../types'
+import type {
+  PatientProfile,
+  DoctorProfile,
+  MedicalRecord,
+  AccessLog,
+  UserRole,
+  UserAccount,
+  SystemNotification
+} from '../types'
 import { ALL_PATIENTS, MOCK_DOCTOR } from '../data/mockData'
-import { registerPatientBackend, updatePatientBackend, logAccessEventBackend } from '../lib/api'
+import {
+  registerPatientBackend,
+  updatePatientBackend,
+  logAccessEventBackend,
+  fetchUsersBackend
+} from '../lib/api'
+import { syncPatientToSupabase, syncAuditLogToSupabase } from '../lib/supabase'
+
+export const DEFAULT_USERS: UserAccount[] = [
+  {
+    id: 'u-doc-1',
+    name: 'Dr. Sameer Gupta',
+    email: 'doctor@aiims.edu',
+    role: 'TRAUMA_DOCTOR',
+    identifier: 'MCI-2018-8842',
+    organization: 'AIIMS Trauma Center, New Delhi'
+  },
+  {
+    id: 'u-emt-1',
+    name: 'Paramedic Team 108',
+    email: 'emt108@punjab.gov.in',
+    role: 'FIRST_RESPONDER_PARAMEDIC',
+    identifier: 'PB-EMT-4410',
+    organization: 'Punjab State Trauma Emergency Service'
+  },
+  {
+    id: 'u-pat-1',
+    name: 'Varun Saini',
+    email: 'varun2319.be23@chitkara.edu.in',
+    role: 'CIVILIAN_PATIENT',
+    identifier: 'ABHA-91-8821-4910-3329',
+    organization: 'National Health Authority (ABDM)'
+  },
+  {
+    id: 'u-dsp-1',
+    name: 'Highway Command Dispatcher',
+    email: 'dispatch@108emergency.in',
+    role: 'AMBULANCE_DISPATCHER',
+    identifier: 'PB-DSP-0108',
+    organization: 'State Emergency 108 Telemetry Grid'
+  }
+]
+
+const DEFAULT_NOTIFICATIONS: SystemNotification[] = [
+  {
+    id: 'notif-1',
+    type: 'EMERGENCY_SCAN',
+    title: '🚨 Roadside QR Scan Detected',
+    message: 'Varun Saini (RQV-8821) scanned near NH-44 Ambala. Critical vital triage loaded in 1.4s. Automated SMS dispatched to guardian.',
+    timestamp: '2 mins ago',
+    patientId: 'RQV-8821',
+    read: false,
+    meta: { coordinates: { lat: 30.7046, lng: 76.7179 }, phone: '+91 98765 43210' }
+  },
+  {
+    id: 'notif-2',
+    type: 'OTP_CONSENT',
+    title: '🔐 Tier-2 Consent OTP Issued',
+    message: 'Dynamic 6-digit consent OTP dispatched for clinical decryption. Active 300s window.',
+    timestamp: '8 mins ago',
+    patientId: 'RQV-8821',
+    read: false,
+    meta: { otpCode: '482910', phone: '+91 98765 43210' }
+  },
+  {
+    id: 'notif-3',
+    type: 'CLOUD_SYNC',
+    title: '⚡ Supabase PostgreSQL Connected',
+    message: 'PostgreSQL instance active at hwialigkrcttupuwwptq.supabase.co with Row Level Security.',
+    timestamp: '25 mins ago',
+    read: true
+  }
+]
 
 interface AppContextType {
   patient: PatientProfile
@@ -13,8 +93,18 @@ interface AppContextType {
   updatePatientVitals: (vitals: Partial<PatientProfile>) => void
   addMedicalRecord: (record: Omit<MedicalRecord, 'id'>) => void
   addAccessLog: (log: Omit<AccessLog, 'id'>, targetPatientId?: string) => void
-  currentRole: 'PATIENT' | 'PARAMEDIC' | 'DOCTOR'
-  setCurrentRole: (role: 'PATIENT' | 'PARAMEDIC' | 'DOCTOR') => void
+  currentRole: UserRole | 'PATIENT' | 'PARAMEDIC' | 'DOCTOR'
+  setCurrentRole: (role: any) => void
+  activeUser: UserAccount
+  usersList: UserAccount[]
+  switchUserRole: (role: UserRole) => void
+
+  // Real-Time Notification Center
+  notifications: SystemNotification[]
+  unreadNotificationsCount: number
+  addNotification: (notification: Omit<SystemNotification, 'id' | 'timestamp' | 'read'>) => void
+  markNotificationAsRead: (id: string) => void
+  clearAllNotifications: () => void
 
   // Offline / Dead Zone Highway Mode
   isOfflineMode: boolean
@@ -51,7 +141,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return saved ? JSON.parse(saved) : MOCK_DOCTOR
   })
 
-  const [currentRole, setCurrentRole] = useState<'PATIENT' | 'PARAMEDIC' | 'DOCTOR'>('PATIENT')
+  const [usersList, setUsersList] = useState<UserAccount[]>(DEFAULT_USERS)
+  const [activeUserRole, setActiveUserRole] = useState<UserRole>(() => {
+    const saved = localStorage.getItem('resqvault_user_role')
+    return (saved as UserRole) || 'CIVILIAN_PATIENT'
+  })
+
+  const [notifications, setNotifications] = useState<SystemNotification[]>(() => {
+    const saved = localStorage.getItem('resqvault_notifications')
+    return saved ? JSON.parse(saved) : DEFAULT_NOTIFICATIONS
+  })
 
   // Offline Dead Zone Mode
   const [isOfflineMode, setIsOfflineMode] = useState<boolean>(() => {
@@ -77,6 +176,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [activePatientId])
 
   useEffect(() => {
+    localStorage.setItem('resqvault_user_role', activeUserRole)
+  }, [activeUserRole])
+
+  useEffect(() => {
+    localStorage.setItem('resqvault_notifications', JSON.stringify(notifications))
+  }, [notifications])
+
+  useEffect(() => {
     localStorage.setItem('resqvault_offline_mode', String(isOfflineMode))
   }, [isOfflineMode])
 
@@ -88,7 +195,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     localStorage.setItem('resqvault_patient_auth', String(isPatientAuthenticated))
   }, [isPatientAuthenticated])
 
+  // Try fetching synced users from backend SQLite
+  useEffect(() => {
+    if (!isOfflineMode) {
+      fetchUsersBackend().then(backendUsers => {
+        if (backendUsers && Array.isArray(backendUsers) && backendUsers.length > 0) {
+          setUsersList(backendUsers)
+        }
+      }).catch(() => {})
+    }
+  }, [isOfflineMode])
+
   const activePatient = patients.find(p => p.id === activePatientId) || patients[0]
+  const activeUser = usersList.find(u => u.role === activeUserRole) || usersList[0]
 
   const switchPatient = (id: string) => {
     if (patients.some(p => p.id === id)) {
@@ -100,12 +219,42 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return patients.find(p => p.id.toUpperCase() === id.toUpperCase()) || activePatient
   }
 
+  const switchUserRole = (role: UserRole) => {
+    setActiveUserRole(role)
+    if (role === 'TRAUMA_DOCTOR') {
+      setIsDoctorAuthenticated(true)
+    } else if (role === 'CIVILIAN_PATIENT') {
+      setIsPatientAuthenticated(true)
+    }
+  }
+
+  const addNotification = (notif: Omit<SystemNotification, 'id' | 'timestamp' | 'read'>) => {
+    const newNotif: SystemNotification = {
+      ...notif,
+      id: `notif-${Date.now()}`,
+      timestamp: 'Just now',
+      read: false
+    }
+    setNotifications(prev => [newNotif, ...prev])
+  }
+
+  const markNotificationAsRead = (id: string) => {
+    setNotifications(prev => prev.map(n => (n.id === id ? { ...n, read: true } : n)))
+  }
+
+  const clearAllNotifications = () => {
+    setNotifications([])
+  }
+
+  const unreadNotificationsCount = notifications.filter(n => !n.read).length
+
   const updatePatientVitals = (vitals: Partial<PatientProfile>) => {
     setPatients(prev =>
       prev.map(p => (p.id === activePatientId ? { ...p, ...vitals } : p))
     )
     if (!isOfflineMode) {
       updatePatientBackend(activePatientId, vitals).catch(() => {})
+      syncPatientToSupabase({ ...activePatient, ...vitals }).catch(() => {})
     }
   }
 
@@ -136,6 +285,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           : p
       )
     )
+
+    // Trigger toast notification
+    addNotification({
+      type: log.verificationMethod === 'PATIENT_OTP' ? 'OTP_CONSENT' : 'EMERGENCY_SCAN',
+      title: log.verificationMethod === 'PATIENT_OTP' ? '🔐 Tier-2 Clinical Decryption' : '🚨 Roadside QR Scan Logged',
+      message: `${log.doctorName} (${log.hospitalName}) accessed records for ${targetId}. Purpose: ${log.purpose}`,
+      patientId: targetId
+    })
+
     if (!isOfflineMode) {
       logAccessEventBackend({
         patientId: targetId,
@@ -145,6 +303,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         purpose: log.purpose,
         verificationMethod: log.verificationMethod,
         status: log.status
+      }).catch(() => {})
+
+      syncAuditLogToSupabase({
+        patientId: targetId,
+        doctorName: log.doctorName,
+        doctorLicense: log.doctorLicense,
+        hospitalName: log.hospitalName,
+        purpose: log.purpose,
+        verificationMethod: log.verificationMethod,
+        status: log.status,
+        timestamp: new Date().toISOString()
       }).catch(() => {})
     }
   }
@@ -169,6 +338,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       hospital: hospital
     }))
     setIsDoctorAuthenticated(true)
+    setActiveUserRole('TRAUMA_DOCTOR')
     setIsAuthModalOpen(false)
   }
 
@@ -184,6 +354,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setActivePatientId(matched.id)
     }
     setIsPatientAuthenticated(true)
+    setActiveUserRole('CIVILIAN_PATIENT')
     setIsAuthModalOpen(false)
   }
 
@@ -215,8 +386,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setPatients(prev => [newPatient, ...prev])
     setActivePatientId(newId)
     setIsPatientAuthenticated(true)
+    setActiveUserRole('CIVILIAN_PATIENT')
     if (!isOfflineMode) {
       registerPatientBackend(newPatient).catch(() => {})
+      syncPatientToSupabase(newPatient).catch(() => {})
     }
     return newPatient
   }
@@ -233,8 +406,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         updatePatientVitals,
         addMedicalRecord,
         addAccessLog,
-        currentRole,
-        setCurrentRole,
+        currentRole: activeUserRole,
+        setCurrentRole: (role: any) => switchUserRole(role as UserRole),
+        activeUser,
+        usersList,
+        switchUserRole,
+        notifications,
+        unreadNotificationsCount,
+        addNotification,
+        markNotificationAsRead,
+        clearAllNotifications,
         isOfflineMode,
         toggleOfflineMode,
         isAuthModalOpen,

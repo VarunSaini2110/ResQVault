@@ -11,11 +11,13 @@ import {
   ShieldCheck,
   Wifi,
   WifiOff,
-  UserCheck,
   Plus,
-  Sparkles
+  Sparkles,
+  Cloud
 } from 'lucide-react'
 import { useApp } from '../context/AppContext'
+import { NotificationCenter } from './NotificationCenter'
+import { RoleSwitcher } from './RoleSwitcher'
 
 export default function ResQNavbar() {
   const location = useLocation()
@@ -25,10 +27,7 @@ export default function ResQNavbar() {
     activePatientId,
     switchPatient,
     isOfflineMode,
-    toggleOfflineMode,
-    openAuthModal,
-    isDoctorAuthenticated,
-    isPatientAuthenticated
+    toggleOfflineMode
   } = useApp()
 
   const handleResetData = () => {
@@ -176,10 +175,13 @@ export default function ResQNavbar() {
 
         {/* Right Controls */}
         <div className="flex items-center gap-2">
-          {/* Backend SQLite Engine Indicator */}
-          <span className="hidden 2xl:flex items-center gap-1 text-[10px] font-mono px-2 py-1 rounded bg-slate-900 border border-slate-800 text-emerald-400" title="Connected to local Node.js / SQLite database on port 3001">
+          {/* Dual Database Sync Status Indicator */}
+          <span className="hidden 2xl:flex items-center gap-1.5 text-[10px] font-mono px-2 py-1 rounded bg-slate-900 border border-slate-800 text-slate-300" title="Fullstack Dual-Engine: Local SQLite :3001 & Supabase Cloud PostgreSQL">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-            <span>SQLite :3001</span>
+            <span className="text-emerald-400 font-bold">SQLite</span>
+            <span className="text-slate-600">•</span>
+            <Cloud size={11} className="text-sky-400" />
+            <span className="text-sky-400">Supabase</span>
           </span>
 
           {/* Offline Dead Zone Simulator Toggle */}
@@ -196,20 +198,11 @@ export default function ResQNavbar() {
             <span className="hidden xl:inline">{isOfflineMode ? 'Offline Mode' : 'Online'}</span>
           </button>
 
-          {/* RBAC Login Gateway Button */}
-          <button
-            onClick={() => openAuthModal(isDoctor ? 'DOCTOR' : 'PATIENT')}
-            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
-              isDoctorAuthenticated || isPatientAuthenticated
-                ? 'bg-sky-950/50 text-sky-300 border-sky-600'
-                : 'bg-slate-900 text-slate-300 border-slate-800 hover:border-slate-700'
-            }`}
-          >
-            <UserCheck size={13} className={isDoctorAuthenticated ? 'text-sky-400' : 'text-emerald-400'} />
-            <span className="hidden sm:inline">
-              {isDoctorAuthenticated ? 'Dr. Verified' : isPatientAuthenticated ? 'ABHA Linked' : 'Sign In'}
-            </span>
-          </button>
+          {/* Real-Time Notification Center */}
+          <NotificationCenter />
+
+          {/* Full RBAC Persona Switcher */}
+          <RoleSwitcher />
 
           {/* Create Card Button */}
           <Link

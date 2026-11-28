@@ -644,8 +644,30 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, logs);
     }
 
-    // 12. 108 Highway Telemetry
+    // 12. 108 Highway Telemetry & Incident Beacons
     if (pathname === '/api/dispatch/beacons' && method === 'GET') {
+      try {
+        const rows = db.prepare('SELECT * FROM dispatch_beacons ORDER BY created_at DESC').all();
+        if (rows.length > 0) {
+          const beacons = rows.map(r => {
+            const patient = db.prepare('SELECT name, blood_group FROM patients WHERE id = ?').get(r.patient_id) || {};
+            return {
+              id: r.id,
+              patientId: r.patient_id,
+              name: patient.name || 'Trauma Incident',
+              bloodGroup: patient.blood_group || 'O+',
+              latitude: r.latitude,
+              longitude: r.longitude,
+              severity: r.severity,
+              status: r.status,
+              nearestHospital: 'Civil Hospital Trauma Centre (3.2 km)',
+              allocatedUnit: r.allocated_unit
+            };
+          });
+          return sendJson(res, 200, beacons);
+        }
+      } catch (_e) {}
+
       return sendJson(res, 200, [
         {
           id: 'beacon-1',
@@ -672,6 +694,43 @@ const server = http.createServer(async (req, res) => {
           allocatedUnit: null
         }
       ]);
+    }
+
+    if (pathname === '/api/dispatch/beacons' && method === 'POST') {
+      const body = await parseJsonBody(req);
+      const beaconId = `beacon-${Date.now()}`;
+      const now = new Date().toISOString();
+      const patientId = body.patientId || 'RQV-8821';
+      const lat = Number(body.latitude) || 30.7046;
+      const lng = Number(body.longitude) || 76.7179;
+      const severity = body.severity || 'CRITICAL';
+      const status = body.status || 'ACTIVE_DISPATCH';
+      const unit = body.allocatedUnit || 'ALS Unit 108-Alpha';
+
+      db.prepare(`
+        INSERT INTO dispatch_beacons (id, patient_id, latitude, longitude, severity, status, allocated_unit, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(beaconId, patientId, lat, lng, severity, status, unit, now);
+
+      console.log(`[108 DISPATCH BEACON CREATED] Incident ${beaconId} for patient ${patientId} at (${lat}, ${lng}) assigned to ${unit}`);
+
+      return sendJson(res, 201, {
+        id: beaconId,
+        patientId,
+        latitude: lat,
+        longitude: lng,
+        severity,
+        status,
+        allocatedUnit: unit,
+        createdAt: now,
+        smsStatus: 'SIMULATED_DISPATCHED_TO_GUARDIAN'
+      });
+    }
+
+    // 13. Configured RBAC Users
+    if (pathname === '/api/users' && method === 'GET') {
+      const users = db.prepare('SELECT id, name, email, role, identifier, organization, created_at FROM users').all();
+      return sendJson(res, 200, users);
     }
 
     // 404 for other endpoints

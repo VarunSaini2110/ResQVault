@@ -22,3 +22,72 @@ export const supabase = createClient(
 )
 
 export type { User } from '@supabase/supabase-js'
+
+/**
+ * Real-time Supabase Cloud PostgreSQL Sync helpers
+ */
+export async function syncPatientToSupabase(patient: any) {
+  if (!isSupabaseConfigured()) return null
+  try {
+    const { data, error } = await supabase.from('patients').upsert({
+      id: patient.id,
+      name: patient.name,
+      age: patient.age,
+      gender: patient.gender,
+      blood_group: patient.bloodGroup,
+      organ_donor: patient.organDonor,
+      email: patient.email || '',
+      phone: patient.phone || '',
+      critical_allergies: patient.criticalAllergies || [],
+      chronic_conditions: patient.chronicConditions || [],
+      current_medications: patient.currentMedications || []
+    })
+    if (error) {
+      console.warn('Supabase patient upsert notice:', error.message)
+      return null
+    }
+    return data
+  } catch (err) {
+    console.warn('Supabase sync skipped (offline or network error):', err)
+    return null
+  }
+}
+
+export async function syncAuditLogToSupabase(log: any) {
+  if (!isSupabaseConfigured()) return null
+  try {
+    const { data, error } = await supabase.from('access_logs').insert({
+      patient_id: log.patientId,
+      doctor_name: log.doctorName,
+      doctor_license: log.doctorLicense,
+      hospital_name: log.hospitalName,
+      timestamp: log.timestamp || new Date().toISOString(),
+      purpose: log.purpose,
+      verification_method: log.verificationMethod,
+      status: log.status
+    })
+    if (error) {
+      console.warn('Supabase log insert notice:', error.message)
+      return null
+    }
+    return data
+  } catch (err) {
+    console.warn('Supabase log sync skipped:', err)
+    return null
+  }
+}
+
+export async function fetchSupabaseAuditLogs(patientId: string) {
+  if (!isSupabaseConfigured()) return []
+  try {
+    const { data, error } = await supabase
+      .from('access_logs')
+      .select('*')
+      .eq('patient_id', patientId)
+      .order('timestamp', { ascending: false })
+    if (error) return []
+    return data || []
+  } catch (_e) {
+    return []
+  }
+}

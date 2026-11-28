@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { playEmergencyAlertSound } from '../utils/soundEffects'
+import { createDispatchBeaconBackend } from '../lib/api'
 
 export default function EmergencyTriagePage() {
   const { patientId } = useParams()
@@ -77,21 +78,31 @@ Authenticated via ResQVault Level-1 Public Triage Layer`
       currentPatient.id
     )
 
-    // 2. Fetch native browser geolocation
+    // 2. Fetch native browser geolocation & register live telemetry beacon
+    const handleRegisterBeacon = (lat: number, lng: number) => {
+      setCoords({ lat, lng })
+      createDispatchBeaconBackend({
+        patientId: currentPatient.id,
+        latitude: lat,
+        longitude: lng,
+        severity: currentPatient.criticalAllergies.length > 0 ? 'CRITICAL' : 'HIGH',
+        allocatedUnit: 'ALS Unit 108-Alpha'
+      }).catch(() => {})
+    }
+
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
         pos => {
-          setCoords({
-            lat: Number(pos.coords.latitude.toFixed(4)),
-            lng: Number(pos.coords.longitude.toFixed(4))
-          })
+          const lat = Number(pos.coords.latitude.toFixed(4))
+          const lng = Number(pos.coords.longitude.toFixed(4))
+          handleRegisterBeacon(lat, lng)
         },
         _err => {
-          setCoords({ lat: 30.7046, lng: 76.7179 })
+          handleRegisterBeacon(30.7046, 76.7179)
         }
       )
     } else {
-      setCoords({ lat: 30.7046, lng: 76.7179 })
+      handleRegisterBeacon(30.7046, 76.7179)
     }
   }, [currentPatient.id])
 
