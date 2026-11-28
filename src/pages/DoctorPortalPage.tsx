@@ -1,0 +1,957 @@
+import React, { useState, useEffect } from 'react'
+import {
+  Stethoscope,
+  ShieldCheck,
+  Search,
+  Lock,
+  Unlock,
+  KeyRound,
+  FileText,
+  AlertTriangle,
+  PlusCircle,
+  CheckCircle,
+  Eye,
+  X,
+  Image as ImageIcon,
+  ZoomIn,
+  Pill,
+  Calculator,
+  ShieldAlert,
+  Sparkles,
+  UserCheck,
+  Building2,
+  LogOut
+} from 'lucide-react'
+import { useApp } from '../context/AppContext'
+import type { MedicalRecord } from '../types'
+import { playAuthSuccessSound } from '../utils/soundEffects'
+import { requestOtpFromBackend, verifyOtpWithBackend } from '../lib/api'
+
+interface DrugConflict {
+  drug: string
+  severity: 'LETHAL' | 'MODERATE' | 'SAFE'
+  matchedReason: string
+  safeAlternative: string
+}
+
+export default function DoctorPortalPage() {
+  const {
+    allPatients,
+    getPatientById,
+    doctor,
+    addMedicalRecord,
+    addAccessLog,
+    isDoctorAuthenticated,
+    loginDoctor,
+    logoutDoctor
+  } = useApp()
+
+  // In-page Doctor Login form state
+  const [inputLicense, setInputLicense] = useState('MCI-2018-8842')
+  const [inputHospital, setInputHospital] = useState('AIIMS Trauma Center, New Delhi')
+
+  const [searchQuery, setSearchQuery] = useState('RQV-8821')
+  const [activeCaseId, setActiveCaseId] = useState('RQV-8821')
+  const currentPatient = getPatientById(activeCaseId)
+
+  const [isOtpRequested, setIsOtpRequested] = useState(false)
+  const [generatedOtp, setGeneratedOtp] = useState('')
+  const [enteredOtp, setEnteredOtp] = useState('')
+  const [isConsentVerified, setIsConsentVerified] = useState(false)
+  const [otpError, setOtpError] = useState('')
+  const [sessionSeconds, setSessionSeconds] = useState(900) // 15-minute countdown
+
+  // Add new consultation record form state
+  const [showAddModal, setShowAddModal] = useState(false)
+  const [recordTitle, setRecordTitle] = useState('')
+  const [recordCategory, setRecordCategory] = useState<MedicalRecord['category']>('PRESCRIPTION')
+  const [recordNotes, setRecordNotes] = useState('')
+  const [prescribedDrugInput, setPrescribedDrugInput] = useState('')
+  const [detectedConflict, setDetectedConflict] = useState<DrugConflict | null>(null)
+
+  // Clinical Calculator Tool Tab
+  const [showGcsModal, setShowGcsModal] = useState(false)
+  const [gcsEye, setGcsEye] = useState(4)
+  const [gcsVerbal, setGcsVerbal] = useState(5)
+  const [gcsMotor, setGcsMotor] = useState(6)
+
+  // Preview record modal with simulated radiography viewer
+  const [previewRecord, setPreviewRecord] = useState<MedicalRecord | null>(null)
+  const [invertContrast, setInvertContrast] = useState(false)
+  const [zoomLevel, setZoomLevel] = useState(1)
+
+  // Countdown timer for active decrypted session
+  useEffect(() => {
+    let timer: any
+    if (isConsentVerified && sessionSeconds > 0) {
+      timer = setInterval(() => {
+        setSessionSeconds(prev => (prev > 0 ? prev - 1 : 0))
+      }, 1000)
+    }
+    return () => clearInterval(timer)
+  }, [isConsentVerified, sessionSeconds])
+
+  // Real-time Drug Allergy & Contraindication Check
+  useEffect(() => {
+    const text = (prescribedDrugInput + ' ' + recordNotes + ' ' + recordTitle).toLowerCase()
+
+    if (text.includes('penicillin') || text.includes('amoxicillin') || text.includes('augmentin') || text.includes('ampicillin')) {
+      const hasPenicillinAllergy = currentPatient.criticalAllergies.some(a => a.toLowerCase().includes('penicillin'))
+      if (hasPenicillinAllergy) {
+        setDetectedConflict({
+          drug: 'Amoxicillin / Beta-Lactam Antibiotic',
+          severity: 'LETHAL',
+          matchedReason: 'Patient has documented severe Penicillin Anaphylaxis risk.',
+          safeAlternative: 'IV Ciprofloxacin (400mg) or Azithromycin (500mg)'
+        })
+        return
+      }
+    }
+
+    if (text.includes('ibuprofen') || text.includes('brufen') || text.includes('nsaid') || text.includes('diclofenac') || text.includes('aspirin')) {
+      const hasNsaidAllergy = currentPatient.criticalAllergies.some(a => a.toLowerCase().includes('nsaid') || a.toLowerCase().includes('ibuprofen'))
+      const isAnticoagulated = currentPatient.chronicConditions.some(c => c.toLowerCase().includes('anticoagulation') || c.toLowerCase().includes('warfarin'))
+      const isPregnant = currentPatient.chronicConditions.some(c => c.toLowerCase().includes('pregnancy'))
+
+      if (hasNsaidAllergy || isAnticoagulated || isPregnant) {
+        setDetectedConflict({
+          drug: 'NSAID / Anti-Inflammatory Agent',
+          severity: 'LETHAL',
+          matchedReason: hasNsaidAllergy
+            ? 'Patient has documented severe NSAID-induced bronchospasm risk.'
+            : isAnticoagulated
+            ? 'Active Warfarin therapy: Co-administration causes acute gastrointestinal hemorrhage.'
+            : 'Pregnancy precaution: NSAIDs strictly contraindicated in 2nd/3rd trimester (ductus arteriosus risk).',
+          safeAlternative: 'Oral / IV Paracetamol (Acetaminophen 1g Q8H)'
+        })
+        return
+      }
+    }
+
+    if (text.includes('morphine') || text.includes('tramadol') || text.includes('fentanyl')) {
+      const hasOpiateAllergy = currentPatient.criticalAllergies.some(a => a.toLowerCase().includes('morphine') || a.toLowerCase().includes('opiate'))
+      if (hasOpiateAllergy) {
+        setDetectedConflict({
+          drug: 'Opiate Analgesic',
+          severity: 'LETHAL',
+          matchedReason: 'Documented severe respiratory arrest / hypersensitivity with Morphine compounds.',
+          safeAlternative: 'Ketorolac (if renal function normal) or localized regional nerve block'
+        })
+        return
+      }
+    }
+
+    if (text.includes('sulfa') || text.includes('bactrim') || text.includes('septran')) {
+      const hasSulfaAllergy = currentPatient.criticalAllergies.some(a => a.toLowerCase().includes('sulfa'))
+      if (hasSulfaAllergy) {
+        setDetectedConflict({
+          drug: 'Sulfonamide Compound',
+          severity: 'LETHAL',
+          matchedReason: 'Severe cutaneous Stevens-Johnson Syndrome risk.',
+          safeAlternative: 'Nitrofurantoin or Ceftriaxone'
+        })
+        return
+      }
+    }
+
+    setDetectedConflict(null)
+  }, [prescribedDrugInput, recordNotes, recordTitle, currentPatient])
+
+  const handleLookup = (id: string) => {
+    const trimmed = id.trim().toUpperCase()
+    setActiveCaseId(trimmed)
+    setIsConsentVerified(false)
+    setIsOtpRequested(false)
+    setEnteredOtp('')
+    setSessionSeconds(900)
+    setPrescribedDrugInput('')
+    setDetectedConflict(null)
+  }
+
+  const handleRequestOtp = async () => {
+    setIsOtpRequested(true)
+    setOtpError('')
+    const resp = await requestOtpFromBackend(currentPatient.id)
+    if (resp && resp.simulatedOtp) {
+      setGeneratedOtp(resp.simulatedOtp)
+    } else {
+      const code = Math.floor(100000 + Math.random() * 900000).toString()
+      setGeneratedOtp(code)
+    }
+  }
+
+  const handleVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault()
+    const verifyResp = await verifyOtpWithBackend({
+      patientId: currentPatient.id,
+      otpCode: enteredOtp.trim(),
+      doctorName: doctor.name,
+      doctorLicense: doctor.medicalRegId,
+      hospitalName: doctor.hospital
+    })
+
+    if (verifyResp && verifyResp.verified) {
+      try {
+        playAuthSuccessSound()
+      } catch (_e) {}
+      setIsConsentVerified(true)
+      setOtpError('')
+      if (verifyResp.windowSecondsRemaining) {
+        setSessionSeconds(verifyResp.windowSecondsRemaining)
+      }
+
+      // Log successful patient consent access
+      addAccessLog(
+        {
+          doctorName: doctor.name,
+          doctorLicense: doctor.medicalRegId,
+          hospitalName: doctor.hospital,
+          timestamp: new Date().toLocaleString(),
+          purpose: 'Clinical Assessment & Diagnostic History Review',
+          verificationMethod: 'PATIENT_OTP',
+          status: 'GRANTED'
+        },
+        currentPatient.id
+      )
+    } else {
+      setOtpError('Invalid 6-digit OTP. Please re-enter the code dispatched to patient smartphone.')
+    }
+  }
+
+  const handleSaveConsultation = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!recordTitle.trim() || !recordNotes.trim()) return
+
+    if (detectedConflict && detectedConflict.severity === 'LETHAL') {
+      const confirmOverride = confirm(
+        `🚨 WARNING: You are attempting to prescribe a drug with a LETHAL CONTRAINDICATION: ${detectedConflict.matchedReason}\n\nDo you take full legal and medical responsibility to override?`
+      )
+      if (!confirmOverride) return
+    }
+
+    const fullNotes = prescribedDrugInput.trim()
+      ? `Rx Prescribed: ${prescribedDrugInput.trim()}\nClinical Notes: ${recordNotes.trim()}`
+      : recordNotes.trim()
+
+    addMedicalRecord({
+      title: recordTitle.trim(),
+      category: recordCategory,
+      date: new Date().toISOString().split('T')[0],
+      doctorName: doctor.name,
+      hospitalName: doctor.hospital,
+      notes: fullNotes,
+      isEncrypted: true
+    })
+
+    setShowAddModal(false)
+    setRecordTitle('')
+    setRecordNotes('')
+    setPrescribedDrugInput('')
+    setDetectedConflict(null)
+  }
+
+  const formatTimer = (sec: number) => {
+    const m = Math.floor(sec / 60)
+    const s = sec % 60
+    return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`
+  }
+
+  const totalGcs = gcsEye + gcsVerbal + gcsMotor
+
+  // If Doctor is not verified, show in-page Physician MCI Gateway
+  if (!isDoctorAuthenticated) {
+    const handleDoctorLoginSubmit = (e: React.FormEvent) => {
+      e.preventDefault()
+      if (!inputLicense.trim() || !inputHospital.trim()) return
+      playAuthSuccessSound()
+      loginDoctor(inputLicense.trim(), inputHospital.trim())
+    }
+
+    const selectPreset = (license: string, hospital: string) => {
+      setInputLicense(license)
+      setInputHospital(hospital)
+    }
+
+    return (
+      <div className="min-h-screen bg-[#090d16] text-slate-100 flex items-center justify-center p-4 sm:p-6">
+        <div className="w-full max-w-xl bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xl space-y-6">
+
+          {/* Gateway Header */}
+          <div className="text-center space-y-3">
+            <div className="w-14 h-14 rounded-2xl bg-indigo-600/20 border border-indigo-500/40 flex items-center justify-center text-indigo-400 mx-auto shadow-lg shadow-indigo-600/20">
+              <Stethoscope size={28} />
+            </div>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/30 text-indigo-300 text-xs font-bold">
+              <ShieldCheck size={14} /> Level 2 • Physician RBAC Gateway
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-black text-white">
+              Medical Council of India (MCI) Sign-In
+            </h1>
+            <p className="text-xs text-slate-400 max-w-md mx-auto">
+              Access to confidential clinical records, surgical archives, and CDSS prescription engines is restricted to verified medical practitioners.
+            </p>
+          </div>
+
+          {/* Form */}
+          <form onSubmit={handleDoctorLoginSubmit} className="space-y-4">
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
+                <KeyRound size={14} className="text-indigo-400" /> Medical Council Registration Number (MCI / NMC)
+              </label>
+              <input
+                type="text"
+                value={inputLicense}
+                onChange={e => setInputLicense(e.target.value)}
+                placeholder="e.g. MCI-2018-8842 or DMC-9021"
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-xs text-white font-mono focus:outline-none focus:border-indigo-500"
+                required
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
+                <Building2 size={14} className="text-indigo-400" /> Hospital / Emergency Trauma Affiliation
+              </label>
+              <input
+                type="text"
+                value={inputHospital}
+                onChange={e => setInputHospital(e.target.value)}
+                placeholder="e.g. AIIMS Trauma Center, New Delhi"
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-indigo-500"
+                required
+              />
+            </div>
+
+            {/* Quick 1-Click Evaluation Presets */}
+            <div className="space-y-2 pt-1">
+              <span className="text-[11px] font-bold text-slate-400 flex items-center gap-1">
+                <Sparkles size={13} className="text-amber-400" /> Evaluator Quick-Fill Doctor Presets:
+              </span>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <button
+                  type="button"
+                  onClick={() => selectPreset('MCI-2018-8842', 'AIIMS Trauma Center, New Delhi')}
+                  className={`p-2.5 rounded-xl border text-left transition-all ${
+                    inputLicense === 'MCI-2018-8842'
+                      ? 'bg-indigo-600/20 border-indigo-500 text-white'
+                      : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <div className="text-[11px] font-bold">Dr. Ananya Roy</div>
+                  <div className="text-[9px] text-slate-500">AIIMS Trauma Chief</div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => selectPreset('DMC-9142-P', 'Apollo Emergency Ward, Sector 26')}
+                  className={`p-2.5 rounded-xl border text-left transition-all ${
+                    inputLicense === 'DMC-9142-P'
+                      ? 'bg-indigo-600/20 border-indigo-500 text-white'
+                      : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <div className="text-[11px] font-bold">Dr. Sameer Gupta</div>
+                  <div className="text-[9px] text-slate-500">Apollo Trauma Surgeon</div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => selectPreset('PGIMER-7710', 'PGIMER Trauma ICU, Chandigarh')}
+                  className={`p-2.5 rounded-xl border text-left transition-all ${
+                    inputLicense === 'PGIMER-7710'
+                      ? 'bg-indigo-600/20 border-indigo-500 text-white'
+                      : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <div className="text-[11px] font-bold">Dr. A. Swaminathan</div>
+                  <div className="text-[9px] text-slate-500">PGIMER Ortho Lead</div>
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              className="w-full py-3.5 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white rounded-xl text-xs font-bold shadow-lg shadow-indigo-600/30 flex items-center justify-center gap-2 transition active:scale-95"
+            >
+              <UserCheck size={16} />
+              <span>Verify Medical Credentials & Access Portal</span>
+            </button>
+          </form>
+
+          {/* Security Note */}
+          <div className="p-3 bg-slate-950 border border-slate-800 rounded-xl text-[11px] text-slate-400 flex items-center justify-between">
+            <span>Every clinical consultation is logged in the patient's immutable audit trail.</span>
+            <span className="text-emerald-400 font-bold">ABDM Aligned</span>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="min-h-screen bg-[#090d16] text-slate-100 p-4 sm:p-6 md:p-8 space-y-6">
+      {/* Doctor Header Banner with MCI Badge */}
+      <div className="max-w-6xl mx-auto bg-slate-900/90 border border-slate-800 rounded-3xl p-6 shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <div className="w-14 h-14 rounded-2xl bg-indigo-500/10 border border-indigo-500/30 flex items-center justify-center text-indigo-400 shadow-md shadow-indigo-600/10">
+            <Stethoscope size={28} />
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <h1 className="text-xl font-bold text-white">{doctor.name}</h1>
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 px-2.5 py-0.5 rounded-full">
+                <ShieldCheck size={13} /> MCI Verified Physician
+              </span>
+            </div>
+            <p className="text-xs text-slate-400 mt-0.5">
+              {doctor.specialization} • Reg # <span className="font-mono text-indigo-300 font-bold">{doctor.medicalRegId}</span> • {doctor.hospital}
+            </p>
+          </div>
+        </div>
+
+        {/* Action Shortcuts */}
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setShowGcsModal(true)}
+            className="flex items-center gap-1.5 px-3.5 py-2 bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-700 rounded-2xl text-xs font-bold transition shadow-sm"
+          >
+            <Calculator size={14} className="text-indigo-400" />
+            <span>GCS Trauma Calculator</span>
+          </button>
+
+          <button
+            onClick={logoutDoctor}
+            className="flex items-center gap-1.5 px-3 py-2 bg-slate-950 hover:bg-red-950/40 text-slate-400 hover:text-red-300 border border-slate-800 hover:border-red-500/40 rounded-2xl text-xs font-semibold transition"
+            title="Sign out of doctor session"
+          >
+            <LogOut size={13} />
+            <span>Sign Out</span>
+          </button>
+        </div>
+      </div>
+
+      <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Left Column: Patient Search & Emergency Summary */}
+        <div className="space-y-6">
+          {/* Patient Lookup Card */}
+          <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-5 shadow-lg space-y-4">
+            <h2 className="text-sm font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
+              <Search size={16} className="text-indigo-400" /> Patient Record Lookup
+            </h2>
+
+            <div className="space-y-2">
+              <label className="text-xs text-slate-400">Search by ResQVault Patient ID</label>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={e => setSearchQuery(e.target.value)}
+                  placeholder="e.g. RQV-8821"
+                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500 font-mono"
+                />
+                <button
+                  type="button"
+                  onClick={() => handleLookup(searchQuery)}
+                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold"
+                >
+                  Lookup
+                </button>
+              </div>
+            </div>
+
+            {/* Quick Presets */}
+            <div className="space-y-1.5 pt-1">
+              <span className="text-[11px] text-slate-400 block font-medium">Quick Preset Patient Profiles:</span>
+              <div className="flex flex-wrap gap-1.5">
+                {allPatients.map(p => (
+                  <button
+                    key={p.id}
+                    onClick={() => {
+                      setSearchQuery(p.id)
+                      handleLookup(p.id)
+                    }}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-mono font-semibold transition ${
+                      activeCaseId === p.id
+                        ? 'bg-indigo-600 text-white'
+                        : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
+                    }`}
+                  >
+                    {p.id} ({p.name.replace(/^(Dr\.|Col\.)\s*/, '').split(' ')[0]})
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Quick Emergency Vitals Layer */}
+          <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-5 shadow-lg space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div>
+                <span className="text-xs text-slate-400 font-mono font-bold">{currentPatient.id}</span>
+                <h3 className="text-lg font-bold text-white">{currentPatient.name}</h3>
+                <p className="text-xs text-slate-400">{currentPatient.age} Yrs • {currentPatient.gender}</p>
+              </div>
+              <div className="text-center px-3.5 py-1.5 rounded-2xl bg-red-600/20 border border-red-500/40">
+                <span className="text-[10px] text-red-300 font-bold block uppercase">Blood</span>
+                <span className="text-2xl font-black text-red-400">{currentPatient.bloodGroup}</span>
+              </div>
+            </div>
+
+            {/* Critical Allergies */}
+            <div className="space-y-2">
+              <span className="text-xs font-bold uppercase tracking-wider text-red-400 flex items-center gap-1.5">
+                <AlertTriangle size={14} /> Lethal Drug Allergies
+              </span>
+              <div className="space-y-1.5">
+                {currentPatient.criticalAllergies.map((allergy, i) => (
+                  <div key={i} className="text-xs p-2.5 rounded-xl bg-red-950/40 border border-red-500/20 text-red-200 font-medium">
+                    • {allergy}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Chronic Conditions */}
+            <div className="space-y-2">
+              <span className="text-xs font-bold uppercase tracking-wider text-amber-400">
+                Chronic Medical Conditions
+              </span>
+              <ul className="text-xs space-y-1.5 text-slate-300">
+                {currentPatient.chronicConditions.map((cond, i) => (
+                  <li key={i} className="flex items-center gap-2">
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+                    <span>{cond}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        {/* Right Column: Encrypted Clinical History with OTP Verification */}
+        <div className="lg:col-span-2 space-y-6">
+          {/* OTP Consent Barrier Card */}
+          {!isConsentVerified ? (
+            <div className="bg-slate-900/90 border-2 border-dashed border-indigo-500/40 rounded-3xl p-8 shadow-xl text-center space-y-6">
+              <div className="w-16 h-16 rounded-2xl bg-indigo-500/10 border border-indigo-500/30 flex items-center justify-center mx-auto text-indigo-400">
+                <Lock size={32} />
+              </div>
+
+              <div className="max-w-md mx-auto space-y-2">
+                <h3 className="text-xl font-bold text-white">Confidential Medical History Locked</h3>
+                <p className="text-xs text-slate-400 leading-relaxed">
+                  Under patient data sovereignty protocols, past surgical summaries, imaging reports, and prescriptions require patient two-factor consent verification.
+                </p>
+              </div>
+
+              {!isOtpRequested ? (
+                <div className="space-y-3">
+                  <button
+                    onClick={handleRequestOtp}
+                    className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm shadow-xl shadow-indigo-600/30 transition-all active:scale-95"
+                  >
+                    <KeyRound size={17} /> Request Patient Consent OTP
+                  </button>
+                  <p className="text-[11px] text-slate-500">
+                    OTP will be dispatched to patient's registered email ({currentPatient.email})
+                  </p>
+                </div>
+              ) : (
+                <form onSubmit={handleVerifyOtp} className="max-w-sm mx-auto space-y-4">
+                  <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs text-left shadow-sm">
+                    <div className="flex items-center gap-1.5 font-bold mb-1">
+                      <CheckCircle size={14} /> OTP Dispatched via Nodemailer Gateway
+                    </div>
+                    <span>
+                      Dispatched to <strong className="text-white">{currentPatient.email}</strong>.
+                      <br />
+                      <span className="text-emerald-400 font-mono mt-1 block">
+                        Testing Passcode: <strong>{generatedOtp}</strong>
+                      </span>
+                    </span>
+                  </div>
+
+                  <div className="space-y-1 text-left">
+                    <label className="text-xs text-slate-300 font-medium">Enter 6-Digit Patient OTP</label>
+                    <input
+                      type="text"
+                      maxLength={6}
+                      value={enteredOtp}
+                      onChange={e => setEnteredOtp(e.target.value)}
+                      placeholder="e.g. 482910"
+                      className="w-full text-center text-xl tracking-widest font-mono bg-slate-950 border border-indigo-500/50 rounded-xl py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      autoFocus
+                    />
+                    {otpError && <p className="text-xs text-red-400">{otpError}</p>}
+                  </div>
+
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setEnteredOtp(generatedOtp)}
+                      className="w-1/3 py-2 text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl font-semibold"
+                    >
+                      Auto-Fill
+                    </button>
+                    <button
+                      type="submit"
+                      className="w-2/3 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/30"
+                    >
+                      <Unlock size={15} /> Verify & Decrypt Records
+                    </button>
+                  </div>
+                </form>
+              )}
+            </div>
+          ) : (
+            /* Decrypted Clinical Vault */
+            <div className="space-y-6">
+              {/* Access Consent Active Ribbon with Live Countdown */}
+              <div className="p-4 rounded-2xl bg-emerald-950/40 border border-emerald-500/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs shadow-lg">
+                <div className="flex items-center gap-2 text-emerald-400 font-semibold">
+                  <Unlock size={16} />
+                  <span>Clinical Records Decrypted • OTP Consent Valid: <strong>{formatTimer(sessionSeconds)}</strong></span>
+                </div>
+                <button
+                  onClick={() => setShowAddModal(true)}
+                  className="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl font-bold flex items-center gap-1.5 shadow-md shadow-indigo-600/20"
+                >
+                  <PlusCircle size={14} /> Add Consultation Note & Rx
+                </button>
+              </div>
+
+              {/* Patient Records List */}
+              <div className="space-y-4">
+                <h3 className="text-sm font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
+                  <FileText size={16} className="text-indigo-400" /> Patient Medical History ({currentPatient.medicalRecords.length} Records)
+                </h3>
+
+                <div className="space-y-3">
+                  {currentPatient.medicalRecords.map(rec => (
+                    <div
+                      key={rec.id}
+                      className="p-5 rounded-2xl bg-slate-900/90 border border-slate-800 hover:border-slate-700 transition space-y-2.5 shadow-lg"
+                    >
+                      <div className="flex items-start justify-between">
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                              {rec.category.replace('_', ' ')}
+                            </span>
+                            <span className="text-xs text-slate-400 font-mono">{rec.date}</span>
+                          </div>
+                          <h4 className="text-base font-bold text-white mt-1.5">{rec.title}</h4>
+                          <p className="text-xs text-slate-400 mt-0.5">
+                            Attending: {rec.doctorName} • {rec.hospitalName}
+                          </p>
+                        </div>
+
+                        <button
+                          onClick={() => {
+                            setPreviewRecord(rec)
+                            setZoomLevel(1)
+                            setInvertContrast(false)
+                          }}
+                          className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 flex items-center gap-1.5 border border-slate-700"
+                        >
+                          <Eye size={13} /> View Scan / Report
+                        </button>
+                      </div>
+
+                      <p className="text-xs text-slate-300 bg-slate-950/70 p-3 rounded-xl border border-slate-800/80 leading-relaxed font-sans whitespace-pre-line">
+                        {rec.notes}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Add Consultation Modal with Interactive Safety Copilot */}
+      {showAddModal && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-xl w-full p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <h3 className="text-base font-bold text-white flex items-center gap-2">
+                <PlusCircle size={18} className="text-indigo-400" /> New Consultation Note & Rx Composer
+              </h3>
+              <button onClick={() => setShowAddModal(false)} className="text-slate-400 hover:text-white">
+                <X size={18} />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveConsultation} className="space-y-4">
+              <div className="space-y-1">
+                <label className="text-xs text-slate-300 font-semibold">Diagnosis / Assessment Title</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Acute Trauma Post-Stabilization Plan"
+                  value={recordTitle}
+                  onChange={e => setRecordTitle(e.target.value)}
+                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"
+                />
+              </div>
+
+              {/* Medication Input with Live Allergy Checker */}
+              <div className="space-y-1.5 p-3.5 rounded-2xl bg-slate-950 border border-slate-800">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs text-indigo-300 font-bold flex items-center gap-1.5">
+                    <Pill size={14} /> Prescribed Drug & Antibiotic
+                  </label>
+                  <span className="text-[10px] text-slate-400">Clinical Cross-Check Active</span>
+                </div>
+
+                <input
+                  type="text"
+                  placeholder="e.g. Augmentin 625mg / Ibuprofen 400mg / Ciprofloxacin 500mg"
+                  value={prescribedDrugInput}
+                  onChange={e => setPrescribedDrugInput(e.target.value)}
+                  className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"
+                />
+
+                {/* Conflict Banner */}
+                {detectedConflict && (
+                  <div className="p-3 rounded-xl bg-red-950/70 border border-red-500/60 text-red-200 text-xs space-y-1 animate-pulse">
+                    <div className="flex items-center gap-2 font-bold text-red-400">
+                      <ShieldAlert size={16} />
+                      <span>CLINICAL CONTRAINDICATION DETECTED</span>
+                    </div>
+                    <p className="font-semibold">{detectedConflict.matchedReason}</p>
+                    <p className="text-[11px] text-emerald-300 pt-0.5">
+                      💡 <strong>Recommended Safe Alternative:</strong> {detectedConflict.safeAlternative}
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="text-xs text-slate-300 font-semibold">Category</label>
+                  <select
+                    value={recordCategory}
+                    onChange={e => setRecordCategory(e.target.value as any)}
+                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"
+                  >
+                    <option value="PRESCRIPTION">Prescription</option>
+                    <option value="LAB_REPORT">Lab Report</option>
+                    <option value="SURGERY">Surgery Summary</option>
+                    <option value="DISCHARGE_SUMMARY">Discharge Summary</option>
+                  </select>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs text-slate-300 font-semibold">Attending Physician</label>
+                  <input
+                    type="text"
+                    disabled
+                    value={doctor.name}
+                    className="w-full bg-slate-950/50 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-400"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs text-slate-300 font-semibold">Clinical Observations, Dosages & Guidance</label>
+                <textarea
+                  rows={4}
+                  required
+                  placeholder="Detail prescribed dosages, frequency, and care instructions..."
+                  value={recordNotes}
+                  onChange={e => setRecordNotes(e.target.value)}
+                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500 resize-none font-sans"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowAddModal(false)}
+                  className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-semibold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold shadow-lg shadow-indigo-600/30"
+                >
+                  Sign & Encrypt to Vault
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Glasgow Coma Scale (GCS) Calculator Modal */}
+      {showGcsModal && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-lg w-full p-6 space-y-5 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <h3 className="text-base font-bold text-white flex items-center gap-2">
+                <Calculator size={18} className="text-indigo-400" /> Glasgow Coma Scale (GCS) Assessment
+              </h3>
+              <button onClick={() => setShowGcsModal(false)} className="text-slate-400 hover:text-white">
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="space-y-4 text-xs">
+              {/* Eye Opening */}
+              <div className="space-y-1.5">
+                <label className="text-slate-300 font-semibold">Eye Opening Response (E)</label>
+                <select
+                  value={gcsEye}
+                  onChange={e => setGcsEye(Number(e.target.value))}
+                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white"
+                >
+                  <option value={4}>4 - Spontaneous</option>
+                  <option value={3}>3 - To Verbal Command</option>
+                  <option value={2}>2 - To Pain Only</option>
+                  <option value={1}>1 - No Response</option>
+                </select>
+              </div>
+
+              {/* Verbal Response */}
+              <div className="space-y-1.5">
+                <label className="text-slate-300 font-semibold">Verbal Response (V)</label>
+                <select
+                  value={gcsVerbal}
+                  onChange={e => setGcsVerbal(Number(e.target.value))}
+                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white"
+                >
+                  <option value={5}>5 - Oriented and Converses</option>
+                  <option value={4}>4 - Disoriented and Confused</option>
+                  <option value={3}>3 - Inappropriate Words</option>
+                  <option value={2}>2 - Incomprehensible Sounds</option>
+                  <option value={1}>1 - No Verbal Response</option>
+                </select>
+              </div>
+
+              {/* Motor Response */}
+              <div className="space-y-1.5">
+                <label className="text-slate-300 font-semibold">Motor Response (M)</label>
+                <select
+                  value={gcsMotor}
+                  onChange={e => setGcsMotor(Number(e.target.value))}
+                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white"
+                >
+                  <option value={6}>6 - Obeys Commands</option>
+                  <option value={5}>5 - Localizes to Pain</option>
+                  <option value={4}>4 - Flexion Withdrawal from Pain</option>
+                  <option value={3}>3 - Abnormal Flexion (Decorticate)</option>
+                  <option value={2}>2 - Extension (Decerebrate)</option>
+                  <option value={1}>1 - No Motor Response</option>
+                </select>
+              </div>
+
+              {/* Score Display */}
+              <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-between">
+                <div>
+                  <span className="text-[11px] text-slate-400 block font-mono">Calculated GCS Score</span>
+                  <span className="text-2xl font-black text-white">{totalGcs} / 15</span>
+                </div>
+                <span
+                  className={`px-3 py-1 rounded-full text-xs font-bold ${
+                    totalGcs <= 8
+                      ? 'bg-red-500/20 text-red-400 border border-red-500/30'
+                      : totalGcs <= 12
+                      ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
+                      : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                  }`}
+                >
+                  {totalGcs <= 8 ? 'Severe Traumatic Brain Injury' : totalGcs <= 12 ? 'Moderate TBI' : 'Mild / Alert'}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                onClick={() => {
+                  setRecordNotes(prev => `[GCS Score: ${totalGcs}/15 (E${gcsEye} V${gcsVerbal} M${gcsMotor})]\n` + prev)
+                  setShowGcsModal(false)
+                }}
+                className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold"
+              >
+                Insert Score into Consultation Notes
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* High-Tech Diagnostic Scan Preview Modal */}
+      {previewRecord && (
+        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-2xl w-full p-6 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div>
+                <span className="text-[11px] text-indigo-400 font-mono uppercase tracking-wider font-bold">
+                  {previewRecord.category} • Certified Diagnostic File
+                </span>
+                <h3 className="text-lg font-bold text-white">{previewRecord.title}</h3>
+              </div>
+              <button onClick={() => setPreviewRecord(null)} className="text-slate-400 hover:text-white">
+                <X size={20} />
+              </button>
+            </div>
+
+            {/* Diagnostic Viewer Controls */}
+            <div className="flex items-center justify-between bg-slate-950 border border-slate-800 px-3 py-2 rounded-xl text-xs">
+              <span className="text-slate-400 font-mono">Radiology Viewer v2.4</span>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setInvertContrast(!invertContrast)}
+                  className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs"
+                >
+                  Invert Contrast: {invertContrast ? 'ON' : 'OFF'}
+                </button>
+                <button
+                  onClick={() => setZoomLevel(prev => (prev === 1 ? 1.25 : 1))}
+                  className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs flex items-center gap-1"
+                >
+                  <ZoomIn size={12} /> Zoom {zoomLevel}x
+                </button>
+              </div>
+            </div>
+
+            {/* Diagnostic Imaging Canvas Simulation */}
+            <div
+              className={`p-6 rounded-2xl border text-center transition-all ${
+                invertContrast
+                  ? 'bg-white text-black border-slate-300'
+                  : 'bg-slate-950 text-slate-200 border-slate-800'
+              }`}
+            >
+              <div className="flex items-center justify-center py-6">
+                <div
+                  className="w-32 h-32 rounded-2xl border-2 border-dashed flex flex-col items-center justify-center space-y-1"
+                  style={{ transform: `scale(${zoomLevel})` }}
+                >
+                  <ImageIcon size={32} className="opacity-70" />
+                  <span className="text-[10px] font-mono uppercase font-bold tracking-wider">
+                    {previewRecord.category}
+                  </span>
+                </div>
+              </div>
+              <p className="text-xs font-mono font-medium max-w-md mx-auto">
+                {previewRecord.notes}
+              </p>
+            </div>
+
+            <div className="flex items-center justify-between pt-2 border-t border-slate-800/80 text-xs text-slate-400">
+              <span>Physician: <strong>{previewRecord.doctorName}</strong> ({previewRecord.hospitalName})</span>
+              <button
+                onClick={() => setPreviewRecord(null)}
+                className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-semibold"
+              >
+                Close Viewer
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

@@ -1,0 +1,1679 @@
+import React, { useState, useEffect } from 'react'
+import { Link } from 'react-router-dom'
+import {
+  CreditCard,
+  Heart,
+  AlertTriangle,
+  FileText,
+  Printer,
+  ExternalLink,
+  Plus,
+  Trash2,
+  Clock,
+  Lock,
+  Upload,
+  X,
+  Send,
+  CheckCircle,
+  Activity,
+  Palette,
+  Smartphone,
+  ShieldCheck,
+  Download,
+  Sparkles,
+  UserCheck,
+  KeyRound,
+  LogOut
+} from 'lucide-react'
+import {
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer
+} from 'recharts'
+import { useApp } from '../context/AppContext'
+import { QRCodeCanvas } from '../components/QRCodeCanvas'
+import { downloadEmergencyCardPng } from '../utils/cardImageGenerator'
+import { downloadFhirBundle } from '../utils/fhirExport'
+import { playAuthSuccessSound } from '../utils/soundEffects'
+import type { MedicalRecord, EmergencyContact } from '../types'
+
+export default function PatientDashboardPage() {
+  const {
+    patient,
+    updatePatientVitals,
+    addMedicalRecord,
+    allPatients,
+    switchPatient,
+    isPatientAuthenticated,
+    loginPatient,
+    logoutPatient,
+    createNewPatient
+  } = useApp()
+
+  // In-page Patient Login Gateway Form State
+  const [inputAbha, setInputAbha] = useState('91-8821-4910-3329')
+  const [inputOtp, setInputOtp] = useState('482910')
+  const [activeTab, setActiveTab] = useState<'CARD' | 'VITALS' | 'RECORDS' | 'AUDIT'>('CARD')
+  const [cardTheme, setCardTheme] = useState<'OBSIDIAN' | 'CRIMSON' | 'COBALT'>('OBSIDIAN')
+  const [cardFormat, setCardFormat] = useState<'WALLET' | 'STICKER' | 'LOCKSCREEN'>('WALLET')
+
+  const primaryContact = patient.emergencyContacts.find(c => c.isPrimary) || patient.emergencyContacts[0]
+
+  // Live Card Editor local state
+  const [editName, setEditName] = useState(patient.name)
+  const [editBloodGroup, setEditBloodGroup] = useState(patient.bloodGroup)
+  const [editOrganDonor, setEditOrganDonor] = useState(patient.organDonor)
+  const [editAllergies, setEditAllergies] = useState(patient.criticalAllergies.join(', '))
+  const [editContactName, setEditContactName] = useState(primaryContact?.name || '')
+  const [editContactRel, setEditContactRel] = useState(primaryContact?.relationship || 'Family')
+  const [editContactPhone, setEditContactPhone] = useState(primaryContact?.phone || '')
+
+  // Sync editor when patient changes
+  useEffect(() => {
+    setEditName(patient.name)
+    setEditBloodGroup(patient.bloodGroup)
+    setEditOrganDonor(patient.organDonor)
+    setEditAllergies(patient.criticalAllergies.join(', '))
+    setEditContactName(primaryContact?.name || '')
+    setEditContactRel(primaryContact?.relationship || 'Family')
+    setEditContactPhone(primaryContact?.phone || '')
+  }, [patient.id])
+
+  // New Patient Registration Modal State
+  const [showCreatePatientModal, setShowCreatePatientModal] = useState(false)
+  const [newRegName, setNewRegName] = useState('')
+  const [newRegAge, setNewRegAge] = useState(22)
+  const [newRegGender, setNewRegGender] = useState<'Male' | 'Female' | 'Other'>('Male')
+  const [newRegBloodGroup, setNewRegBloodGroup] = useState<'A+' | 'A-' | 'B+' | 'B-' | 'AB+' | 'AB-' | 'O+' | 'O-'>('O+')
+  const [newRegOrganDonor, setNewRegOrganDonor] = useState(true)
+  const [newRegAllergies, setNewRegAllergies] = useState('Penicillin (Anaphylaxis Risk)')
+  const [newRegConditions, setNewRegConditions] = useState('')
+  const [newRegContactName, setNewRegContactName] = useState('')
+  const [newRegContactRel, setNewRegContactRel] = useState('Father')
+  const [newRegContactPhone, setNewRegContactPhone] = useState('+91 98765-43210')
+
+  const abhaId = patient.id === 'RQV-8821'
+    ? '91-8821-4910-3329'
+    : patient.id === 'RQV-4102'
+    ? '91-4102-7714-9021'
+    : patient.id === 'RQV-7719'
+    ? '91-7719-2234-8891'
+    : `91-${patient.id.replace('RQV-', '')}-4412-8821`
+
+  // Vitals edit states
+  const [bloodGroup, setBloodGroup] = useState(patient.bloodGroup)
+  const [organDonor, setOrganDonor] = useState(patient.organDonor)
+  const [newAllergy, setNewAllergy] = useState('')
+  const [newCondition, setNewCondition] = useState('')
+
+  // Emergency contact modal/state
+  const [contacts, setContacts] = useState<EmergencyContact[]>(patient.emergencyContacts)
+  const [newContactName, setNewContactName] = useState('')
+  const [newContactPhone, setNewContactPhone] = useState('')
+  const [newContactRel, setNewContactRel] = useState('')
+
+  // Upload Record modal
+  const [showUploadModal, setShowUploadModal] = useState(false)
+  const [uploadTitle, setUploadTitle] = useState('')
+  const [uploadCategory, setUploadCategory] = useState<MedicalRecord['category']>('LAB_REPORT')
+  const [uploadDoctor, setUploadDoctor] = useState('')
+  const [uploadHospital, setUploadHospital] = useState('')
+  const [uploadNotes, setUploadNotes] = useState('')
+  const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string>('ALL')
+
+  // SOS Test Simulation
+  const [sosSent, setSosSent] = useState(false)
+
+  // Floating Toast Notification
+  const [toastMessage, setToastMessage] = useState<string | null>(null)
+  const showToast = (msg: string) => {
+    setToastMessage(msg)
+    setTimeout(() => setToastMessage(null), 3500)
+  }
+
+  // Save vitals changes
+  const handleSaveVitals = () => {
+    updatePatientVitals({
+      bloodGroup,
+      organDonor,
+      emergencyContacts: contacts
+    })
+    showToast('✅ Emergency profile vitals saved successfully!')
+  }
+
+  const handleAddAllergy = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!newAllergy.trim()) return
+    updatePatientVitals({
+      criticalAllergies: [...patient.criticalAllergies, newAllergy.trim()]
+    })
+    setNewAllergy('')
+  }
+
+  const handleRemoveAllergy = (index: number) => {
+    updatePatientVitals({
+      criticalAllergies: patient.criticalAllergies.filter((_, i) => i !== index)
+    })
+  }
+
+  const handleAddCondition = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!newCondition.trim()) return
+    updatePatientVitals({
+      chronicConditions: [...patient.chronicConditions, newCondition.trim()]
+    })
+    setNewCondition('')
+  }
+
+  const handleRemoveCondition = (index: number) => {
+    updatePatientVitals({
+      chronicConditions: patient.chronicConditions.filter((_, i) => i !== index)
+    })
+  }
+
+  const handleAddContact = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!newContactName.trim() || !newContactPhone.trim()) return
+    const updated = [
+      ...contacts,
+      {
+        id: `c-${Date.now()}`,
+        name: newContactName.trim(),
+        relationship: newContactRel.trim() || 'Emergency Contact',
+        phone: newContactPhone.trim(),
+        email: '',
+        isPrimary: contacts.length === 0
+      }
+    ]
+    setContacts(updated)
+    updatePatientVitals({ emergencyContacts: updated })
+    setNewContactName('')
+    setNewContactPhone('')
+    setNewContactRel('')
+  }
+
+  const handleRemoveContact = (id: string) => {
+    const updated = contacts.filter(c => c.id !== id)
+    setContacts(updated)
+    updatePatientVitals({ emergencyContacts: updated })
+  }
+
+  const handleUploadRecord = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!uploadTitle.trim()) return
+
+    addMedicalRecord({
+      title: uploadTitle.trim(),
+      category: uploadCategory,
+      date: new Date().toISOString().split('T')[0],
+      doctorName: uploadDoctor.trim() || 'Consultant Physician',
+      hospitalName: uploadHospital.trim() || 'General Hospital',
+      notes: uploadNotes.trim() || 'Uploaded by patient into encrypted ResQVault archive.',
+      isEncrypted: true
+    })
+
+    setShowUploadModal(false)
+    setUploadTitle('')
+    setUploadDoctor('')
+    setUploadHospital('')
+    setUploadNotes('')
+  }
+
+  const handleTriggerTestSos = () => {
+    setSosSent(true)
+    setTimeout(() => setSosSent(false), 5000)
+  }
+
+  // Save changes from Live Card Editor
+  const handleSaveCardDetails = (e: React.FormEvent) => {
+    e.preventDefault()
+    const updatedContacts = [...patient.emergencyContacts]
+    if (updatedContacts.length > 0) {
+      updatedContacts[0] = {
+        ...updatedContacts[0],
+        name: editContactName.trim() || 'Guardian',
+        relationship: editContactRel.trim() || 'Family',
+        phone: editContactPhone.trim() || '+91 98765-43210'
+      }
+    } else {
+      updatedContacts.push({
+        id: `c-${Date.now()}`,
+        name: editContactName.trim() || 'Guardian',
+        relationship: editContactRel.trim() || 'Family',
+        phone: editContactPhone.trim() || '+91 98765-43210',
+        email: '',
+        isPrimary: true
+      })
+    }
+
+    const allergiesList = editAllergies
+      .split(',')
+      .map(a => a.trim())
+      .filter(Boolean)
+
+    updatePatientVitals({
+      name: editName.trim(),
+      bloodGroup: editBloodGroup as any,
+      organDonor: editOrganDonor,
+      criticalAllergies: allergiesList,
+      emergencyContacts: updatedContacts
+    })
+
+    playAuthSuccessSound()
+    showToast('✅ Your Emergency QR Card has been updated in real-time!')
+  }
+
+  // Register brand new patient profile
+  const handleCreateNewPatientSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!newRegName.trim() || !newRegContactPhone.trim()) {
+      showToast('⚠️ Please provide name and emergency contact phone.')
+      return
+    }
+
+    const newAllergiesList = newRegAllergies
+      .split(',')
+      .map(a => a.trim())
+      .filter(Boolean)
+
+    const created = createNewPatient({
+      name: newRegName.trim(),
+      age: Number(newRegAge) || 22,
+      gender: newRegGender,
+      bloodGroup: newRegBloodGroup,
+      organDonor: newRegOrganDonor,
+      criticalAllergies: newAllergiesList,
+      chronicConditions: newRegConditions ? newRegConditions.split(',').map(c => c.trim()).filter(Boolean) : [],
+      currentMedications: [],
+      emergencyContacts: [
+        {
+          id: `c-${Date.now()}`,
+          name: newRegContactName.trim() || 'Emergency Contact',
+          relationship: newRegContactRel.trim() || 'Family',
+          phone: newRegContactPhone.trim(),
+          email: '',
+          isPrimary: true
+        }
+      ],
+      email: `${newRegName.toLowerCase().replace(/\s+/g, '')}@resqvault.health`,
+      phone: newRegContactPhone.trim()
+    })
+
+    setShowCreatePatientModal(false)
+    playAuthSuccessSound()
+    showToast(`🎉 Success! Your Emergency Health Identity (${created.id}) and QR Code have been generated!`)
+  }
+
+  const filteredRecords = selectedCategoryFilter === 'ALL'
+    ? patient.medicalRecords
+    : patient.medicalRecords.filter(r => r.category === selectedCategoryFilter)
+
+  const triageUrl = `${window.location.origin}/emergency/${patient.id}`
+
+  // Card theme styling helper
+  const getCardThemeClasses = () => {
+    switch (cardTheme) {
+      case 'CRIMSON':
+        return 'bg-gradient-to-br from-red-950 via-slate-900 to-red-900 border-red-500/50'
+      case 'COBALT':
+        return 'bg-gradient-to-br from-indigo-950 via-slate-900 to-blue-900 border-indigo-500/50'
+      case 'OBSIDIAN':
+      default:
+        return 'bg-gradient-to-br from-slate-900 via-slate-900 to-slate-950 border-slate-700/80'
+    }
+  }
+
+  // If Patient is not authenticated, show in-page ABHA Sovereign Patient Gateway
+  if (!isPatientAuthenticated) {
+    const handlePatientLoginSubmit = (e: React.FormEvent) => {
+      e.preventDefault()
+      if (!inputAbha.trim()) return
+      playAuthSuccessSound()
+      loginPatient(inputAbha.trim())
+    }
+
+    const selectPatientPreset = (id: string, abha: string) => {
+      setInputAbha(abha)
+      switchPatient(id)
+    }
+
+    return (
+      <div className="min-h-screen bg-[#090d16] text-slate-100 flex items-center justify-center p-4 sm:p-6">
+        <div className="w-full max-w-xl bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xl space-y-6">
+
+          {/* Gateway Header */}
+          <div className="text-center space-y-3">
+            <div className="w-14 h-14 rounded-2xl bg-emerald-600/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 mx-auto shadow-lg shadow-emerald-600/20">
+              <CreditCard size={28} />
+            </div>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-bold">
+              <ShieldCheck size={14} /> Level 2 • Sovereign Health Vault Gateway
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-black text-white">
+              Ayushman Bharat (ABHA) Sign-In
+            </h1>
+            <p className="text-xs text-slate-400 max-w-md mx-auto">
+              Login with your 14-digit ABHA ID or mobile OTP to customize your emergency QR card, update ICE guardians, and review access audit logs.
+            </p>
+          </div>
+
+          {/* Form */}
+          <form onSubmit={handlePatientLoginSubmit} className="space-y-4">
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
+                <CreditCard size={14} className="text-emerald-400" /> National ABHA ID / Health Identifier
+              </label>
+              <input
+                type="text"
+                value={inputAbha}
+                onChange={e => setInputAbha(e.target.value)}
+                placeholder="e.g. 91-8821-4910-3329 or RQV-8821"
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-xs text-white font-mono focus:outline-none focus:border-emerald-500"
+                required
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
+                <KeyRound size={14} className="text-emerald-400" /> 6-Digit Sovereign Authentication OTP
+              </label>
+              <input
+                type="text"
+                maxLength={6}
+                value={inputOtp}
+                onChange={e => setInputOtp(e.target.value)}
+                placeholder="6-digit mobile OTP"
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-xs text-white font-mono tracking-widest text-center focus:outline-none focus:border-emerald-500"
+                required
+              />
+            </div>
+
+            {/* Quick 1-Click Evaluation Presets */}
+            <div className="space-y-2 pt-1">
+              <span className="text-[11px] font-bold text-slate-400 flex items-center gap-1">
+                <Sparkles size={13} className="text-amber-400" /> Select Patient Identity Preset:
+              </span>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <button
+                  type="button"
+                  onClick={() => selectPatientPreset('RQV-8821', '91-8821-4910-3329')}
+                  className={`p-2.5 rounded-xl border text-left transition-all ${
+                    inputAbha.includes('8821')
+                      ? 'bg-emerald-600/20 border-emerald-500 text-white'
+                      : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <div className="text-[11px] font-bold">Varun Saini</div>
+                  <div className="text-[9px] text-emerald-400 font-mono">O+ • Penicillin Allergy</div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => selectPatientPreset('RQV-4102', '91-4102-7714-9021')}
+                  className={`p-2.5 rounded-xl border text-left transition-all ${
+                    inputAbha.includes('4102')
+                      ? 'bg-emerald-600/20 border-emerald-500 text-white'
+                      : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <div className="text-[11px] font-bold">Dr. Ananya Roy</div>
+                  <div className="text-[9px] text-emerald-400 font-mono">B- • Pregnant / SVT</div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => selectPatientPreset('RQV-7719', '91-7719-2234-8891')}
+                  className={`p-2.5 rounded-xl border text-left transition-all ${
+                    inputAbha.includes('7719')
+                      ? 'bg-emerald-600/20 border-emerald-500 text-white'
+                      : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <div className="text-[11px] font-bold">Col. H. Singh</div>
+                  <div className="text-[9px] text-emerald-400 font-mono">AB+ • Pacemaker</div>
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              className="w-full py-3.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-xl text-xs font-bold shadow-lg shadow-emerald-600/30 flex items-center justify-center gap-2 transition active:scale-95"
+            >
+              <UserCheck size={16} />
+              <span>Authenticate & Decrypt Health Vault</span>
+            </button>
+
+            <div className="pt-2 text-center">
+              <button
+                type="button"
+                onClick={() => {
+                  loginPatient('91-8821-4910-3329')
+                  setShowCreatePatientModal(true)
+                }}
+                className="text-xs text-emerald-400 hover:text-emerald-300 font-semibold underline underline-offset-4"
+              >
+                + Don't want to use a demo preset? Register a new person from scratch
+              </button>
+            </div>
+          </form>
+
+          {/* Security Note */}
+          <div className="p-3 bg-slate-950 border border-slate-800 rounded-xl text-[11px] text-slate-400 flex items-center justify-between">
+            <span>Sovereign data ownership protected under India Digital Personal Data Protection (DPDP) Act.</span>
+            <span className="text-emerald-400 font-bold">NHA Certified</span>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="min-h-screen bg-[#090d16] text-slate-100 p-4 sm:p-6 md:p-8 space-y-6">
+      {/* Top Patient Header Bar with Persona Switcher */}
+      <div className="max-w-6xl mx-auto bg-slate-900/90 border border-slate-800 rounded-3xl p-6 shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-sky-600 to-indigo-600 flex items-center justify-center text-white font-extrabold text-xl shadow-lg shadow-indigo-600/20">
+            {patient.name.split(' ').map(n => n[0]).join('')}
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <h1 className="text-xl font-bold text-white">{patient.name}</h1>
+              <span className="text-xs font-mono font-bold bg-slate-800 text-sky-400 px-2.5 py-0.5 rounded-full border border-sky-500/20">
+                {patient.id}
+              </span>
+            </div>
+            <p className="text-xs text-slate-400 mt-0.5">
+              {patient.age} Yrs • {patient.gender} • Registered: {patient.email}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          {/* Quick Patient Case Switcher */}
+          <div className="flex items-center gap-1.5 bg-slate-950 border border-slate-800 rounded-xl p-1 text-xs">
+            {allPatients.map(p => (
+              <button
+                key={p.id}
+                onClick={() => switchPatient(p.id)}
+                className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition ${
+                  patient.id === p.id
+                    ? 'bg-indigo-600 text-white font-bold'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                {p.name.replace(/^(Dr\.|Col\.)\s*/, '').split(' ')[0]}
+              </button>
+            ))}
+          </div>
+
+          <button
+            onClick={() => setShowCreatePatientModal(true)}
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/40 rounded-xl text-xs font-semibold transition"
+          >
+            <Plus size={13} />
+            <span className="hidden sm:inline">Register New Person</span>
+          </button>
+
+          <button
+            onClick={logoutPatient}
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-950 hover:bg-red-950/40 text-slate-400 hover:text-red-300 border border-slate-800 hover:border-red-500/40 rounded-xl text-xs font-semibold transition"
+            title="Sign out of patient vault"
+          >
+            <LogOut size={13} />
+            <span>Sign Out</span>
+          </button>
+
+          <div className="h-8 w-px bg-slate-800 hidden sm:block" />
+
+          <div className="flex items-center gap-3">
+            <div className="text-right">
+              <span className="text-[10px] text-slate-400 uppercase tracking-wider block font-semibold">Blood</span>
+              <span className="text-2xl font-black text-red-400">{patient.bloodGroup}</span>
+            </div>
+            <div className="h-8 w-px bg-slate-800" />
+            <div className="text-right">
+              <span className="text-[10px] text-slate-400 uppercase tracking-wider block font-semibold">Organ Donor</span>
+              <span className="text-xs font-bold text-emerald-400">{patient.organDonor ? 'Opted In' : 'No'}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Tabs Navigation */}
+      <div className="max-w-6xl mx-auto flex items-center gap-2 border-b border-slate-800/80 pb-3 overflow-x-auto">
+        <button
+          onClick={() => setActiveTab('CARD')}
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold transition whitespace-nowrap ${
+            activeTab === 'CARD'
+              ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
+              : 'text-slate-400 hover:text-white hover:bg-slate-900'
+          }`}
+        >
+          <CreditCard size={15} /> Emergency Health Card & QR
+        </button>
+
+        <button
+          onClick={() => setActiveTab('VITALS')}
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold transition whitespace-nowrap ${
+            activeTab === 'VITALS'
+              ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
+              : 'text-slate-400 hover:text-white hover:bg-slate-900'
+          }`}
+        >
+          <Heart size={15} /> Vitals & Health Trends
+        </button>
+
+        <button
+          onClick={() => setActiveTab('RECORDS')}
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold transition whitespace-nowrap ${
+            activeTab === 'RECORDS'
+              ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
+              : 'text-slate-400 hover:text-white hover:bg-slate-900'
+          }`}
+        >
+          <FileText size={15} /> Encrypted Records Vault ({patient.medicalRecords.length})
+        </button>
+
+        <button
+          onClick={() => setActiveTab('AUDIT')}
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold transition whitespace-nowrap ${
+            activeTab === 'AUDIT'
+              ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
+              : 'text-slate-400 hover:text-white hover:bg-slate-900'
+          }`}
+        >
+          <Clock size={15} /> Access Audit Trail ({patient.accessLogs.length})
+        </button>
+      </div>
+
+      {/* TAB CONTENT 1: Emergency Health Card */}
+      {activeTab === 'CARD' && (
+        <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
+          {/* Printable Physical Card Layout */}
+          <div className="space-y-4">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+              {/* Format Switcher */}
+              <div className="flex items-center gap-1 bg-slate-900 border border-slate-800 p-1 rounded-2xl text-xs">
+                <button
+                  onClick={() => setCardFormat('WALLET')}
+                  className={`px-3 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1.5 transition ${
+                    cardFormat === 'WALLET' ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <CreditCard size={13} /> Wallet Card
+                </button>
+                <button
+                  onClick={() => setCardFormat('STICKER')}
+                  className={`px-3 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1.5 transition ${
+                    cardFormat === 'STICKER' ? 'bg-red-600 text-white shadow-md' : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <ShieldCheck size={13} /> Helmet Decal
+                </button>
+                <button
+                  onClick={() => setCardFormat('LOCKSCREEN')}
+                  className={`px-3 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1.5 transition ${
+                    cardFormat === 'LOCKSCREEN' ? 'bg-emerald-600 text-white shadow-md' : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <Smartphone size={13} /> Lockscreen
+                </button>
+              </div>
+
+              {/* Theme Selector (for Wallet Card) */}
+              {cardFormat === 'WALLET' && (
+                <div className="flex items-center gap-1.5 bg-slate-900 border border-slate-800 p-1 rounded-xl text-xs">
+                  <Palette size={13} className="text-indigo-400 ml-1" />
+                  <button
+                    onClick={() => setCardTheme('OBSIDIAN')}
+                    className={`px-2 py-0.5 rounded-lg font-bold text-[10px] ${
+                      cardTheme === 'OBSIDIAN' ? 'bg-slate-800 text-white' : 'text-slate-400'
+                    }`}
+                  >
+                    Dark
+                  </button>
+                  <button
+                    onClick={() => setCardTheme('CRIMSON')}
+                    className={`px-2 py-0.5 rounded-lg font-bold text-[10px] ${
+                      cardTheme === 'CRIMSON' ? 'bg-red-600 text-white' : 'text-slate-400'
+                    }`}
+                  >
+                    Crimson
+                  </button>
+                  <button
+                    onClick={() => setCardTheme('COBALT')}
+                    className={`px-2 py-0.5 rounded-lg font-bold text-[10px] ${
+                      cardTheme === 'COBALT' ? 'bg-indigo-600 text-white' : 'text-slate-400'
+                    }`}
+                  >
+                    Cobalt
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* FORMAT 1: WALLET SMART CARD */}
+            {cardFormat === 'WALLET' && (
+              <div
+                id="printable-card"
+                className={`border rounded-2xl p-6 shadow-xl space-y-5 transition-all ${getCardThemeClasses()}`}
+              >
+                {/* Card Top Brand */}
+                <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-8 h-8 rounded-xl bg-red-600 flex items-center justify-center text-white font-black text-sm shadow-md">
+                      +
+                    </div>
+                    <div>
+                      <span className="text-[10px] font-mono font-bold tracking-widest uppercase text-red-400 block">
+                        Emergency Health Identity
+                      </span>
+                      <h3 className="text-sm font-extrabold text-white">ResQVault Universal Smart Card</h3>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-xs font-mono font-bold text-slate-400 bg-slate-950/60 px-2 py-1 rounded-lg border border-slate-800 block">
+                      {patient.id}
+                    </span>
+                    <span className="text-[9px] font-mono text-slate-500 block mt-0.5">ABHA: {abhaId}</span>
+                  </div>
+                </div>
+
+                {/* Card Body with QR Code and Key Vitals */}
+                <div className="grid grid-cols-3 gap-4 items-center">
+                  <div className="col-span-1 flex flex-col items-center justify-center">
+                    <QRCodeCanvas value={triageUrl} size={110} />
+                    <span className="text-[9px] font-mono text-slate-400 mt-1 uppercase font-bold">
+                      Scan in Emergency
+                    </span>
+                  </div>
+
+                  <div className="col-span-2 space-y-2 text-xs">
+                    <div>
+                      <span className="text-[10px] text-slate-400 block uppercase font-semibold">Full Name</span>
+                      <h4 className="text-base font-bold text-white">{patient.name}</h4>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <span className="text-[10px] text-slate-400 block uppercase font-semibold">Blood Group</span>
+                        <span className="text-xl font-black text-red-400">{patient.bloodGroup}</span>
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-slate-400 block uppercase font-semibold">Organ Donor</span>
+                        <span className="text-xs font-bold text-emerald-400">
+                          {patient.organDonor ? 'YES (Pledged)' : 'NO'}
+                        </span>
+                      </div>
+                    </div>
+
+                    {primaryContact && (
+                      <div>
+                        <span className="text-[10px] text-slate-400 block uppercase font-semibold">Primary ICE Contact</span>
+                        <span className="font-semibold text-slate-200">
+                          {primaryContact.name} ({primaryContact.phone})
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Lethal Allergy Alert Banner on Card */}
+                {patient.criticalAllergies.length > 0 && (
+                  <div className="p-2.5 rounded-2xl bg-red-950/60 border border-red-500/40 text-[11px] text-red-200 flex items-center gap-2">
+                    <AlertTriangle size={15} className="text-red-400 flex-shrink-0" />
+                    <span className="truncate">
+                      <strong>Lethal Allergy Alert:</strong> {patient.criticalAllergies[0]}
+                    </span>
+                  </div>
+                )}
+
+                {/* Card Footer Microtext */}
+                <div className="flex items-center justify-between text-[9px] text-slate-500 font-mono border-t border-slate-800/80 pt-2">
+                  <span>Zero-Login Emergency Protocol</span>
+                  <span>ABDM Aligned • NHA Verified</span>
+                </div>
+              </div>
+            )}
+
+            {/* FORMAT 2: HELMET / VEHICLE SAFETY DECAL STICKER */}
+            {cardFormat === 'STICKER' && (
+              <div
+                id="printable-card"
+                className="bg-slate-900 border-4 border-yellow-500/80 rounded-3xl p-6 shadow-2xl relative text-center space-y-4"
+              >
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-600 text-white text-[10px] font-black uppercase tracking-widest shadow-md">
+                  <ShieldCheck size={14} /> Motorcycle Emergency Decal
+                </div>
+
+                <div className="flex flex-col items-center justify-center space-y-2">
+                  <div className="p-3 bg-white rounded-2xl shadow-xl inline-block border-2 border-slate-800">
+                    <QRCodeCanvas value={triageUrl} size={130} />
+                  </div>
+                  <span className="text-xs font-mono font-black text-yellow-400 tracking-wider">
+                    SCAN IN ACCIDENT / TRAUMA
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 bg-slate-950 p-3 rounded-2xl border border-slate-800 text-xs">
+                  <div>
+                    <span className="text-[10px] text-slate-400 block font-semibold">BLOOD GROUP</span>
+                    <span className="text-2xl font-black text-red-400">{patient.bloodGroup}</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-slate-400 block font-semibold">ORGAN DONOR</span>
+                    <span className="text-xs font-bold text-emerald-400 mt-1 block">
+                      {patient.organDonor ? 'YES (PLEDGED)' : 'STANDARD'}
+                    </span>
+                  </div>
+                </div>
+
+                <p className="text-[11px] text-slate-300 font-medium">
+                  Patient: <strong className="text-white">{patient.name}</strong> • ICE: {primaryContact?.phone}
+                </p>
+                <p className="text-[9px] text-slate-500 uppercase font-mono">
+                  Affix to helmet rear shell or vehicle fuel tank
+                </p>
+              </div>
+            )}
+
+            {/* FORMAT 3: SMARTWATCH & LOCKSCREEN WALLPAPER */}
+            {cardFormat === 'LOCKSCREEN' && (
+              <div
+                id="printable-card"
+                className="bg-slate-950 border-4 border-slate-800 rounded-3xl p-6 shadow-2xl max-w-xs mx-auto text-center space-y-4 relative overflow-hidden"
+              >
+                <div className="space-y-0.5">
+                  <span className="text-[10px] font-mono text-slate-400">Lockscreen Emergency ICE</span>
+                  <div className="text-3xl font-black text-white font-mono">09:41</div>
+                  <span className="text-[11px] text-slate-400">Monday, Roadside SOS Active</span>
+                </div>
+
+                <div className="p-3 bg-white rounded-2xl shadow-xl inline-block">
+                  <QRCodeCanvas value={triageUrl} size={120} />
+                </div>
+
+                <div className="space-y-1 text-xs">
+                  <h4 className="text-sm font-bold text-white">{patient.name}</h4>
+                  <div className="inline-block px-2.5 py-0.5 rounded-full bg-red-600/20 text-red-400 border border-red-500/40 font-black">
+                    Blood Group {patient.bloodGroup}
+                  </div>
+                  {patient.criticalAllergies.length > 0 && (
+                    <p className="text-[10px] text-red-300 font-semibold pt-1">
+                      ⚠️ Allergy: {patient.criticalAllergies[0]}
+                    </p>
+                  )}
+                  <p className="text-[11px] text-slate-400 pt-1">
+                    Emergency Call: <strong>{primaryContact?.phone}</strong>
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* Actions for Card */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <button
+                onClick={() => downloadEmergencyCardPng(patient, cardFormat)}
+                className="py-3 px-3 bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-lg shadow-red-600/30 transition active:scale-95"
+              >
+                <Download size={14} /> Download HD Image (PNG)
+              </button>
+
+              <button
+                onClick={() => window.print()}
+                className="py-3 px-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-lg shadow-indigo-600/30 transition active:scale-95"
+              >
+                <Printer size={14} /> Print {cardFormat === 'WALLET' ? 'Card' : cardFormat === 'STICKER' ? 'Sticker' : 'Wallpaper'}
+              </button>
+
+              <Link
+                to={`/emergency/${patient.id}`}
+                target="_blank"
+                className="py-3 px-3 bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 transition active:scale-95"
+              >
+                <ExternalLink size={14} /> Test Triage View
+              </Link>
+            </div>
+          </div>
+
+          {/* Right Column: Live Emergency Details & QR Builder */}
+          <div className="space-y-5">
+            <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-4">
+              <div className="flex items-start justify-between">
+                <div>
+                  <h3 className="text-sm font-bold uppercase tracking-wider text-white flex items-center gap-2">
+                    <CreditCard size={16} className="text-emerald-400" /> Live Emergency QR Builder
+                  </h3>
+                  <p className="text-xs text-slate-400 mt-1">
+                    Fill in or edit your details below. Changes update your live card & QR code instantly.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowCreatePatientModal(true)}
+                  className="px-2.5 py-1 bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 rounded-lg text-xs font-semibold flex items-center gap-1 whitespace-nowrap"
+                >
+                  <Plus size={12} /> New Person
+                </button>
+              </div>
+
+              <form onSubmit={handleSaveCardDetails} className="space-y-3.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-[11px] font-bold text-slate-300 block mb-1">Full Legal Name</label>
+                    <input
+                      type="text"
+                      value={editName}
+                      onChange={e => setEditName(e.target.value)}
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500"
+                      placeholder="e.g. Varun Saini"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] font-bold text-slate-300 block mb-1">Blood Group</label>
+                    <select
+                      value={editBloodGroup}
+                      onChange={e => setEditBloodGroup(e.target.value as any)}
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500 cursor-pointer"
+                    >
+                      <option value="O+">O Positive (O+)</option>
+                      <option value="O-">O Negative (O-)</option>
+                      <option value="A+">A Positive (A+)</option>
+                      <option value="A-">A Negative (A-)</option>
+                      <option value="B+">B Positive (B+)</option>
+                      <option value="B-">B Negative (B-)</option>
+                      <option value="AB+">AB Positive (AB+)</option>
+                      <option value="AB-">AB Negative (AB-)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-[11px] font-bold text-slate-300 block mb-1">
+                    Critical Lethal Allergies (Red-Flagged on Paramedic Screen)
+                  </label>
+                  <input
+                    type="text"
+                    value={editAllergies}
+                    onChange={e => setEditAllergies(e.target.value)}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-red-500"
+                    placeholder="e.g. Penicillin (Anaphylaxis Risk), Sulfa, NSAIDs"
+                  />
+                  <span className="text-[10px] text-slate-500 mt-0.5 block">Separate multiple allergies with commas</span>
+                </div>
+
+                <div className="flex items-center gap-2 pt-1">
+                  <input
+                    type="checkbox"
+                    id="editOrganDonor"
+                    checked={editOrganDonor}
+                    onChange={e => setEditOrganDonor(e.target.checked)}
+                    className="w-4 h-4 rounded border-slate-700 bg-slate-950 text-emerald-500 focus:ring-0 cursor-pointer"
+                  />
+                  <label htmlFor="editOrganDonor" className="text-xs text-slate-300 cursor-pointer font-medium">
+                    Pledge as Verified Organ Donor (NOTTO Registered)
+                  </label>
+                </div>
+
+                <div className="border-t border-slate-800 pt-3 space-y-3">
+                  <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                    Emergency Guardian Contact (ICE)
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <div className="sm:col-span-1">
+                      <label className="text-[10px] text-slate-400 block mb-0.5">Contact Name</label>
+                      <input
+                        type="text"
+                        value={editContactName}
+                        onChange={e => setEditContactName(e.target.value)}
+                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500"
+                        placeholder="e.g. Rajesh Saini"
+                      />
+                    </div>
+                    <div className="sm:col-span-1">
+                      <label className="text-[10px] text-slate-400 block mb-0.5">Relationship</label>
+                      <input
+                        type="text"
+                        value={editContactRel}
+                        onChange={e => setEditContactRel(e.target.value)}
+                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500"
+                        placeholder="e.g. Father"
+                      />
+                    </div>
+                    <div className="sm:col-span-1">
+                      <label className="text-[10px] text-slate-400 block mb-0.5">Emergency Phone</label>
+                      <input
+                        type="text"
+                        value={editContactPhone}
+                        onChange={e => setEditContactPhone(e.target.value)}
+                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono"
+                        placeholder="+91 98765-43210"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full py-3 bg-gradient-to-r from-indigo-600 to-sky-600 hover:from-indigo-500 hover:to-sky-500 text-white rounded-xl text-xs font-bold shadow-md shadow-indigo-600/20 flex items-center justify-center gap-2 transition active:scale-95"
+                >
+                  <ShieldCheck size={14} />
+                  <span>Save & Update Live QR Card</span>
+                </button>
+              </form>
+            </div>
+
+            {/* Guardian Alert Test & Architecture Box */}
+            <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-4">
+              <h3 className="text-sm font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
+                <Send size={15} className="text-emerald-400" /> Roadside Incident Guardian Dispatcher Test
+              </h3>
+
+              <p className="text-xs text-slate-400 leading-relaxed">
+                When a first responder scans your QR card on the road, ResQVault triggers an automated notification and GPS ping to <strong className="text-white">{primaryContact?.name}</strong> ({primaryContact?.phone}).
+              </p>
+
+              <button
+                onClick={handleTriggerTestSos}
+                className="w-full py-2.5 bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition"
+              >
+                <Send size={13} /> Send Simulated GPS Ping to {primaryContact?.name?.split(' ')[0] || 'Guardian'}
+              </button>
+
+              {sosSent && (
+                <div className="p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs flex items-center gap-2">
+                  <CheckCircle size={15} className="text-emerald-400 flex-shrink-0" />
+                  <span>Simulated GPS emergency dispatch sent to {primaryContact?.phone}!</span>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB CONTENT 2: Vitals & Health Trends with Recharts */}
+      {activeTab === 'VITALS' && (
+        <div className="max-w-6xl mx-auto space-y-6">
+          {/* Vitals History Trend Chart */}
+          {patient.vitalsHistory && (
+            <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-base font-bold text-white flex items-center gap-2">
+                    <Activity size={18} className="text-indigo-400" /> Longitudinal Health & Glycemic Monitoring
+                  </h3>
+                  <p className="text-xs text-slate-400">
+                    Real-time systolic/diastolic blood pressure and fasting blood glucose trends.
+                  </p>
+                </div>
+                <div className="flex items-center gap-3 text-xs font-semibold">
+                  <span className="flex items-center gap-1.5 text-indigo-400">
+                    <span className="w-3 h-0.5 bg-indigo-400" /> Blood Glucose (mg/dL)
+                  </span>
+                  <span className="flex items-center gap-1.5 text-rose-400">
+                    <span className="w-3 h-0.5 bg-rose-400" /> Systolic BP (mmHg)
+                  </span>
+                </div>
+              </div>
+
+              <div className="h-64 w-full pt-4">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={patient.vitalsHistory}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+                    <XAxis dataKey="date" stroke="#64748b" fontSize={11} />
+                    <YAxis stroke="#64748b" fontSize={11} domain={[60, 160]} />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: '#0f172a',
+                        border: '1px solid #334155',
+                        borderRadius: '12px',
+                        fontSize: '12px'
+                      }}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="glucose"
+                      stroke="#818cf8"
+                      strokeWidth={2.5}
+                      dot={{ r: 4, fill: '#818cf8' }}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="systolic"
+                      stroke="#fb7185"
+                      strokeWidth={2.5}
+                      dot={{ r: 4, fill: '#fb7185' }}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          )}
+
+          {/* Vitals & Allergies Management Grid */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            {/* Left: General Vitals & ICE Contacts */}
+            <div className="space-y-6">
+              <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-4">
+                <h3 className="text-sm font-bold uppercase tracking-wider text-slate-300">
+                  Baseline Medical Vitals
+                </h3>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-1">
+                    <label className="text-xs text-slate-400 font-semibold">Blood Group</label>
+                    <select
+                      value={bloodGroup}
+                      onChange={e => setBloodGroup(e.target.value as any)}
+                      className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500 font-bold"
+                    >
+                      <option value="A+">A+</option>
+                      <option value="A-">A-</option>
+                      <option value="B+">B+</option>
+                      <option value="B-">B-</option>
+                      <option value="AB+">AB+</option>
+                      <option value="AB-">AB-</option>
+                      <option value="O+">O+</option>
+                      <option value="O-">O-</option>
+                    </select>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs text-slate-400 font-semibold">Organ Donor Status</label>
+                    <select
+                      value={organDonor ? 'true' : 'false'}
+                      onChange={e => setOrganDonor(e.target.value === 'true')}
+                      className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500 font-semibold"
+                    >
+                      <option value="true">Opted In (Organ Donor)</option>
+                      <option value="false">Standard / Opted Out</option>
+                    </select>
+                  </div>
+                </div>
+
+                <button
+                  onClick={handleSaveVitals}
+                  className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold shadow-md shadow-indigo-600/30"
+                >
+                  Save Emergency Profile
+                </button>
+              </div>
+
+              {/* Emergency Contacts List */}
+              <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-4">
+                <h3 className="text-sm font-bold uppercase tracking-wider text-slate-300">
+                  Emergency Guardians (ICE)
+                </h3>
+
+                <div className="space-y-2">
+                  {contacts.map(c => (
+                    <div
+                      key={c.id}
+                      className="p-3.5 rounded-2xl bg-slate-950/70 border border-slate-800 flex items-center justify-between text-xs"
+                    >
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-white">{c.name}</span>
+                          {c.isPrimary && (
+                            <span className="text-[10px] bg-red-500/20 text-red-400 px-2 py-0.5 rounded-full font-bold">
+                              PRIMARY
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-slate-400 mt-0.5">
+                          {c.relationship} • {c.phone}
+                        </p>
+                      </div>
+
+                      <button
+                        onClick={() => handleRemoveContact(c.id)}
+                        className="text-slate-500 hover:text-red-400 p-1"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Add New Contact Form */}
+                <form onSubmit={handleAddContact} className="space-y-2 pt-2 border-t border-slate-800">
+                  <span className="text-xs text-slate-400 font-semibold">Add Guardian Contact</span>
+                  <div className="grid grid-cols-3 gap-2">
+                    <input
+                      type="text"
+                      placeholder="Name"
+                      value={newContactName}
+                      onChange={e => setNewContactName(e.target.value)}
+                      className="bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-white"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Relation"
+                      value={newContactRel}
+                      onChange={e => setNewContactRel(e.target.value)}
+                      className="bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-white"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Phone"
+                      value={newContactPhone}
+                      onChange={e => setNewContactPhone(e.target.value)}
+                      className="bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-white"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    className="w-full py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5"
+                  >
+                    <Plus size={14} /> Add Contact
+                  </button>
+                </form>
+              </div>
+            </div>
+
+            {/* Right: Allergies & Chronic Conditions */}
+            <div className="space-y-6">
+              {/* Allergies Management */}
+              <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-4">
+                <h3 className="text-sm font-bold uppercase tracking-wider text-red-400 flex items-center gap-2">
+                  <AlertTriangle size={16} /> Lethal Drug & Medical Allergies
+                </h3>
+
+                <div className="space-y-2">
+                  {patient.criticalAllergies.map((allergy, i) => (
+                    <div
+                      key={i}
+                      className="p-3 rounded-2xl bg-red-950/40 border border-red-500/30 flex items-center justify-between text-xs text-red-200 font-semibold"
+                    >
+                      <span>• {allergy}</span>
+                      <button
+                        onClick={() => handleRemoveAllergy(i)}
+                        className="text-red-400 hover:text-red-300 p-1"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+
+                <form onSubmit={handleAddAllergy} className="flex gap-2">
+                  <input
+                    type="text"
+                    placeholder="e.g. Aspirin (Severe Bronchospasm)"
+                    value={newAllergy}
+                    onChange={e => setNewAllergy(e.target.value)}
+                    className="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"
+                  />
+                  <button
+                    type="submit"
+                    className="px-4 py-2 bg-red-600 hover:bg-red-500 text-white rounded-xl text-xs font-bold"
+                  >
+                    Add Allergy
+                  </button>
+                </form>
+              </div>
+
+              {/* Chronic Conditions */}
+              <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-4">
+                <h3 className="text-sm font-bold uppercase tracking-wider text-amber-400">
+                  Chronic Illnesses & Current Rx
+                </h3>
+
+                <div className="space-y-2">
+                  {patient.chronicConditions.map((cond, i) => (
+                    <div
+                      key={i}
+                      className="p-2.5 rounded-2xl bg-slate-950/70 border border-slate-800 flex items-center justify-between text-xs text-slate-200 font-medium"
+                    >
+                      <span>{cond}</span>
+                      <button
+                        onClick={() => handleRemoveCondition(i)}
+                        className="text-slate-500 hover:text-red-400 p-1"
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+
+                <form onSubmit={handleAddCondition} className="flex gap-2">
+                  <input
+                    type="text"
+                    placeholder="e.g. Hypertension (Stage 1)"
+                    value={newCondition}
+                    onChange={e => setNewCondition(e.target.value)}
+                    className="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"
+                  />
+                  <button
+                    type="submit"
+                    className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-semibold"
+                  >
+                    Add Condition
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB CONTENT 3: Encrypted Records Vault */}
+      {activeTab === 'RECORDS' && (
+        <div className="max-w-6xl mx-auto space-y-6">
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div className="flex items-center gap-2 overflow-x-auto pb-1">
+              {['ALL', 'LAB_REPORT', 'SURGERY', 'PRESCRIPTION', 'DISCHARGE_SUMMARY'].map(cat => (
+                <button
+                  key={cat}
+                  onClick={() => setSelectedCategoryFilter(cat)}
+                  className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition ${
+                    selectedCategoryFilter === cat
+                      ? 'bg-indigo-600 text-white shadow-md'
+                      : 'bg-slate-900 text-slate-400 hover:text-white border border-slate-800'
+                  }`}
+                >
+                  {cat.replace('_', ' ')}
+                </button>
+              ))}
+            </div>
+
+            <button
+              onClick={() => setShowUploadModal(true)}
+              className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl text-xs font-bold flex items-center gap-2 shadow-lg shadow-indigo-600/30"
+            >
+              <Upload size={14} /> Upload Medical Record
+            </button>
+          </div>
+
+          {/* Records Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {filteredRecords.map(rec => (
+              <div
+                key={rec.id}
+                className="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 shadow-lg space-y-3"
+              >
+                <div className="flex items-start justify-between">
+                  <div className="space-y-1">
+                    <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 uppercase font-bold">
+                      {rec.category.replace('_', ' ')}
+                    </span>
+                    <h4 className="text-base font-bold text-white mt-1">{rec.title}</h4>
+                    <p className="text-xs text-slate-400">
+                      {rec.doctorName} • {rec.hospitalName}
+                    </p>
+                  </div>
+                  <span className="text-xs font-mono text-slate-500">{rec.date}</span>
+                </div>
+
+                <p className="text-xs text-slate-300 bg-slate-950/70 p-3.5 rounded-2xl border border-slate-800/80 leading-relaxed font-sans">
+                  {rec.notes}
+                </p>
+
+                <div className="flex items-center justify-between pt-2 border-t border-slate-800/80 text-[11px] text-slate-400">
+                  <span className="flex items-center gap-1 text-emerald-400 font-semibold">
+                    <Lock size={12} /> AES-256 Encrypted
+                  </span>
+                  <span>Consent: Doctor OTP Required</span>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Upload Modal */}
+          {showUploadModal && (
+            <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+              <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl">
+                <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                  <h3 className="text-base font-bold text-white flex items-center gap-2">
+                    <Upload size={18} className="text-indigo-400" /> Upload Record to Secure Vault
+                  </h3>
+                  <button onClick={() => setShowUploadModal(false)} className="text-slate-400 hover:text-white">
+                    <X size={18} />
+                  </button>
+                </div>
+
+                <form onSubmit={handleUploadRecord} className="space-y-4">
+                  <div className="space-y-1">
+                    <label className="text-xs text-slate-300 font-semibold">Document Title</label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. Brain MRI Scan with Contrast"
+                      value={uploadTitle}
+                      onChange={e => setUploadTitle(e.target.value)}
+                      className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <label className="text-xs text-slate-300 font-semibold">Record Category</label>
+                      <select
+                        value={uploadCategory}
+                        onChange={e => setUploadCategory(e.target.value as any)}
+                        className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"
+                      >
+                        <option value="LAB_REPORT">Lab Report</option>
+                        <option value="SURGERY">Surgery Summary</option>
+                        <option value="PRESCRIPTION">Prescription</option>
+                        <option value="DISCHARGE_SUMMARY">Discharge Summary</option>
+                      </select>
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-xs text-slate-300 font-semibold">Consulting Physician</label>
+                      <input
+                        type="text"
+                        placeholder="Dr. Name"
+                        value={uploadDoctor}
+                        onChange={e => setUploadDoctor(e.target.value)}
+                        className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs text-slate-300 font-semibold">Hospital / Diagnostic Center</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. Apollo Super Speciality"
+                      value={uploadHospital}
+                      onChange={e => setUploadHospital(e.target.value)}
+                      className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs text-slate-300 font-semibold">Clinical Summary Notes</label>
+                    <textarea
+                      rows={3}
+                      placeholder="Summary findings or treatment guidance..."
+                      value={uploadNotes}
+                      onChange={e => setUploadNotes(e.target.value)}
+                      className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white resize-none font-sans"
+                    />
+                  </div>
+
+                  <div className="p-4 border-2 border-dashed border-slate-700 rounded-2xl text-center space-y-1 bg-slate-950/40 cursor-pointer">
+                    <FileText size={20} className="mx-auto text-indigo-400" />
+                    <p className="text-xs text-slate-300 font-medium">Select PDF or Diagnostic Scan</p>
+                    <p className="text-[10px] text-slate-500">File will be AES-256 encrypted prior to persistence</p>
+                  </div>
+
+                  <div className="flex justify-end gap-2 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowUploadModal(false)}
+                      className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-semibold"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold shadow-md shadow-indigo-600/30"
+                    >
+                      Encrypt & Save
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* TAB CONTENT 4: Access Audit Logs */}
+      {activeTab === 'AUDIT' && (
+        <div className="max-w-6xl mx-auto space-y-6">
+          <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-4">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div>
+                <h3 className="text-sm font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
+                  <Clock size={16} className="text-indigo-400" /> Security & Access Audit Trail
+                </h3>
+                <p className="text-xs text-slate-400 mt-1">
+                  Every emergency QR scan and physician decryption request is immutably logged with timestamp, license identity, and verification mode.
+                </p>
+              </div>
+
+              <button
+                onClick={() => downloadFhirBundle(patient)}
+                className="px-4 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-xl text-xs font-bold flex items-center gap-2 shadow-lg shadow-emerald-600/20 transition active:scale-95 whitespace-nowrap"
+              >
+                <Download size={14} />
+                <span>Export ABDM / FHIR R4 JSON</span>
+              </button>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-slate-800 text-slate-400 uppercase text-[10px] tracking-wider font-bold">
+                    <th className="py-3 px-3">Accessor / Entity</th>
+                    <th className="py-3 px-3">License / Reg ID</th>
+                    <th className="py-3 px-3">Hospital / Location</th>
+                    <th className="py-3 px-3">Timestamp</th>
+                    <th className="py-3 px-3">Verification Mode</th>
+                    <th className="py-3 px-3">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800/60 font-medium">
+                  {patient.accessLogs.map(log => (
+                    <tr key={log.id} className="hover:bg-slate-950/40">
+                      <td className="py-3 px-3 font-bold text-white">{log.doctorName}</td>
+                      <td className="py-3 px-3 font-mono text-indigo-300 font-bold">{log.doctorLicense}</td>
+                      <td className="py-3 px-3 text-slate-400">{log.hospitalName}</td>
+                      <td className="py-3 px-3 font-mono text-slate-400">{log.timestamp}</td>
+                      <td className="py-3 px-3">
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                            log.verificationMethod === 'PATIENT_OTP'
+                              ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30'
+                              : 'bg-red-500/10 text-red-400 border border-red-500/30'
+                          }`}
+                        >
+                          {log.verificationMethod}
+                        </span>
+                      </td>
+                      <td className="py-3 px-3">
+                        <span
+                          className={`font-bold text-[11px] ${
+                            log.status === 'GRANTED' || log.status === 'ACTIVE'
+                              ? 'text-emerald-400'
+                              : 'text-slate-500'
+                          }`}
+                        >
+                          ● {log.status}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Registration Modal: Create New Person Profile */}
+      {showCreatePatientModal && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-lg p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div>
+                <h3 className="text-base font-bold text-white flex items-center gap-2">
+                  <UserCheck size={18} className="text-emerald-400" /> Register New Emergency Health Profile
+                </h3>
+                <p className="text-xs text-slate-400">
+                  Creates a distinct emergency ID and live QR code with zero-login vitals.
+                </p>
+              </div>
+              <button
+                onClick={() => setShowCreatePatientModal(false)}
+                className="text-slate-400 hover:text-white p-1 rounded-lg"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateNewPatientSubmit} className="space-y-3.5">
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-300">Full Name</label>
+                <input
+                  type="text"
+                  value={newRegName}
+                  onChange={e => setNewRegName(e.target.value)}
+                  placeholder="e.g. Rahul Sharma"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
+                  required
+                />
+              </div>
+
+              <div className="grid grid-cols-3 gap-3">
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-slate-300">Age</label>
+                  <input
+                    type="number"
+                    value={newRegAge}
+                    onChange={e => setNewRegAge(Number(e.target.value))}
+                    min={1}
+                    max={120}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
+                    required
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-slate-300">Gender</label>
+                  <select
+                    value={newRegGender}
+                    onChange={e => setNewRegGender(e.target.value as any)}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500 cursor-pointer"
+                  >
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-slate-300">Blood Group</label>
+                  <select
+                    value={newRegBloodGroup}
+                    onChange={e => setNewRegBloodGroup(e.target.value as any)}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500 cursor-pointer"
+                  >
+                    <option value="O+">O+</option>
+                    <option value="O-">O-</option>
+                    <option value="A+">A+</option>
+                    <option value="A-">A-</option>
+                    <option value="B+">B+</option>
+                    <option value="B-">B-</option>
+                    <option value="AB+">AB+</option>
+                    <option value="AB-">AB-</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-300">Critical Drug / Food Allergies</label>
+                <input
+                  type="text"
+                  value={newRegAllergies}
+                  onChange={e => setNewRegAllergies(e.target.value)}
+                  placeholder="e.g. Penicillin, Peanuts (or leave blank if none)"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-red-500"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-300">Chronic Medical Conditions</label>
+                <input
+                  type="text"
+                  value={newRegConditions}
+                  onChange={e => setNewRegConditions(e.target.value)}
+                  placeholder="e.g. Asthma, Type 2 Diabetes, Hypertension"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500"
+                />
+              </div>
+
+              <div className="flex items-center gap-2 pt-1">
+                <input
+                  type="checkbox"
+                  id="newRegOrganDonor"
+                  checked={newRegOrganDonor}
+                  onChange={e => setNewRegOrganDonor(e.target.checked)}
+                  className="w-4 h-4 rounded border-slate-700 bg-slate-950 text-emerald-500 focus:ring-0 cursor-pointer"
+                />
+                <label htmlFor="newRegOrganDonor" className="text-xs text-slate-300 cursor-pointer font-medium">
+                  Pledge as Organ Donor
+                </label>
+              </div>
+
+              <div className="border-t border-slate-800 pt-3 space-y-2">
+                <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                  Emergency Guardian / ICE Contact
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  <input
+                    type="text"
+                    value={newRegContactName}
+                    onChange={e => setNewRegContactName(e.target.value)}
+                    placeholder="Contact Name"
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
+                    required
+                  />
+                  <input
+                    type="text"
+                    value={newRegContactRel}
+                    onChange={e => setNewRegContactRel(e.target.value)}
+                    placeholder="Relationship"
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
+                  />
+                  <input
+                    type="text"
+                    value={newRegContactPhone}
+                    onChange={e => setNewRegContactPhone(e.target.value)}
+                    placeholder="Phone (+91...)"
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500 font-mono"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => setShowCreatePatientModal(false)}
+                  className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-semibold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold shadow-md shadow-emerald-600/30 flex items-center gap-1.5"
+                >
+                  <Plus size={14} />
+                  <span>Generate Live QR Card</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+      {/* Floating Modern Toast Notification */}
+      {toastMessage && (
+        <div className="fixed bottom-6 right-6 z-50 bg-slate-900 border border-emerald-500/50 text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 animate-fade-in backdrop-blur-md">
+          <div className="w-7 h-7 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center flex-shrink-0">
+            <CheckCircle size={16} />
+          </div>
+          <span className="text-xs font-semibold">{toastMessage}</span>
+        </div>
+      )}
+    </div>
+  )
+}

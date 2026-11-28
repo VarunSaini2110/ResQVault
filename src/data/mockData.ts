@@ -1,0 +1,280 @@
+import type { PatientProfile, DoctorProfile } from '../types'
+
+export const INITIAL_PATIENT: PatientProfile = {
+  id: 'RQV-8821',
+  name: 'Varun Saini',
+  age: 21,
+  gender: 'Male',
+  bloodGroup: 'O+',
+  organDonor: true,
+  email: 'varun2319.be23@chitkara.edu.in',
+  phone: '+91 98765 43210',
+  criticalAllergies: [
+    'Penicillin & Beta-Lactam Antibiotics (Severe Anaphylaxis Risk)',
+    'Sulfa Drugs (Skin Rash & Respiratory Distress)'
+  ],
+  chronicConditions: [
+    'Type-1 Diabetes (Insulin Dependent)',
+    'Mild Exercise-Induced Asthma'
+  ],
+  currentMedications: [
+    'Insulin Glargine - 15 Units bedtime',
+    'Albuterol Inhaler - 2 puffs as needed'
+  ],
+  emergencyContacts: [
+    {
+      id: 'c1',
+      name: 'Rajesh Saini (Father)',
+      relationship: 'Father',
+      phone: '+91 98765 43210',
+      email: 'rajesh.saini@gmail.com',
+      isPrimary: true
+    },
+    {
+      id: 'c2',
+      name: 'Sunita Saini (Mother)',
+      relationship: 'Mother',
+      phone: '+91 98765 43211',
+      email: 'sunita.saini@gmail.com',
+      isPrimary: false
+    }
+  ],
+  medicalRecords: [
+    {
+      id: 'rec-1',
+      title: 'Post-Trauma Abdominal Ultrasound & CT Scan',
+      category: 'LAB_REPORT',
+      date: '2026-08-14',
+      doctorName: 'Dr. Sameer Gupta',
+      hospitalName: 'Apollo Hospital, New Delhi',
+      notes: 'No internal hemorrhaging observed. Spleen and liver intact.',
+      fileUrl: '#',
+      isEncrypted: true
+    },
+    {
+      id: 'rec-2',
+      title: 'Appendectomy Surgical Summary',
+      category: 'SURGERY',
+      date: '2024-03-22',
+      doctorName: 'Dr. Neha Varma',
+      hospitalName: 'Fortis Healthcare, Mohali',
+      notes: 'Laparoscopic appendectomy performed without complications. Complete recovery.',
+      fileUrl: '#',
+      isEncrypted: true
+    },
+    {
+      id: 'rec-3',
+      title: 'HbA1c Glycemic Evaluation & Endocrinology Plan',
+      category: 'PRESCRIPTION',
+      date: '2026-09-02',
+      doctorName: 'Dr. R. K. Bansal',
+      hospitalName: 'Max Super Speciality Hospital',
+      notes: 'HbA1c level at 6.8%. Basal insulin dosage maintained.',
+      fileUrl: '#',
+      isEncrypted: true
+    }
+  ],
+  accessLogs: [
+    {
+      id: 'log-1',
+      doctorName: 'Dr. Sameer Gupta',
+      doctorLicense: 'MCI-2018-8842',
+      hospitalName: 'Apollo Hospital Emergency Unit',
+      timestamp: '2026-10-25 14:15:22',
+      purpose: 'Acute Emergency Triage Assessment',
+      verificationMethod: 'PATIENT_OTP',
+      status: 'GRANTED'
+    },
+    {
+      id: 'log-2',
+      doctorName: 'EMT Unit 108 (Paramedic Team)',
+      doctorLicense: 'PB-EMT-4410',
+      hospitalName: 'Civil Hospital Trauma Response',
+      timestamp: '2026-10-24 22:40:05',
+      purpose: 'Roadside Trauma Triage QR Scan',
+      verificationMethod: 'EMERGENCY_SCAN',
+      status: 'EXPIRED'
+    }
+  ],
+  vitalsHistory: [
+    { date: 'Oct 1', systolic: 120, diastolic: 80, glucose: 110, heartRate: 72 },
+    { date: 'Oct 7', systolic: 118, diastolic: 78, glucose: 125, heartRate: 75 },
+    { date: 'Oct 14', systolic: 122, diastolic: 82, glucose: 105, heartRate: 70 },
+    { date: 'Oct 21', systolic: 119, diastolic: 79, glucose: 115, heartRate: 74 },
+    { date: 'Oct 25', systolic: 121, diastolic: 80, glucose: 108, heartRate: 71 }
+  ]
+}
+
+export const PATIENT_2: PatientProfile = {
+  id: 'RQV-4102',
+  name: 'Dr. Ananya Roy',
+  age: 34,
+  gender: 'Female',
+  bloodGroup: 'B-',
+  organDonor: true,
+  email: 'ananya.roy@aiims.edu',
+  phone: '+91 98112 34567',
+  criticalAllergies: [
+    'NSAIDs & Ibuprofen (Bronchospasm Risk)',
+    'Sulfa Antibiotics (Severe Stevens-Johnson Risk)'
+  ],
+  chronicConditions: [
+    'Cardiac Supraventricular Tachycardia (SVT)',
+    'Pregnancy - 2nd Trimester (24 Weeks)'
+  ],
+  currentMedications: [
+    'Metoprolol Tartrate - 25mg morning',
+    'Prenatal Iron & Folic Acid Supplement'
+  ],
+  emergencyContacts: [
+    {
+      id: 'c2-1',
+      name: 'Rohan Roy (Spouse)',
+      relationship: 'Spouse',
+      phone: '+91 98112 34568',
+      email: 'rohan.roy@gmail.com',
+      isPrimary: true
+    }
+  ],
+  medicalRecords: [
+    {
+      id: 'rec-201',
+      title: 'Fetal Anomaly & Obstetric 2D Ultrasound',
+      category: 'LAB_REPORT',
+      date: '2026-09-18',
+      doctorName: 'Dr. Priya Nambiar',
+      hospitalName: 'Apollo Cradle & Childrens Hospital',
+      notes: 'Normal fetal anatomy and cardiac activity observed. Amniotic fluid index normal.',
+      isEncrypted: true
+    },
+    {
+      id: 'rec-202',
+      title: 'Holter 24-Hour Arrhythmia Monitoring Report',
+      category: 'LAB_REPORT',
+      date: '2026-06-10',
+      doctorName: 'Dr. Arvind Mehra',
+      hospitalName: 'Medanta The Medicity',
+      notes: 'Intermittent episodes of SVT noted. Advised continuation of low-dose beta blocker.',
+      isEncrypted: true
+    }
+  ],
+  accessLogs: [
+    {
+      id: 'log-201',
+      doctorName: 'Dr. Priya Nambiar',
+      doctorLicense: 'DMC-2015-9921',
+      hospitalName: 'Apollo Cradle Obstetrics',
+      timestamp: '2026-10-12 11:30:10',
+      purpose: 'Routine Obstetric Consultation',
+      verificationMethod: 'PATIENT_OTP',
+      status: 'GRANTED'
+    }
+  ],
+  vitalsHistory: [
+    { date: 'Oct 1', systolic: 110, diastolic: 70, glucose: 95, heartRate: 82 },
+    { date: 'Oct 7', systolic: 112, diastolic: 72, glucose: 98, heartRate: 85 },
+    { date: 'Oct 14', systolic: 114, diastolic: 74, glucose: 92, heartRate: 80 },
+    { date: 'Oct 21', systolic: 110, diastolic: 71, glucose: 94, heartRate: 84 },
+    { date: 'Oct 25', systolic: 113, diastolic: 73, glucose: 96, heartRate: 81 }
+  ]
+}
+
+export const PATIENT_3: PatientProfile = {
+  id: 'RQV-7719',
+  name: 'Col. Harpreet Singh (Retd.)',
+  age: 68,
+  gender: 'Male',
+  bloodGroup: 'AB+',
+  organDonor: false,
+  email: 'harpreet.singh1958@gmail.com',
+  phone: '+91 98450 11223',
+  criticalAllergies: [
+    'Latex Products (Severe Contact Dermatitis & Anaphylaxis)',
+    'Morphine / Opiates (Severe Respiratory Depression)'
+  ],
+  chronicConditions: [
+    'Permanent Dual-Chamber Pacemaker (Implanted 2023 - No MRI)',
+    'Atrial Fibrillation on Active Anticoagulation (High Hemorrhage Risk)',
+    'Chronic Kidney Disease Stage 2'
+  ],
+  currentMedications: [
+    'Warfarin Sodium - 5mg daily (Target INR 2.0-3.0)',
+    'Atorvastatin - 20mg bedtime',
+    'Telmisartan - 40mg daily'
+  ],
+  emergencyContacts: [
+    {
+      id: 'c3-1',
+      name: 'Gurmeet Kaur (Wife)',
+      relationship: 'Spouse',
+      phone: '+91 98450 11224',
+      email: 'gurmeet.kaur@gmail.com',
+      isPrimary: true
+    },
+    {
+      id: 'c3-2',
+      name: 'Capt. Aman Singh (Son)',
+      relationship: 'Son',
+      phone: '+91 98450 11225',
+      email: 'aman.singh@army.in',
+      isPrimary: false
+    }
+  ],
+  medicalRecords: [
+    {
+      id: 'rec-301',
+      title: 'Pacemaker Implantation & Interrogation Report',
+      category: 'SURGERY',
+      date: '2023-11-04',
+      doctorName: 'Dr. Ashok Seth',
+      hospitalName: 'Fortis Escorts Heart Institute',
+      notes: 'Medtronic Dual-Chamber Pacemaker implanted. MRI conditional precautions applied.',
+      isEncrypted: true
+    },
+    {
+      id: 'rec-302',
+      title: 'Prothrombin Time & INR Anticoagulation Chart',
+      category: 'LAB_REPORT',
+      date: '2026-10-15',
+      doctorName: 'Dr. S. K. Narang',
+      hospitalName: 'Command Hospital Western Command',
+      notes: 'INR level at 2.4 (Therapeutic range). Bleeding precautions reinforced.',
+      isEncrypted: true
+    }
+  ],
+  accessLogs: [
+    {
+      id: 'log-301',
+      doctorName: 'Dr. Ashok Seth',
+      doctorLicense: 'MCI-1991-2304',
+      hospitalName: 'Fortis Escorts Heart Institute',
+      timestamp: '2026-09-01 10:15:00',
+      purpose: 'Biannual Pacemaker Battery & Impedance Check',
+      verificationMethod: 'PATIENT_OTP',
+      status: 'GRANTED'
+    }
+  ],
+  vitalsHistory: [
+    { date: 'Oct 1', systolic: 135, diastolic: 85, glucose: 130, heartRate: 64 },
+    { date: 'Oct 7', systolic: 132, diastolic: 84, glucose: 128, heartRate: 62 },
+    { date: 'Oct 14', systolic: 138, diastolic: 88, glucose: 135, heartRate: 65 },
+    { date: 'Oct 21', systolic: 130, diastolic: 82, glucose: 125, heartRate: 63 },
+    { date: 'Oct 25', systolic: 134, diastolic: 85, glucose: 132, heartRate: 64 }
+  ]
+}
+
+export const ALL_PATIENTS: PatientProfile[] = [
+  INITIAL_PATIENT,
+  PATIENT_2,
+  PATIENT_3
+]
+
+export const MOCK_DOCTOR: DoctorProfile = {
+  id: 'doc-101',
+  name: 'Dr. Sameer Gupta, MD',
+  email: 'dr.gupta@apollo.org',
+  medicalRegId: 'MCI-2018-8842',
+  hospital: 'Apollo Super Speciality Hospital',
+  specialization: 'Emergency Trauma & Critical Care',
+  role: 'DOCTOR'
+}
