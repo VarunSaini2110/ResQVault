@@ -6,9 +6,6 @@ import {
   CreditCard,
   CheckCircle2,
   XCircle,
-  Zap,
-  Lock,
-  MapPin,
   ArrowRight,
   QrCode,
   Scan,
@@ -40,60 +37,55 @@ export default function LandingPage() {
 
   return (
     <div className="min-h-screen bg-[#090d16] text-slate-100 flex flex-col justify-between selection:bg-slate-800 selection:text-white">
-      {/* Top Engineering & Standards Context Bar */}
-      <div className="border-b border-slate-800/80 bg-slate-950/60 text-xs py-2 px-4 sm:px-6">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-slate-400">
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-emerald-500" />
-            <span className="font-medium text-slate-300">
-              Emergency Trauma Triage & Health Identity Architecture
-            </span>
-          </div>
-          <div className="flex items-center gap-4 text-[11px] text-slate-400">
-            <span>HL7 FHIR R4 Aligned</span>
-            <span>•</span>
-            <span>ABDM National Health Authority</span>
-            <span>•</span>
-            <span className="text-emerald-400 font-semibold">Offline Highway Resilient</span>
-          </div>
-        </div>
-      </div>
-
       {/* Hero Section */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-16 space-y-14 w-full">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-20 space-y-16 w-full">
         {/* Main Title Block */}
-        <div className="text-center space-y-5 max-w-4xl mx-auto">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-900 border border-slate-700 text-slate-300 text-xs font-semibold">
-            <ShieldAlert size={14} className="text-red-500" />
-            <span>Dual-Tier Trauma Protocol for Roadside Accidents</span>
+        <div className="text-center space-y-6 max-w-4xl mx-auto">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-950/40 border border-red-500/30 text-red-300 text-xs font-semibold">
+            <ShieldAlert size={14} className="text-red-400" />
+            <span>Emergency Trauma Identity • DPDP Act 2023 Aligned</span>
           </div>
 
-          <h1 className="text-4xl sm:text-6xl font-extrabold tracking-tight text-white leading-tight">
+          <h1 className="text-4xl sm:text-6xl md:text-7xl font-black tracking-tight text-white leading-tight">
             ResQVault
           </h1>
 
-          <p className="text-lg sm:text-xl font-medium text-slate-200 max-w-2xl mx-auto leading-snug">
-            Emergency Health Identity & Medical Record Platform
+          <p className="text-lg sm:text-2xl font-bold text-slate-200 max-w-2xl mx-auto leading-snug">
+            Immediate Health Triage for the{' '}
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-500 via-rose-400 to-amber-400">
+              Trauma Golden Hour
+            </span>
           </p>
 
           <p className="text-sm sm:text-base text-slate-400 max-w-2xl mx-auto font-normal leading-relaxed">
-            Eliminating the single biggest cause of preventable accident fatalities: delayed access to blood group and lethal drug allergy contraindications during the critical trauma Golden Hour.
+            Eliminating diagnostic delays in vehicular accidents. First responders access life-saving blood groups and lethal drug allergies in under 2 seconds, while comprehensive hospital archives remain cryptographically protected under patient consent.
           </p>
 
-          {/* 3 Core Architecture Metrics */}
-          <div className="flex flex-wrap items-center justify-center gap-3 pt-2 text-xs font-medium text-slate-300">
-            <div className="flex items-center gap-2 bg-slate-900 border border-slate-800 px-3.5 py-1.5 rounded-lg">
-              <Zap size={14} className="text-amber-400" />
-              <span>&lt;2s Zero-Login Triage Access</span>
-            </div>
-            <div className="flex items-center gap-2 bg-slate-900 border border-slate-800 px-3.5 py-1.5 rounded-lg">
-              <MapPin size={14} className="text-red-400" />
-              <span>Automated GPS Guardian Beacon</span>
-            </div>
-            <div className="flex items-center gap-2 bg-slate-900 border border-slate-800 px-3.5 py-1.5 rounded-lg">
-              <Lock size={14} className="text-sky-400" />
-              <span>Two-Factor Doctor Consent OTP</span>
-            </div>
+          {/* Primary High-Impact Actions */}
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <button
+              onClick={() => handleSimulateScan(selectedCaseId)}
+              className="px-6 py-3 bg-red-600 hover:bg-red-500 text-white rounded-xl text-sm font-bold shadow-lg shadow-red-600/30 flex items-center gap-2 transition active:scale-95"
+            >
+              <QrCode size={16} />
+              <span>Scan Emergency QR Badge →</span>
+            </button>
+
+            <Link
+              to="/doctor"
+              className="px-6 py-3 bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-800 hover:border-slate-700 rounded-xl text-sm font-semibold flex items-center gap-2 transition"
+            >
+              <Stethoscope size={16} className="text-sky-400" />
+              <span>Physician Portal</span>
+            </Link>
+
+            <Link
+              to="/dashboard"
+              className="px-6 py-3 bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-800 hover:border-slate-700 rounded-xl text-sm font-semibold flex items-center gap-2 transition"
+            >
+              <CreditCard size={16} className="text-emerald-400" />
+              <span>Patient Health Vault</span>
+            </Link>
           </div>
         </div>
 
@@ -102,13 +94,13 @@ export default function LandingPage() {
           <div className="flex flex-col lg:flex-row items-center justify-between gap-6">
             <div className="space-y-2 text-center lg:text-left">
               <div className="inline-flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-wider text-red-400">
-                <Scan size={15} /> Evaluator Interactive Simulation
+                <Scan size={15} /> Emergency Response Demonstration
               </div>
               <h2 className="text-xl font-bold text-white">
-                Simulate a Roadside Emergency QR Scan
+                Simulate Roadside Emergency Triage
               </h2>
               <p className="text-xs text-slate-400 max-w-xl">
-                Select an accident victim profile to test how a first responder or paramedic accesses life-saving vitals in under 2 seconds:
+                Test how a paramedic or Good Samaritan instantly accesses critical blood groups and allergy flags during vehicular trauma:
               </p>
             </div>
 

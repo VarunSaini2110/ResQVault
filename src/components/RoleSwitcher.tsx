@@ -46,7 +46,7 @@ export const RoleSwitcher: React.FC = () => {
     {
       role: 'FIRST_RESPONDER_PARAMEDIC',
       name: 'Paramedic Team 108',
-      title: 'First Responder / EMT',
+      title: 'Paramedic',
       identifier: 'PB-EMT-4410',
       organization: 'CATS Trauma Rescue 108',
       icon: <ShieldAlert size={14} className="text-red-400" />,
@@ -57,7 +57,7 @@ export const RoleSwitcher: React.FC = () => {
     {
       role: 'TRAUMA_DOCTOR',
       name: 'Dr. Sameer Gupta',
-      title: 'Hospital Trauma Surgeon',
+      title: 'Doctor',
       identifier: 'MCI-2018-8842',
       organization: 'AIIMS Trauma Center',
       icon: <Stethoscope size={14} className="text-sky-400" />,
@@ -68,7 +68,7 @@ export const RoleSwitcher: React.FC = () => {
     {
       role: 'CIVILIAN_PATIENT',
       name: 'Varun Saini',
-      title: 'Citizen Patient',
+      title: 'Patient',
       identifier: 'ABHA-91-8821',
       organization: 'National Health Authority (ABDM)',
       icon: <UserCheck size={14} className="text-emerald-400" />,
@@ -79,7 +79,7 @@ export const RoleSwitcher: React.FC = () => {
     {
       role: 'AMBULANCE_DISPATCHER',
       name: 'State Highway Dispatch',
-      title: '108 Command Dispatcher',
+      title: 'Dispatcher',
       identifier: 'PB-DSP-0108',
       organization: 'State Highway Emergency Command',
       icon: <Radio size={14} className="text-amber-400" />,
@@ -98,16 +98,15 @@ export const RoleSwitcher: React.FC = () => {
   }
 
   return (
-    <div className="relative" ref={dropdownRef}>
+    <div className="relative flex-shrink-0" ref={dropdownRef}>
       {/* Active Role Pill */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-all ${active.badgeBg} ${active.color} hover:brightness-110 shadow-sm`}
+        className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-all whitespace-nowrap flex-shrink-0 ${active.badgeBg} ${active.color} hover:brightness-110 shadow-sm`}
         title="Switch Active RBAC User Role (Paramedic, Doctor, Patient, Dispatcher)"
       >
         <span className="flex-shrink-0">{active.icon}</span>
-        <span className="hidden sm:inline font-bold tracking-tight">{active.title}</span>
-        <span className="text-[10px] font-mono opacity-70 hidden lg:inline">({active.identifier})</span>
+        <span className="font-bold tracking-tight">{active.title}</span>
         <ChevronDown size={12} className={`transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
       </button>
 

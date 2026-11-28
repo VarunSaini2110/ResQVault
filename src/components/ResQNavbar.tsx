@@ -7,12 +7,8 @@ import {
   Heart,
   LayoutGrid,
   Radio,
-  PlayCircle,
-  ShieldCheck,
   Wifi,
-  WifiOff,
-  Plus,
-  Cloud
+  WifiOff
 } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { NotificationCenter } from './NotificationCenter'
@@ -22,9 +18,6 @@ export default function ResQNavbar() {
   const location = useLocation()
   const {
     patient,
-    allPatients,
-    activePatientId,
-    switchPatient,
     isOfflineMode,
     toggleOfflineMode
   } = useApp()
@@ -44,10 +37,8 @@ export default function ResQNavbar() {
   const isHome = location.pathname === '/'
   const isEmergency = location.pathname.startsWith('/emergency')
   const isDispatch = location.pathname.startsWith('/dispatch')
-  const isSimulator = location.pathname.startsWith('/simulator') || location.pathname.startsWith('/simulation')
   const isDoctor = location.pathname.startsWith('/doctor')
   const isDashboard = location.pathname.startsWith('/dashboard') || location.pathname.startsWith('/patient')
-  const isArchitecture = location.pathname.startsWith('/architecture')
 
   return (
     <header className="sticky top-0 z-40 bg-slate-950/95 backdrop-blur-md border-b border-slate-800">
@@ -72,8 +63,8 @@ export default function ResQNavbar() {
           </div>
         </Link>
 
-        {/* Center Navigation Tabs */}
-        <nav className="hidden md:flex items-center gap-1 bg-slate-900/80 border border-slate-800 p-1 rounded-xl text-xs">
+        {/* Center Navigation Tabs (Clean, Standard, Medical-Grade) */}
+        <nav className="hidden md:flex items-center gap-1 bg-slate-900/90 border border-slate-800 p-1 rounded-xl text-xs flex-shrink-0">
           <Link
             to="/"
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-medium transition-colors ${
@@ -95,19 +86,7 @@ export default function ResQNavbar() {
             }`}
           >
             <ShieldAlert size={13} className={isEmergency ? 'text-white' : 'text-red-400'} />
-            <span>Roadside Triage</span>
-          </Link>
-
-          <Link
-            to="/dispatch"
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-medium transition-colors ${
-              isDispatch
-                ? 'bg-amber-600 text-white font-semibold'
-                : 'text-slate-400 hover:text-amber-400 hover:bg-amber-950/20'
-            }`}
-          >
-            <Radio size={13} className={isDispatch ? 'text-white' : 'text-amber-400'} />
-            <span>108 Dispatch</span>
+            <span>Triage</span>
           </Link>
 
           <Link
@@ -119,7 +98,7 @@ export default function ResQNavbar() {
             }`}
           >
             <Stethoscope size={13} className={isDoctor ? 'text-white' : 'text-sky-400'} />
-            <span>Doctor Portal</span>
+            <span>Doctor</span>
           </Link>
 
           <Link
@@ -131,109 +110,51 @@ export default function ResQNavbar() {
             }`}
           >
             <CreditCard size={13} className={isDashboard ? 'text-white' : 'text-emerald-400'} />
-            <span>Patient Vault</span>
+            <span>Vault</span>
           </Link>
 
           <Link
-            to="/simulator"
+            to="/dispatch"
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-medium transition-colors ${
-              isSimulator
-                ? 'bg-slate-800 text-white font-semibold'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
+              isDispatch
+                ? 'bg-amber-600 text-white font-semibold'
+                : 'text-slate-400 hover:text-amber-400 hover:bg-amber-950/20'
             }`}
           >
-            <PlayCircle size={13} />
-            <span>Trauma Walkthrough</span>
-          </Link>
-
-          <Link
-            to="/architecture"
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-medium transition-colors ${
-              isArchitecture
-                ? 'bg-slate-800 text-white font-semibold'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
-            }`}
-          >
-            <ShieldCheck size={13} />
-            <span>Security Specs</span>
+            <Radio size={13} className={isDispatch ? 'text-white' : 'text-amber-400'} />
+            <span>Dispatch</span>
           </Link>
         </nav>
 
-        {/* Right Controls */}
-        <div className="flex items-center gap-2">
-          {/* Dual Database Sync Status Indicator */}
-          <span className="hidden 2xl:flex items-center gap-1.5 text-[10px] font-mono px-2 py-1 rounded bg-slate-900 border border-slate-800 text-slate-300" title="Fullstack Dual-Engine: Local SQLite :3001 & Supabase Cloud PostgreSQL">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-            <span className="text-emerald-400 font-bold">SQLite</span>
-            <span className="text-slate-600">•</span>
-            <Cloud size={11} className="text-sky-400" />
-            <span className="text-sky-400">Supabase</span>
-          </span>
-
-          {/* Offline Dead Zone Simulator Toggle */}
-          <button
-            onClick={toggleOfflineMode}
-            title={isOfflineMode ? 'Switch back to online mode' : 'Simulate zero-connectivity Highway Dead-Zone'}
-            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors border ${
-              isOfflineMode
-                ? 'bg-amber-950/60 text-amber-300 border-amber-600'
-                : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-slate-200'
-            }`}
-          >
-            {isOfflineMode ? <WifiOff size={13} className="text-amber-400" /> : <Wifi size={13} className="text-emerald-400" />}
-            <span className="hidden xl:inline">{isOfflineMode ? 'Offline Mode' : 'Online'}</span>
-          </button>
-
+        {/* Right Controls - Minimal, No Overflow */}
+        <div className="flex items-center gap-2 flex-shrink-0">
           {/* Real-Time Notification Center */}
           <NotificationCenter />
 
           {/* Full RBAC Persona Switcher */}
           <RoleSwitcher />
 
-          {/* Create Card Button */}
-          <Link
-            to="/dashboard"
-            className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition-colors"
+          {/* Offline Dead Zone Simulator Toggle */}
+          <button
+            onClick={toggleOfflineMode}
+            title={isOfflineMode ? 'Switch back to online mode' : 'Simulate zero-connectivity Highway Dead-Zone'}
+            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors border flex-shrink-0 ${
+              isOfflineMode
+                ? 'bg-amber-950/60 text-amber-300 border-amber-600'
+                : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-slate-200'
+            }`}
           >
-            <Plus size={13} />
-            <span>Generate My QR</span>
-          </Link>
+            {isOfflineMode ? <WifiOff size={13} className="text-amber-400" /> : <Wifi size={13} className="text-emerald-400" />}
+            <span className="hidden xl:inline">{isOfflineMode ? 'Offline' : 'Online'}</span>
+          </button>
 
-          {/* Test Patient Cases (Full Descriptive Medical Scenarios) */}
-          <div className="hidden xl:flex items-center gap-1.5 bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1 text-xs">
-            <span className="text-[10px] text-slate-500 uppercase font-bold">Trauma Scenario:</span>
-            <select
-              value={activePatientId}
-              onChange={e => switchPatient(e.target.value)}
-              className="bg-transparent text-slate-300 font-medium focus:outline-none cursor-pointer text-xs max-w-[210px] truncate"
-              title="Switch demo medical trauma condition to evaluate how emergency vitals & CDSS alerts adapt"
-            >
-              <option value="RQV-8821" className="bg-slate-900 text-white">
-                Varun (O+ • Motorcyclist • Penicillin Allergy)
-              </option>
-              <option value="RQV-4102" className="bg-slate-900 text-white">
-                Dr. Ananya (B- • Pregnant • SVT Cardiac)
-              </option>
-              <option value="RQV-7719" className="bg-slate-900 text-white">
-                Col. Singh (AB+ • Veteran • Pacemaker No-MRI)
-              </option>
-              {allPatients
-                .filter(p => !['RQV-8821', 'RQV-4102', 'RQV-7719'].includes(p.id))
-                .map(p => (
-                  <option key={p.id} value={p.id} className="bg-slate-900 text-white">
-                    Custom: {p.name} ({p.bloodGroup})
-                  </option>
-                ))}
-            </select>
-          </div>
-
+          {/* Reset Demo Data Button */}
           <button
             onClick={handleResetData}
             title="Reset demo data"
-            className="flex items-center gap-1 px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-slate-200 border border-slate-800 rounded-lg text-xs font-medium transition-colors"
+            className="flex items-center gap-1 p-2 bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-slate-200 border border-slate-800 rounded-lg text-xs transition-colors flex-shrink-0"
           >
-            <RotateCcw size={12} />
-            <span className="hidden sm:inline">Reset</span>
+            <RotateCcw size={13} />
           </button>
         </div>
       </div>
