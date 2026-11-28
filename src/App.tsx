@@ -12,7 +12,6 @@ import ArchitectureSecurityPage from './pages/ArchitectureSecurityPage'
 import AmbulanceDispatchPage from './pages/AmbulanceDispatchPage'
 import EmergencySimulatorPage from './pages/EmergencySimulatorPage'
 import QRScannerPage from './pages/QRScannerPage'
-import PresentationPage from './pages/PresentationPage'
 
 function LayoutWithNav() {
   return (
@@ -43,12 +42,9 @@ export default function App() {
             <Route path="/dispatch" element={<AmbulanceDispatchPage />} />
             <Route path="/simulator" element={<EmergencySimulatorPage />} />
             <Route path="/architecture" element={<ArchitectureSecurityPage />} />
-            <Route path="/presentation" element={<PresentationPage />} />
           </Route>
 
           {/* Quick aliases */}
-          <Route path="/slides" element={<Navigate to="/presentation" replace />} />
-          <Route path="/ppt" element={<Navigate to="/presentation" replace />} />
           <Route path="/emergency" element={<Navigate to="/emergency/RQV-8821" replace />} />
           <Route path="/patient" element={<Navigate to="/dashboard" replace />} />
           <Route path="/security" element={<Navigate to="/architecture" replace />} />

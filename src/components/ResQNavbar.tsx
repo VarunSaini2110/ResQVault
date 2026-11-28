@@ -12,7 +12,6 @@ import {
   Wifi,
   WifiOff,
   Plus,
-  Sparkles,
   Cloud
 } from 'lucide-react'
 import { useApp } from '../context/AppContext'
@@ -49,7 +48,6 @@ export default function ResQNavbar() {
   const isDoctor = location.pathname.startsWith('/doctor')
   const isDashboard = location.pathname.startsWith('/dashboard') || location.pathname.startsWith('/patient')
   const isArchitecture = location.pathname.startsWith('/architecture')
-  const isPresentation = location.pathname.startsWith('/presentation') || location.pathname.startsWith('/slides')
 
   return (
     <header className="sticky top-0 z-40 bg-slate-950/95 backdrop-blur-md border-b border-slate-800">
@@ -158,18 +156,6 @@ export default function ResQNavbar() {
           >
             <ShieldCheck size={13} />
             <span>Security Specs</span>
-          </Link>
-
-          <Link
-            to="/presentation"
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-medium transition-colors ${
-              isPresentation
-                ? 'bg-purple-600 text-white font-semibold'
-                : 'text-slate-400 hover:text-purple-400 hover:bg-purple-950/20'
-            }`}
-          >
-            <Sparkles size={13} className={isPresentation ? 'text-white' : 'text-purple-400'} />
-            <span>Viva Slides</span>
           </Link>
         </nav>
 
