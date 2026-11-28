@@ -3,6 +3,7 @@ import { AppProvider } from './context/AppContext'
 import ResQNavbar from './components/ResQNavbar'
 import OfflineModeBanner from './components/OfflineModeBanner'
 import AuthModal from './components/AuthModal'
+import { ToastNotification } from './components/ToastNotification'
 import LandingPage from './pages/LandingPage'
 import PatientDashboardPage from './pages/PatientDashboardPage'
 import DoctorPortalPage from './pages/DoctorPortalPage'
@@ -18,6 +19,7 @@ function LayoutWithNav() {
     <div className="min-h-screen bg-[#090d16] flex flex-col">
       <ResQNavbar />
       <OfflineModeBanner />
+      <ToastNotification />
       <main className="flex-1">
         <Outlet />
       </main>
