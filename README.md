@@ -18,14 +18,15 @@ Traditional Hospital Management Systems fail roadside responders because they lo
 
 ---
 
-## 🌟 Key Features
+## 🌟 Key Portals & Navigation
 
-| Persona / Portal | Route | Key Capabilities |
-| :--- | :--- | :--- |
-| **Overview & Architecture** | `/` | System overview, interactive persona launcher, comparison matrix, evaluation metrics. |
-| **Paramedic Emergency Triage** | `/emergency/:patientId` | Zero-login vital badge (Blood O+, Penicillin anaphylaxis flags), 1-tap ICE call, automated HTML5 browser GPS coordinates. |
-| **Doctor Clinical Portal** | `/doctor` | Verified MCI session (`MCI-2018-8842`), patient lookup, 6-digit OTP consent verification, clinical report reader, consultation note composer. |
-| **Patient Health Vault** | `/dashboard` | Printable physical QR Health Card generator, baseline vitals & allergies editor, encrypted records uploader, immutable access audit ledger. |
+| Portal Tab | Route | User Persona | Core Clinical Capabilities |
+| :--- | :--- | :--- | :--- |
+| **Overview** | `/` | All Personas | System architecture, interactive trauma demonstration, security metrics. |
+| **Triage** | `/emergency/:patientId` | Paramedic / First Responder | Zero-login vital badge (Blood O+, Penicillin anaphylaxis alert), 1-tap ICE call, browser GPS coordinates. |
+| **Doctor** | `/doctor` | Verified MCI Physician | Verified MCI session (`MCI-2018-8842`), 6-digit OTP consent decryption, CDSS allergy contraindication checker. |
+| **Vault** | `/dashboard` | Civilian Patient | Multi-format QR Studio (Wallet Card, Helmet Sticker, Wallpaper), vitals editor, immutable access audit ledger. |
+| **Dispatch** | `/dispatch` | 108 Command Center | Real-time highway trauma telemetry, GPS accident mapping, and emergency unit tracking. |
 
 ---
 
