@@ -85,7 +85,7 @@ export default function LandingPage() {
               className="px-6 py-3 bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-800 hover:border-slate-700 rounded-xl text-sm font-semibold flex items-center gap-2 transition"
             >
               <Stethoscope size={16} className="text-sky-400" />
-              <span>Physician Portal</span>
+              <span>Doctor Portal</span>
             </Link>
 
             <Link
@@ -93,7 +93,7 @@ export default function LandingPage() {
               className="px-6 py-3 bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-800 hover:border-slate-700 rounded-xl text-sm font-semibold flex items-center gap-2 transition"
             >
               <CreditCard size={16} className="text-emerald-400" />
-              <span>My QR Card & Profile</span>
+              <span>Patient Profile</span>
             </Link>
           </div>
         </div>
