@@ -262,7 +262,7 @@ export default function AuthModal() {
               className="w-full py-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-xl text-xs font-bold shadow-lg shadow-emerald-600/30 flex items-center justify-center gap-2 transition-all active:scale-95"
             >
               <CheckCircle2 size={16} />
-              <span>Authenticate & Decrypt Health Vault</span>
+              <span>Authenticate & Access Health Profile</span>
             </button>
           </form>
         )}

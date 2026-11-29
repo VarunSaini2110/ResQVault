@@ -247,7 +247,7 @@ export default function LandingPage() {
             </Link>
           </div>
 
-          {/* Gateway 3: Patient Sovereign Health Vault */}
+          {/* Gateway 3: Patient QR Card & Health Profile */}
           <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-6 flex flex-col justify-between space-y-6">
             <div className="space-y-4">
               <div className="flex items-center justify-between border-b border-slate-800 pb-3">
@@ -256,7 +256,7 @@ export default function LandingPage() {
                     <CreditCard size={18} />
                   </div>
                   <div>
-                    <h3 className="text-base font-bold text-white">Patient Sovereign Vault</h3>
+                    <h3 className="text-base font-bold text-white">Patient QR Card & Profile</h3>
                     <span className="text-[10px] text-slate-400 font-mono">Sovereign Data Owner</span>
                   </div>
                 </div>
@@ -289,7 +289,7 @@ export default function LandingPage() {
               to="/dashboard"
               className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
             >
-              <span>Launch Patient Vault</span>
+              <span>Open My QR Card & Profile</span>
               <ArrowRight size={14} />
             </Link>
           </div>

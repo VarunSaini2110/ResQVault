@@ -788,7 +788,7 @@ export default function DoctorPortalPage() {
                   type="submit"
                   className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold shadow-lg shadow-indigo-600/30"
                 >
-                  Sign & Encrypt to Vault
+                  Sign & Save Clinical Record
                 </button>
               </div>
             </form>
