@@ -19,9 +19,7 @@ export const NotificationCenter: React.FC = () => {
     notifications,
     unreadNotificationsCount,
     markNotificationAsRead,
-    clearAllNotifications,
-    addNotification,
-    patient
+    clearAllNotifications
   } = useApp()
 
   const [isOpen, setIsOpen] = useState(false)
@@ -54,21 +52,6 @@ export const NotificationCenter: React.FC = () => {
     }
   }
 
-  const handleSimulateScan = () => {
-    const lat = (30.7046 + (Math.random() - 0.5) * 0.05).toFixed(4)
-    const lng = (76.7179 + (Math.random() - 0.5) * 0.05).toFixed(4)
-    addNotification({
-      type: 'EMERGENCY_SCAN',
-      title: '🚨 Roadside QR Scan Triggered',
-      message: `Emergency QR for ${patient.name} (${patient.id}) scanned at highway mile 14 (${lat}° N, ${lng}° E). Automated SMS/Email beacon dispatched to guardians.`,
-      patientId: patient.id,
-      meta: {
-        coordinates: { lat: Number(lat), lng: Number(lng) },
-        phone: patient.emergencyContacts[0]?.phone || '+91 98765 43210'
-      }
-    })
-  }
-
   return (
     <div className="relative" ref={dropdownRef}>
       {/* Bell Trigger Button */}
@@ -97,13 +80,6 @@ export const NotificationCenter: React.FC = () => {
               </h3>
             </div>
             <div className="flex items-center gap-1.5">
-              <button
-                onClick={handleSimulateScan}
-                title="Simulate incoming roadside scan"
-                className="text-[10px] px-2 py-0.5 rounded bg-red-950/70 text-red-300 border border-red-800/60 hover:bg-red-900 font-semibold transition"
-              >
-                + Ping
-              </button>
               {notifications.length > 0 && (
                 <button
                   onClick={clearAllNotifications}
@@ -119,9 +95,12 @@ export const NotificationCenter: React.FC = () => {
           {/* List */}
           <div className="max-h-80 overflow-y-auto divide-y divide-slate-800/50">
             {notifications.length === 0 ? (
-              <div className="p-6 text-center text-xs text-slate-500">
+              <div className="p-6 text-center text-xs text-slate-500 space-y-1">
                 <Bell size={24} className="mx-auto text-slate-700 mb-2" />
-                No active emergency notifications
+                <p className="font-semibold text-slate-400">No Active Incident Alerts</p>
+                <p className="text-[11px] text-slate-600">
+                  Live roadside scans, telemetry beacons, and clinical access logs appear here in real time.
+                </p>
               </div>
             ) : (
               notifications.map(notif => (

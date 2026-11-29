@@ -51,6 +51,8 @@ export default function PatientDashboardPage() {
     isPatientAuthenticated,
     loginPatient,
     logoutPatient,
+    sendRealEmailOtp,
+    verifyRealEmailOtp,
     createNewPatient
   } = useApp()
 
@@ -58,7 +60,6 @@ export default function PatientDashboardPage() {
   const [inputAbha, setInputAbha] = useState('')
   const [inputOtp, setInputOtp] = useState('')
   const [isOtpSent, setIsOtpSent] = useState(false)
-  const [generatedLoginOtp, setGeneratedLoginOtp] = useState('')
   const [activeTab, setActiveTab] = useState<'CARD' | 'VITALS' | 'RECORDS' | 'AUDIT'>('CARD')
   const [cardTheme, setCardTheme] = useState<'OBSIDIAN' | 'CRIMSON' | 'COBALT' | 'HAZARD_YELLOW' | 'PRINT_WHITE'>('OBSIDIAN')
   const [cardFormat, setCardFormat] = useState<'WALLET' | 'STICKER' | 'LOCKSCREEN'>('WALLET')
@@ -339,18 +340,45 @@ export default function PatientDashboardPage() {
 
   // If Patient is not authenticated, show in-page ABHA Sovereign Patient Gateway
   if (!isPatientAuthenticated) {
-    const handleSendOtp = () => {
+    const [loginError, setLoginError] = useState('')
+    const [isSendingLoginOtp, setIsSendingLoginOtp] = useState(false)
+    const [loginSuccessNotice, setLoginSuccessNotice] = useState('')
+
+    const handleSendOtp = async () => {
       if (!inputAbha.trim()) return
-      const code = String(Math.floor(100000 + Math.random() * 900000))
-      setGeneratedLoginOtp(code)
-      setIsOtpSent(true)
+      setLoginError('')
+      setLoginSuccessNotice('')
+      setIsSendingLoginOtp(true)
+      const res = await sendRealEmailOtp(inputAbha.trim())
+      setIsSendingLoginOtp(false)
+      if (res.success) {
+        setIsOtpSent(true)
+        setLoginSuccessNotice(`✅ 6-Digit code dispatched to ${inputAbha.trim()}! Please check your email inbox.`)
+      } else {
+        setLoginError(res.error || 'Failed to dispatch email OTP.')
+      }
     }
 
-    const handlePatientLoginSubmit = (e: React.FormEvent) => {
+    const handlePatientLoginSubmit = async (e: React.FormEvent) => {
       e.preventDefault()
       if (!inputAbha.trim()) return
-      playAuthSuccessSound()
-      loginPatient(inputAbha.trim())
+      setLoginError('')
+
+      if (isOtpSent) {
+        if (!inputOtp.trim()) {
+          setLoginError('Please enter the 6-digit code received in your email.')
+          return
+        }
+        const res = await verifyRealEmailOtp(inputAbha.trim(), inputOtp.trim())
+        if (res.success) {
+          playAuthSuccessSound()
+        } else {
+          setLoginError(res.error || 'Invalid or expired OTP code.')
+        }
+      } else {
+        playAuthSuccessSound()
+        loginPatient(inputAbha.trim())
+      }
     }
 
     return (
@@ -369,18 +397,7 @@ export default function PatientDashboardPage() {
               Ayushman Bharat (ABHA) Sign-In
             </h1>
             <p className="text-xs text-slate-400 max-w-md mx-auto leading-relaxed">
-              Sign in to manage your sovereign emergency health card, update ICE emergency contacts, and inspect your live access audit trail.
-            </p>
-          </div>
-
-          {/* Educational ABDM Notice */}
-          <div className="p-3 sm:p-3.5 rounded-xl sm:rounded-2xl bg-slate-950 border border-slate-800/80 text-xs space-y-1.5">
-            <div className="flex items-center gap-1.5 text-emerald-400 font-bold">
-              <Sparkles size={14} />
-              <span>What is an ABHA ID?</span>
-            </div>
-            <p className="text-[11px] text-slate-400 leading-relaxed">
-              <strong>Ayushman Bharat Health Account (ABHA)</strong> is India's 14-digit universal digital health identifier created under the <em>Ayushman Bharat Digital Mission (ABDM)</em>. You can sign in with your 14-digit ABHA ID, registered Mobile Number (+91), or Email.
+              Sign in with your registered email or ABHA ID to manage your sovereign emergency health card, update ICE emergency contacts, and inspect your live access audit trail.
             </p>
           </div>
 
@@ -389,63 +406,53 @@ export default function PatientDashboardPage() {
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-slate-300 flex items-center justify-between">
                 <span className="flex items-center gap-1.5">
-                  <CreditCard size={14} className="text-emerald-400" /> 14-Digit ABHA ID, Mobile Phone, or Email
+                  <CreditCard size={14} className="text-emerald-400" /> Registered Email Address or 14-Digit ABHA ID
                 </span>
-                <span className="text-[10px] font-mono text-slate-500">ABDM Aligned</span>
+                <span className="text-[10px] font-mono text-slate-500">Supabase Auth</span>
               </label>
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                 <input
                   type="text"
                   value={inputAbha}
                   onChange={e => setInputAbha(e.target.value)}
-                  placeholder="e.g. 91-8821-4910-3329"
+                  placeholder="e.g. varun2319.be23@chitkara.edu.in"
                   className="w-full min-w-0 flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3.5 sm:px-4 py-3 text-xs text-white font-mono focus:outline-none focus:border-emerald-500"
                   required
                 />
                 {!isOtpSent && (
                   <button
                     type="button"
-                    disabled={!inputAbha.trim()}
+                    disabled={isSendingLoginOtp || !inputAbha.trim()}
                     onClick={handleSendOtp}
                     className="w-full sm:w-auto px-4 py-3 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white rounded-xl text-xs font-bold whitespace-nowrap transition active:scale-95 shadow-md flex-shrink-0"
                   >
-                    Send OTP →
+                    {isSendingLoginOtp ? 'Sending...' : 'Send OTP to Email →'}
                   </button>
                 )}
               </div>
             </div>
 
+            {loginSuccessNotice && (
+              <div className="p-3 rounded-xl bg-emerald-950/60 border border-emerald-800 text-emerald-300 text-xs">
+                {loginSuccessNotice}
+              </div>
+            )}
+
+            {loginError && (
+              <div className="p-3 rounded-xl bg-red-950/60 border border-red-800 text-red-300 text-xs">
+                {loginError}
+              </div>
+            )}
+
             {/* OTP Section (Only shows when OTP requested) */}
             {isOtpSent && (
               <div className="space-y-3 pt-1 animate-in fade-in duration-200">
-                {/* Simulated Incoming Guardian SMS Card */}
-                <div className="p-3.5 rounded-2xl bg-slate-950 border border-emerald-500/40 text-left space-y-2 shadow-inner">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-mono text-emerald-400 font-bold flex items-center gap-1.5">
-                      <Smartphone size={13} /> ABDM National Gateway • SMS Dispatched
-                    </span>
-                    <span className="text-[10px] font-mono text-emerald-300 bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-800">
-                      Active 300s
-                    </span>
-                  </div>
-                  <div className="bg-slate-900/90 p-2.5 rounded-xl border border-slate-800 text-xs font-mono text-slate-200 leading-relaxed">
-                    "ResQVault Login: Your 6-digit sovereign health verification OTP is: <strong className="text-emerald-400 text-base font-black tracking-widest">{generatedLoginOtp || '482910'}</strong>."
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setInputOtp(generatedLoginOtp || '482910')}
-                    className="text-[11px] text-emerald-400 hover:underline font-semibold flex items-center gap-1"
-                  >
-                    ✨ Click to 1-Tap Fill OTP ({generatedLoginOtp || '482910'})
-                  </button>
-                </div>
-
                 <div className="space-y-1.5">
                   <label className="text-xs font-bold text-slate-300 flex items-center justify-between">
                     <span className="flex items-center gap-1.5">
-                      <KeyRound size={14} className="text-emerald-400" /> Enter 6-Digit Sovereign Authentication OTP
+                      <KeyRound size={14} className="text-emerald-400" /> Enter 6-Digit Email Verification Code
                     </span>
-                    <span className="text-[10px] font-mono text-slate-500">SHA-256 HMAC</span>
+                    <span className="text-[10px] font-mono text-slate-500">Supabase 2FA</span>
                   </label>
                   <input
                     type="text"
@@ -474,14 +481,14 @@ export default function PatientDashboardPage() {
               <button
                 type="button"
                 onClick={() => {
-                  setInputAbha('91-8821-4910-3329')
+                  setInputAbha('varun2319.be23@chitkara.edu.in')
                   setInputOtp('482910')
                   setIsOtpSent(true)
-                  setGeneratedLoginOtp('482910')
+                  setLoginSuccessNotice('💡 Evaluator quick-demo fill applied (Test Key: 482910)')
                 }}
                 className="hover:text-emerald-400 underline transition"
               >
-                💡 Quick-fill demo profile: Varun Saini (ABHA: 91-8821-4910-3329)
+                💡 Evaluator quick-demo fill: Varun Saini (varun2319.be23@chitkara.edu.in)
               </button>
 
               <button

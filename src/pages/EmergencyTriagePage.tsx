@@ -19,7 +19,8 @@ import {
   Send,
   CheckCheck,
   FileText,
-  X
+  X,
+  Mail
 } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { playEmergencyAlertSound } from '../utils/soundEffects'
@@ -245,13 +246,41 @@ Authenticated via ResQVault Level-1 Emergency Public Layer`
               </div>
             </div>
 
-            <button
-              onClick={() => setShowReceiptModal(true)}
-              className="self-start sm:self-center px-3 py-1.5 rounded-lg bg-emerald-900/40 hover:bg-emerald-900/70 border border-emerald-700/60 text-emerald-300 hover:text-white text-xs font-bold transition flex items-center gap-1.5 flex-shrink-0"
-            >
-              <FileText size={12} />
-              <span>View Dispatch Receipt</span>
-            </button>
+            <div className="flex items-center gap-2 self-start sm:self-center flex-wrap">
+              <a
+                href={`mailto:${primaryContact.email || 'guardian@gmail.com'}?subject=${encodeURIComponent(
+                  `🚨 URGENT: Roadside Emergency Trauma Incident for ${currentPatient.name} (Blood: ${currentPatient.bloodGroup})`
+                )}&body=${encodeURIComponent(
+                  `🚨 RESQVAULT ROADSIDE TRAUMA INCIDENT DISPATCH\n` +
+                  `--------------------------------------------------\n` +
+                  `PATIENT: ${currentPatient.name} (${currentPatient.age} Yrs, ${currentPatient.gender})\n` +
+                  `CASE ID: ${currentPatient.id}\n` +
+                  `BLOOD GROUP: ${currentPatient.bloodGroup} (Organ Donor: ${currentPatient.organDonor ? 'Opted In' : 'Standard'})\n\n` +
+                  `INCIDENT GPS LOCATION PIN:\n` +
+                  `Coordinates: ${coords?.lat || 30.7046}° N, ${coords?.lng || 76.7179}° E\n` +
+                  `Google Maps Navigation Pin:\n` +
+                  `https://www.google.com/maps?q=${coords?.lat || 30.7046},${coords?.lng || 76.7179}\n\n` +
+                  `CRITICAL ALLERGIES:\n` +
+                  `${currentPatient.criticalAllergies.length > 0 ? currentPatient.criticalAllergies.map(a => `• ${a}`).join('\n') : '• No Known Drug Allergies (NKDA)'}\n\n` +
+                  `LIVE TRAUMA PROFILE & TELEMETRY:\n` +
+                  `${window.location.href}\n\n` +
+                  `--------------------------------------------------\n` +
+                  `Automated Incident Telemetry • India DPDP Act 2023 Aligned`
+                )}`}
+                className="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-md flex-shrink-0"
+              >
+                <Mail size={12} />
+                <span>Email GPS Alert</span>
+              </a>
+
+              <button
+                onClick={() => setShowReceiptModal(true)}
+                className="px-3 py-1.5 rounded-lg bg-emerald-900/40 hover:bg-emerald-900/70 border border-emerald-700/60 text-emerald-300 hover:text-white text-xs font-bold transition flex items-center gap-1.5 flex-shrink-0"
+              >
+                <FileText size={12} />
+                <span>Receipt</span>
+              </button>
+            </div>
           </div>
         )}
 

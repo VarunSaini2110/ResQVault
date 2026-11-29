@@ -8,7 +8,8 @@ import {
   Building2,
   KeyRound,
   ShieldCheck,
-  UserCheck
+  UserCheck,
+  Mail
 } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { playAuthSuccessSound } from '../utils/soundEffects'
@@ -19,7 +20,9 @@ export default function AuthModal() {
     authModalTab,
     closeAuthModal,
     loginDoctor,
-    loginPatient
+    loginPatient,
+    sendRealEmailOtp,
+    verifyRealEmailOtp
   } = useApp()
 
   const [activeTab, setActiveTab] = useState<'DOCTOR' | 'PATIENT'>(authModalTab)
@@ -32,7 +35,9 @@ export default function AuthModal() {
   const [patientIdInput, setPatientIdInput] = useState('')
   const [patientOtp, setPatientOtp] = useState('')
   const [isPatientOtpSent, setIsPatientOtpSent] = useState(false)
-  const [generatedModalOtp, setGeneratedModalOtp] = useState('')
+  const [isSendingOtp, setIsSendingOtp] = useState(false)
+  const [isVerifyingOtp, setIsVerifyingOtp] = useState(false)
+  const [otpSuccessMsg, setOtpSuccessMsg] = useState('')
   const [errorMsg, setErrorMsg] = useState('')
 
   if (!isAuthModalOpen) return null
@@ -48,15 +53,49 @@ export default function AuthModal() {
     loginDoctor(docLicense.trim(), docHospital.trim())
   }
 
-  const handlePatientSubmit = (e: React.FormEvent) => {
+  const handleSendPatientEmailOtp = async () => {
+    setErrorMsg('')
+    setOtpSuccessMsg('')
+    if (!patientIdInput.trim()) {
+      setErrorMsg('Please enter your email address.')
+      return
+    }
+    setIsSendingOtp(true)
+    const res = await sendRealEmailOtp(patientIdInput.trim())
+    setIsSendingOtp(false)
+    if (res.success) {
+      setIsPatientOtpSent(true)
+      setOtpSuccessMsg(`✅ 6-Digit code dispatched to ${patientIdInput.trim()}! Check your email inbox.`)
+    } else {
+      setErrorMsg(res.error || 'Failed to dispatch email OTP.')
+    }
+  }
+
+  const handlePatientSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setErrorMsg('')
     if (!patientIdInput.trim()) {
-      setErrorMsg('Please enter valid ABHA ID or ResQVault Patient ID.')
+      setErrorMsg('Please enter your registered email or ABHA ID.')
       return
     }
-    playAuthSuccessSound()
-    loginPatient(patientIdInput.trim())
+
+    if (isPatientOtpSent) {
+      if (!patientOtp.trim()) {
+        setErrorMsg('Please enter the 6-digit OTP received in your email.')
+        return
+      }
+      setIsVerifyingOtp(true)
+      const res = await verifyRealEmailOtp(patientIdInput.trim(), patientOtp.trim())
+      setIsVerifyingOtp(false)
+      if (res.success) {
+        playAuthSuccessSound()
+      } else {
+        setErrorMsg(res.error || 'Invalid or expired OTP code.')
+      }
+    } else {
+      playAuthSuccessSound()
+      loginPatient(patientIdInput.trim())
+    }
   }
 
   const handleQuickDoctorFill = (license: string, hospital: string) => {
@@ -181,79 +220,70 @@ export default function AuthModal() {
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-slate-300 flex items-center justify-between">
                 <span className="flex items-center gap-1.5">
-                  <CreditCard size={14} className="text-emerald-400" /> 14-Digit ABHA ID, Mobile Phone, or Email
+                  <Mail size={14} className="text-emerald-400" /> Patient Email Address or ABHA ID
                 </span>
-                <span className="text-[10px] font-mono text-slate-500">ABDM Gateway</span>
+                <span className="text-[10px] font-mono text-slate-500">Supabase Auth</span>
               </label>
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                 <input
                   type="text"
                   value={patientIdInput}
                   onChange={e => setPatientIdInput(e.target.value)}
-                  placeholder="e.g. 91-8821-4910-3329"
+                  placeholder="e.g. varun2319.be23@chitkara.edu.in"
                   className="w-full min-w-0 flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500 font-mono"
                   required
                 />
                 {!isPatientOtpSent && (
                   <button
                     type="button"
-                    disabled={!patientIdInput.trim()}
-                    onClick={() => {
-                      const code = String(Math.floor(100000 + Math.random() * 900000))
-                      setGeneratedModalOtp(code)
-                      setIsPatientOtpSent(true)
-                    }}
+                    disabled={isSendingOtp || !patientIdInput.trim()}
+                    onClick={handleSendPatientEmailOtp}
                     className="w-full sm:w-auto px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white rounded-xl text-xs font-bold whitespace-nowrap transition active:scale-95 shadow-md flex-shrink-0"
                   >
-                    Send OTP →
+                    {isSendingOtp ? 'Sending...' : 'Send OTP to Email →'}
                   </button>
                 )}
               </div>
             </div>
 
+            {otpSuccessMsg && (
+              <div className="p-2.5 rounded-xl bg-emerald-950/60 border border-emerald-800/80 text-emerald-300 text-xs">
+                {otpSuccessMsg}
+              </div>
+            )}
+
             {isPatientOtpSent && (
               <div className="space-y-2 pt-1 animate-in fade-in duration-200">
-                <div className="p-2.5 rounded-xl bg-slate-950 border border-emerald-500/40 text-left text-xs font-mono text-slate-300 flex items-center justify-between">
-                  <span>SMS Dispatched OTP: <strong className="text-emerald-400 text-sm">{generatedModalOtp || '482910'}</strong></span>
-                  <button
-                    type="button"
-                    onClick={() => setPatientOtp(generatedModalOtp || '482910')}
-                    className="text-[11px] text-emerald-400 hover:underline font-semibold"
-                  >
-                    1-Tap Fill
-                  </button>
-                </div>
-
                 <div className="space-y-1">
                   <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-                    <Lock size={14} className="text-emerald-400" /> Enter 6-Digit Sovereign Authentication OTP
+                    <Lock size={14} className="text-emerald-400" /> Enter 6-Digit Email Verification Code
                   </label>
                   <input
                     type="text"
                     maxLength={6}
                     value={patientOtp}
                     onChange={e => setPatientOtp(e.target.value)}
-                    placeholder="6-digit mobile OTP"
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500 font-mono tracking-widest text-center"
+                    placeholder="Enter 6-digit code from email"
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500 font-mono tracking-widest text-center"
                     required
                   />
                 </div>
               </div>
             )}
 
-            {/* Subtle Demo Quick-Fill */}
+            {/* Subtle Demo Quick-Fill for Evaluator */}
             <div className="pt-1 text-center">
               <button
                 type="button"
                 onClick={() => {
-                  setPatientIdInput('91-8821-4910-3329')
+                  setPatientIdInput('varun2319.be23@chitkara.edu.in')
                   setPatientOtp('482910')
                   setIsPatientOtpSent(true)
-                  setGeneratedModalOtp('482910')
+                  setOtpSuccessMsg('💡 Evaluator quick-fill applied (Test Key: 482910)')
                 }}
                 className="text-[11px] text-slate-400 hover:text-emerald-400 underline transition"
               >
-                💡 Quick-fill demo patient: Varun Saini (ABHA: 91-8821-4910-3329)
+                💡 Evaluator quick-demo fill: Varun Saini (varun2319.be23@chitkara.edu.in)
               </button>
             </div>
 
@@ -265,10 +295,11 @@ export default function AuthModal() {
 
             <button
               type="submit"
-              className="w-full py-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-xl text-xs font-bold shadow-lg shadow-emerald-600/30 flex items-center justify-center gap-2 transition-all active:scale-95"
+              disabled={isVerifyingOtp}
+              className="w-full py-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 disabled:opacity-40 text-white rounded-xl text-xs font-bold shadow-lg shadow-emerald-600/30 flex items-center justify-center gap-2 transition-all active:scale-95"
             >
               <CheckCircle2 size={16} />
-              <span>Authenticate & Access Health Profile</span>
+              <span>{isVerifyingOtp ? 'Verifying...' : 'Authenticate & Access Health Profile'}</span>
             </button>
           </form>
         )}

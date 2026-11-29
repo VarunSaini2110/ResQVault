@@ -3,30 +3,26 @@ import {
   ShieldAlert,
   Stethoscope,
   CreditCard,
-  RotateCcw,
   Heart,
   LayoutGrid,
-  LogIn
+  LogIn,
+  UserCheck,
+  LogOut
 } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { NotificationCenter } from './NotificationCenter'
-import { RoleSwitcher } from './RoleSwitcher'
 
 export default function ResQNavbar() {
   const location = useLocation()
-  const { patient, openAuthModal } = useApp()
-
-  const handleResetData = () => {
-    if (confirm('Reset demo data to default patient profiles?')) {
-      localStorage.removeItem('resqvault_patients_v2')
-      localStorage.removeItem('resqvault_active_id')
-      localStorage.removeItem('resqvault_patient')
-      localStorage.removeItem('resqvault_doctor_auth')
-      localStorage.removeItem('resqvault_patient_auth')
-      localStorage.removeItem('resqvault_notifications')
-      window.location.reload()
-    }
-  }
+  const {
+    patient,
+    doctor,
+    isPatientAuthenticated,
+    isDoctorAuthenticated,
+    logoutPatient,
+    logoutDoctor,
+    openAuthModal
+  } = useApp()
 
   const isHome = location.pathname === '/'
   const isEmergency = location.pathname.startsWith('/emergency')
@@ -107,32 +103,56 @@ export default function ResQNavbar() {
           </Link>
         </nav>
 
-        {/* Right Controls - Minimal, Pristine, Zero Overflow */}
+        {/* Right Controls - Real Authentication State */}
         <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
-          {/* Sign In / Login Gateway */}
-          <button
-            onClick={() => openAuthModal('DOCTOR')}
-            className="flex items-center gap-1.5 p-2 sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700/80 transition-colors shadow-sm flex-shrink-0"
-            title="Sign In with Doctor or Patient Credentials"
-          >
-            <LogIn size={13} className="text-sky-400" />
-            <span className="hidden sm:inline">Sign In</span>
-          </button>
-
           {/* Real-Time Notification Center */}
           <NotificationCenter />
 
-          {/* Full Persona Switcher */}
-          <RoleSwitcher />
-
-          {/* Reset Demo Data Button (Cleanly tucked into dropdown on mobile, visible on desktop) */}
-          <button
-            onClick={handleResetData}
-            title="Reset demo data"
-            className="hidden sm:flex items-center gap-1 p-2 bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-slate-200 border border-slate-800 rounded-lg text-xs transition-colors flex-shrink-0"
-          >
-            <RotateCcw size={13} />
-          </button>
+          {isPatientAuthenticated ? (
+            <div className="flex items-center gap-1.5">
+              <Link
+                to="/dashboard"
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-950/70 border border-emerald-500/40 text-emerald-300 shadow-sm hover:brightness-110 transition"
+              >
+                <UserCheck size={13} className="text-emerald-400" />
+                <span className="truncate max-w-[100px] sm:max-w-[140px]">{patient.name}</span>
+              </Link>
+              <button
+                onClick={logoutPatient}
+                title="Log out of health profile"
+                className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-900 transition text-xs font-medium"
+              >
+                <LogOut size={13} />
+              </button>
+            </div>
+          ) : isDoctorAuthenticated ? (
+            <div className="flex items-center gap-1.5">
+              <Link
+                to="/doctor"
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-sky-950/70 border border-sky-500/40 text-sky-300 shadow-sm hover:brightness-110 transition"
+              >
+                <Stethoscope size={13} className="text-sky-400" />
+                <span className="truncate max-w-[100px] sm:max-w-[140px]">{doctor.name}</span>
+              </Link>
+              <button
+                onClick={logoutDoctor}
+                title="Log out of clinician portal"
+                className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-900 transition text-xs font-medium"
+              >
+                <LogOut size={13} />
+              </button>
+            </div>
+          ) : (
+            <div className="flex items-center gap-1.5">
+              <button
+                onClick={() => openAuthModal('PATIENT')}
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition active:scale-95"
+              >
+                <LogIn size={13} />
+                <span>Sign In</span>
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </header>
