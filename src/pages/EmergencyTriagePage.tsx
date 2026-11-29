@@ -54,24 +54,33 @@ export default function EmergencyTriagePage() {
     if (hasLoggedRef.current === currentPatient.id) return
     hasLoggedRef.current = currentPatient.id
 
-    // 0. Play audible emergency confirmation chime
-    try {
-      playEmergencyAlertSound()
-    } catch (_e) {}
+    const sessionKey = `resqvault_triage_logged_${currentPatient.id}`
+    const lastLogged = sessionStorage.getItem(sessionKey)
+    const now = Date.now()
+    const alreadyLoggedRecently = lastLogged && now - Number(lastLogged) < 120000
 
-    // 1. Log emergency scan access
-    addAccessLog(
-      {
-        doctorName: 'Emergency First Responder / Paramedic',
-        doctorLicense: 'PUBLIC-SCAN',
-        hospitalName: 'Roadside Emergency Response Incident',
-        timestamp: new Date().toLocaleString(),
-        purpose: 'Emergency QR Identity Resolution',
-        verificationMethod: 'EMERGENCY_SCAN',
-        status: 'ACTIVE'
-      },
-      currentPatient.id
-    )
+    if (!alreadyLoggedRecently) {
+      sessionStorage.setItem(sessionKey, String(now))
+
+      // 0. Play audible emergency confirmation chime
+      try {
+        playEmergencyAlertSound()
+      } catch (_e) {}
+
+      // 1. Log emergency scan access
+      addAccessLog(
+        {
+          doctorName: 'Emergency First Responder / Paramedic',
+          doctorLicense: 'PUBLIC-SCAN',
+          hospitalName: 'Roadside Emergency Response Incident',
+          timestamp: new Date().toLocaleString(),
+          purpose: 'Emergency QR Identity Resolution',
+          verificationMethod: 'EMERGENCY_SCAN',
+          status: 'ACTIVE'
+        },
+        currentPatient.id
+      )
+    }
 
     // 2. Fetch native browser geolocation & register live telemetry beacon
     const handleRegisterBeacon = (lat: number, lng: number) => {

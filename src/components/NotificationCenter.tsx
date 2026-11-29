@@ -19,6 +19,7 @@ export const NotificationCenter: React.FC = () => {
     notifications,
     unreadNotificationsCount,
     markNotificationAsRead,
+    markAllNotificationsAsRead,
     clearAllNotifications
   } = useApp()
 
@@ -53,44 +54,69 @@ export const NotificationCenter: React.FC = () => {
   }
 
   return (
-    <div className="relative" ref={dropdownRef}>
-      {/* Bell Trigger Button */}
-      <button
-        onClick={() => setIsOpen(!isOpen)}
-        title="Real-Time Emergency Alerts & Incident Receipts"
-        className="relative p-2 rounded-lg bg-slate-900 border border-slate-800 hover:border-slate-700 text-slate-300 hover:text-white transition-colors"
-      >
-        <Bell size={15} />
-        {unreadNotificationsCount > 0 && (
-          <span className="absolute -top-1 -right-1 flex h-4 min-w-4 px-1 items-center justify-center rounded-full bg-red-600 text-[9px] font-bold text-white shadow-lg shadow-red-600/50 animate-pulse">
-            {unreadNotificationsCount}
-          </span>
-        )}
-      </button>
-
-      {/* Flyout Dropdown */}
+    <>
+      {/* Mobile backdrop for easy dismissal */}
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-[calc(100vw-1.5rem)] max-w-sm sm:w-96 bg-slate-950 border border-slate-800 rounded-2xl shadow-2xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-          {/* Header */}
-          <div className="p-3.5 border-b border-slate-800/80 bg-slate-900/60 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-red-500 animate-ping" />
-              <h3 className="text-xs font-bold text-white uppercase tracking-wider">
-                Emergency Alerts & Telemetry
-              </h3>
+        <div
+          onClick={() => setIsOpen(false)}
+          className="fixed inset-0 bg-black/60 backdrop-blur-xs sm:hidden z-40"
+        />
+      )}
+
+      <div className="relative" ref={dropdownRef}>
+        {/* Bell Trigger Button */}
+        <button
+          onClick={() => {
+            const nextOpen = !isOpen
+            setIsOpen(nextOpen)
+            if (nextOpen && unreadNotificationsCount > 0) {
+              markAllNotificationsAsRead()
+            }
+          }}
+          title="Real-Time Emergency Alerts & Incident Receipts"
+          className="relative p-2 rounded-lg bg-slate-900 border border-slate-800 hover:border-slate-700 text-slate-300 hover:text-white transition-colors"
+        >
+          <Bell size={15} />
+          {unreadNotificationsCount > 0 && (
+            <span className="absolute -top-1 -right-1 flex h-4 min-w-4 px-1 items-center justify-center rounded-full bg-red-600 text-[9px] font-bold text-white shadow-lg shadow-red-600/50 animate-pulse">
+              {unreadNotificationsCount}
+            </span>
+          )}
+        </button>
+
+        {/* Flyout Dropdown (fixed centered on mobile, absolute pinned on desktop) */}
+        {isOpen && (
+          <div className="fixed inset-x-3 top-16 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-96 bg-slate-950 border border-slate-800 rounded-2xl shadow-2xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+            {/* Header */}
+            <div className="p-3.5 border-b border-slate-800/80 bg-slate-900/60 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-red-500 animate-ping" />
+                <h3 className="text-xs font-bold text-white uppercase tracking-wider">
+                  Emergency Alerts & Telemetry
+                </h3>
+              </div>
+              <div className="flex items-center gap-1.5">
+                {unreadNotificationsCount > 0 && (
+                  <button
+                    onClick={markAllNotificationsAsRead}
+                    title="Mark all alerts as read"
+                    className="flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-400 text-[10px] font-semibold transition"
+                  >
+                    <CheckCheck size={11} />
+                    <span>Read</span>
+                  </button>
+                )}
+                {notifications.length > 0 && (
+                  <button
+                    onClick={clearAllNotifications}
+                    title="Clear all alerts"
+                    className="p-1 text-slate-400 hover:text-red-400 rounded-lg hover:bg-slate-800 transition"
+                  >
+                    <Trash2 size={13} />
+                  </button>
+                )}
+              </div>
             </div>
-            <div className="flex items-center gap-1.5">
-              {notifications.length > 0 && (
-                <button
-                  onClick={clearAllNotifications}
-                  title="Clear all alerts"
-                  className="p-1 text-slate-400 hover:text-slate-200 transition"
-                >
-                  <Trash2 size={13} />
-                </button>
-              )}
-            </div>
-          </div>
 
           {/* List */}
           <div className="max-h-80 overflow-y-auto divide-y divide-slate-800/50">
@@ -176,5 +202,6 @@ export const NotificationCenter: React.FC = () => {
         </div>
       )}
     </div>
+    </>
   )
 }

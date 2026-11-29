@@ -81,6 +81,7 @@ interface AppContextType {
   unreadNotificationsCount: number
   addNotification: (notification: Omit<SystemNotification, 'id' | 'timestamp' | 'read'> & { read?: boolean }) => void
   markNotificationAsRead: (id: string) => void
+  markAllNotificationsAsRead: () => void
   clearAllNotifications: () => void
 
   // Offline / Dead Zone Highway Mode
@@ -271,17 +272,32 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }
 
   const addNotification = (notif: Omit<SystemNotification, 'id' | 'timestamp' | 'read'> & { read?: boolean }) => {
-    const newNotif: SystemNotification = {
-      ...notif,
-      id: `notif-${Date.now()}`,
-      timestamp: 'Just now',
-      read: notif.read !== undefined ? notif.read : false
-    }
-    setNotifications(prev => [newNotif, ...prev])
+    setNotifications(prev => {
+      // Prevent flood of identical notifications within rapid succession
+      if (
+        prev.length > 0 &&
+        prev[0].title === notif.title &&
+        prev[0].message === notif.message &&
+        prev[0].patientId === notif.patientId
+      ) {
+        return prev
+      }
+      const newNotif: SystemNotification = {
+        ...notif,
+        id: `notif-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+        timestamp: 'Just now',
+        read: notif.read !== undefined ? notif.read : false
+      }
+      return [newNotif, ...prev.slice(0, 24)]
+    })
   }
 
   const markNotificationAsRead = (id: string) => {
     setNotifications(prev => prev.map(n => (n.id === id ? { ...n, read: true } : n)))
+  }
+
+  const markAllNotificationsAsRead = () => {
+    setNotifications(prev => prev.map(n => ({ ...n, read: true })))
   }
 
   const clearAllNotifications = () => {
@@ -519,6 +535,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         unreadNotificationsCount,
         addNotification,
         markNotificationAsRead,
+        markAllNotificationsAsRead,
         clearAllNotifications,
         isOfflineMode,
         toggleOfflineMode,
