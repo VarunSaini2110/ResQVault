@@ -459,7 +459,7 @@ export default function LandingPage() {
               Doctor Portal
             </Link>
             <Link to="/dashboard" className="hover:text-white transition-colors">
-              My QR Card
+              Patient Profile
             </Link>
             <Link to="/architecture" className="hover:text-white transition-colors">
               Security Architecture
