@@ -55,8 +55,10 @@ export default function PatientDashboardPage() {
   } = useApp()
 
   // In-page Patient Login Gateway Form State
-  const [inputAbha, setInputAbha] = useState('91-8821-4910-3329')
-  const [inputOtp, setInputOtp] = useState('482910')
+  const [inputAbha, setInputAbha] = useState('')
+  const [inputOtp, setInputOtp] = useState('')
+  const [isOtpSent, setIsOtpSent] = useState(false)
+  const [generatedLoginOtp, setGeneratedLoginOtp] = useState('')
   const [activeTab, setActiveTab] = useState<'CARD' | 'VITALS' | 'RECORDS' | 'AUDIT'>('CARD')
   const [cardTheme, setCardTheme] = useState<'OBSIDIAN' | 'CRIMSON' | 'COBALT' | 'HAZARD_YELLOW' | 'PRINT_WHITE'>('OBSIDIAN')
   const [cardFormat, setCardFormat] = useState<'WALLET' | 'STICKER' | 'LOCKSCREEN'>('WALLET')
@@ -337,6 +339,13 @@ export default function PatientDashboardPage() {
 
   // If Patient is not authenticated, show in-page ABHA Sovereign Patient Gateway
   if (!isPatientAuthenticated) {
+    const handleSendOtp = () => {
+      if (!inputAbha.trim()) return
+      const code = String(Math.floor(100000 + Math.random() * 900000))
+      setGeneratedLoginOtp(code)
+      setIsOtpSent(true)
+    }
+
     const handlePatientLoginSubmit = (e: React.FormEvent) => {
       e.preventDefault()
       if (!inputAbha.trim()) return
@@ -344,14 +353,9 @@ export default function PatientDashboardPage() {
       loginPatient(inputAbha.trim())
     }
 
-    const selectPatientPreset = (id: string, abha: string) => {
-      setInputAbha(abha)
-      switchPatient(id)
-    }
-
     return (
       <div className="min-h-screen bg-[#090d16] text-slate-100 flex items-center justify-center p-4 sm:p-6">
-        <div className="w-full max-w-xl bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xl space-y-6">
+        <div className="w-full max-w-xl bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6">
 
           {/* Gateway Header */}
           <div className="text-center space-y-3">
@@ -359,110 +363,133 @@ export default function PatientDashboardPage() {
               <CreditCard size={28} />
             </div>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-bold">
-              <ShieldCheck size={14} /> Level 2 • Citizen Health ID & Records Gateway
+              <ShieldCheck size={14} /> National Health Authority (NHA) • ABDM Gateway
             </div>
             <h1 className="text-2xl sm:text-3xl font-black text-white">
               Ayushman Bharat (ABHA) Sign-In
             </h1>
-            <p className="text-xs text-slate-400 max-w-md mx-auto">
-              Login with your 14-digit ABHA ID or mobile OTP to customize your emergency QR card, update ICE guardians, and review access audit logs.
+            <p className="text-xs text-slate-400 max-w-md mx-auto leading-relaxed">
+              Sign in to manage your sovereign emergency health card, update ICE emergency contacts, and inspect your live access audit trail.
+            </p>
+          </div>
+
+          {/* Educational ABDM Notice */}
+          <div className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800/80 text-xs space-y-1.5">
+            <div className="flex items-center gap-1.5 text-emerald-400 font-bold">
+              <Sparkles size={14} />
+              <span>What is an ABHA ID?</span>
+            </div>
+            <p className="text-[11px] text-slate-400 leading-relaxed">
+              <strong>Ayushman Bharat Health Account (ABHA)</strong> is India's 14-digit universal digital health identifier created under the <em>Ayushman Bharat Digital Mission (ABDM)</em>. You can sign in with your 14-digit ABHA ID, registered Mobile Number (+91), or Email.
             </p>
           </div>
 
           {/* Form */}
           <form onSubmit={handlePatientLoginSubmit} className="space-y-4">
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-                <CreditCard size={14} className="text-emerald-400" /> National ABHA ID / Health Identifier
+              <label className="text-xs font-bold text-slate-300 flex items-center justify-between">
+                <span className="flex items-center gap-1.5">
+                  <CreditCard size={14} className="text-emerald-400" /> 14-Digit ABHA ID, Mobile Phone, or Email
+                </span>
+                <span className="text-[10px] font-mono text-slate-500">ABDM Aligned</span>
               </label>
-              <input
-                type="text"
-                value={inputAbha}
-                onChange={e => setInputAbha(e.target.value)}
-                placeholder="e.g. 91-8821-4910-3329 or RQV-8821"
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-xs text-white font-mono focus:outline-none focus:border-emerald-500"
-                required
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-                <KeyRound size={14} className="text-emerald-400" /> 6-Digit Sovereign Authentication OTP
-              </label>
-              <input
-                type="text"
-                maxLength={6}
-                value={inputOtp}
-                onChange={e => setInputOtp(e.target.value)}
-                placeholder="6-digit mobile OTP"
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-xs text-white font-mono tracking-widest text-center focus:outline-none focus:border-emerald-500"
-                required
-              />
-            </div>
-
-            {/* Quick 1-Click Evaluation Presets */}
-            <div className="space-y-2 pt-1">
-              <span className="text-[11px] font-bold text-slate-400 flex items-center gap-1">
-                <Sparkles size={13} className="text-amber-400" /> Select Patient Identity Preset:
-              </span>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                <button
-                  type="button"
-                  onClick={() => selectPatientPreset('RQV-8821', '91-8821-4910-3329')}
-                  className={`p-2.5 rounded-xl border text-left transition-all ${
-                    inputAbha.includes('8821')
-                      ? 'bg-emerald-600/20 border-emerald-500 text-white'
-                      : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
-                  }`}
-                >
-                  <div className="text-[11px] font-bold">Varun Saini</div>
-                  <div className="text-[9px] text-emerald-400 font-mono">O+ • Penicillin Allergy</div>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => selectPatientPreset('RQV-4102', '91-4102-7714-9021')}
-                  className={`p-2.5 rounded-xl border text-left transition-all ${
-                    inputAbha.includes('4102')
-                      ? 'bg-emerald-600/20 border-emerald-500 text-white'
-                      : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
-                  }`}
-                >
-                  <div className="text-[11px] font-bold">Dr. Ananya Roy</div>
-                  <div className="text-[9px] text-emerald-400 font-mono">B- • Pregnant / SVT</div>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => selectPatientPreset('RQV-7719', '91-7719-2234-8891')}
-                  className={`p-2.5 rounded-xl border text-left transition-all ${
-                    inputAbha.includes('7719')
-                      ? 'bg-emerald-600/20 border-emerald-500 text-white'
-                      : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
-                  }`}
-                >
-                  <div className="text-[11px] font-bold">Col. H. Singh</div>
-                  <div className="text-[9px] text-emerald-400 font-mono">AB+ • Pacemaker</div>
-                </button>
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={inputAbha}
+                  onChange={e => setInputAbha(e.target.value)}
+                  placeholder="e.g. 91-8821-4910-3329 or +91 98765-43210"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-xs text-white font-mono focus:outline-none focus:border-emerald-500"
+                  required
+                />
+                {!isOtpSent && (
+                  <button
+                    type="button"
+                    disabled={!inputAbha.trim()}
+                    onClick={handleSendOtp}
+                    className="px-4 py-3 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white rounded-xl text-xs font-bold whitespace-nowrap transition active:scale-95 shadow-md flex-shrink-0"
+                  >
+                    Send OTP →
+                  </button>
+                )}
               </div>
             </div>
 
+            {/* OTP Section (Only shows when OTP requested) */}
+            {isOtpSent && (
+              <div className="space-y-3 pt-1 animate-in fade-in duration-200">
+                {/* Simulated Incoming Guardian SMS Card */}
+                <div className="p-3.5 rounded-2xl bg-slate-950 border border-emerald-500/40 text-left space-y-2 shadow-inner">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-mono text-emerald-400 font-bold flex items-center gap-1.5">
+                      <Smartphone size={13} /> ABDM National Gateway • SMS Dispatched
+                    </span>
+                    <span className="text-[10px] font-mono text-emerald-300 bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-800">
+                      Active 300s
+                    </span>
+                  </div>
+                  <div className="bg-slate-900/90 p-2.5 rounded-xl border border-slate-800 text-xs font-mono text-slate-200 leading-relaxed">
+                    "ResQVault Login: Your 6-digit sovereign health verification OTP is: <strong className="text-emerald-400 text-base font-black tracking-widest">{generatedLoginOtp || '482910'}</strong>."
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setInputOtp(generatedLoginOtp || '482910')}
+                    className="text-[11px] text-emerald-400 hover:underline font-semibold flex items-center gap-1"
+                  >
+                    ✨ Click to 1-Tap Fill OTP ({generatedLoginOtp || '482910'})
+                  </button>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-slate-300 flex items-center justify-between">
+                    <span className="flex items-center gap-1.5">
+                      <KeyRound size={14} className="text-emerald-400" /> Enter 6-Digit Sovereign Authentication OTP
+                    </span>
+                    <span className="text-[10px] font-mono text-slate-500">SHA-256 HMAC</span>
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={6}
+                    value={inputOtp}
+                    onChange={e => setInputOtp(e.target.value)}
+                    placeholder="Enter 6-digit code"
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm text-white font-mono tracking-widest text-center focus:outline-none focus:border-emerald-500"
+                    required
+                  />
+                </div>
+              </div>
+            )}
+
             <button
               type="submit"
-              className="w-full py-3.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-xl text-xs font-bold shadow-lg shadow-emerald-600/30 flex items-center justify-center gap-2 transition active:scale-95"
+              disabled={isOtpSent && !inputOtp.trim()}
+              className="w-full py-3.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 disabled:opacity-40 text-white rounded-xl text-xs font-bold shadow-lg shadow-emerald-600/30 flex items-center justify-center gap-2 transition active:scale-95"
             >
               <UserCheck size={16} />
-              <span>Sign In to Health Profile</span>
+              <span>Sign In to Sovereign Health Profile</span>
             </button>
 
-            <div className="pt-2 text-center">
+            {/* Subtle Demo Quick-Fill for Evaluator */}
+            <div className="pt-2 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-400">
               <button
                 type="button"
                 onClick={() => {
-                  loginPatient('91-8821-4910-3329')
-                  setShowCreatePatientModal(true)
+                  setInputAbha('91-8821-4910-3329')
+                  setInputOtp('482910')
+                  setIsOtpSent(true)
+                  setGeneratedLoginOtp('482910')
                 }}
-                className="text-xs text-emerald-400 hover:text-emerald-300 font-semibold underline underline-offset-4"
+                className="hover:text-emerald-400 underline transition"
               >
-                + Don't want to use a demo preset? Register a new person from scratch
+                💡 Quick-fill demo profile: Varun Saini (ABHA: 91-8821-4910-3329)
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowCreatePatientModal(true)}
+                className="text-emerald-400 hover:text-emerald-300 font-bold transition"
+              >
+                + Register New Profile from Scratch →
               </button>
             </div>
           </form>

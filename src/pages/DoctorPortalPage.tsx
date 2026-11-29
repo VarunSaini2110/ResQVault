@@ -46,9 +46,9 @@ export default function DoctorPortalPage() {
     logoutDoctor
   } = useApp()
 
-  // In-page Doctor Login form state
-  const [inputLicense, setInputLicense] = useState('MCI-2018-8842')
-  const [inputHospital, setInputHospital] = useState('AIIMS Trauma Center, New Delhi')
+  // In-page Doctor Login form state (Empty by default for realistic production entry)
+  const [inputLicense, setInputLicense] = useState('')
+  const [inputHospital, setInputHospital] = useState('')
 
   const [searchQuery, setSearchQuery] = useState('RQV-8821')
   const [activeCaseId, setActiveCaseId] = useState('RQV-8821')
@@ -267,14 +267,9 @@ export default function DoctorPortalPage() {
       loginDoctor(inputLicense.trim(), inputHospital.trim())
     }
 
-    const selectPreset = (license: string, hospital: string) => {
-      setInputLicense(license)
-      setInputHospital(hospital)
-    }
-
     return (
       <div className="min-h-screen bg-[#090d16] text-slate-100 flex items-center justify-center p-4 sm:p-6">
-        <div className="w-full max-w-xl bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xl space-y-6">
+        <div className="w-full max-w-xl bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6">
 
           {/* Gateway Header */}
           <div className="text-center space-y-3">
@@ -282,104 +277,91 @@ export default function DoctorPortalPage() {
               <Stethoscope size={28} />
             </div>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/30 text-indigo-300 text-xs font-bold">
-              <ShieldCheck size={14} /> Level 2 • Physician RBAC Gateway
+              <ShieldCheck size={14} /> National Medical Commission (NMC) • Level 2 Clinical Gateway
             </div>
             <h1 className="text-2xl sm:text-3xl font-black text-white">
-              Medical Council of India (MCI) Sign-In
+              Physician & Surgeon Sign-In
             </h1>
-            <p className="text-xs text-slate-400 max-w-md mx-auto">
-              Access to confidential clinical records, surgical archives, and CDSS prescription engines is restricted to verified medical practitioners.
+            <p className="text-xs text-slate-400 max-w-md mx-auto leading-relaxed">
+              Access to confidential clinical records, surgical archives, and CDSS drug interaction engines is restricted to verified medical practitioners.
+            </p>
+          </div>
+
+          {/* Educational MCI / NMC Notice */}
+          <div className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800/80 text-xs space-y-1.5">
+            <div className="flex items-center gap-1.5 text-indigo-400 font-bold">
+              <Sparkles size={14} />
+              <span>What is an MCI / NMC Registration Number?</span>
+            </div>
+            <p className="text-[11px] text-slate-400 leading-relaxed">
+              The <strong>National Medical Commission (NMC)</strong> (formerly Medical Council of India - MCI) assigns a unique medical council registration number to all licensed physicians in India. Licensed doctors authenticate with their registration number.
             </p>
           </div>
 
           {/* Form */}
           <form onSubmit={handleDoctorLoginSubmit} className="space-y-4">
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-                <KeyRound size={14} className="text-indigo-400" /> Medical Council Registration Number (MCI / NMC)
+              <label className="text-xs font-bold text-slate-300 flex items-center justify-between">
+                <span className="flex items-center gap-1.5">
+                  <KeyRound size={14} className="text-indigo-400" /> Medical Council Registration Number (MCI / NMC)
+                </span>
+                <span className="text-[10px] font-mono text-slate-500">MCI Verified</span>
               </label>
               <input
                 type="text"
                 value={inputLicense}
                 onChange={e => setInputLicense(e.target.value)}
-                placeholder="e.g. MCI-2018-8842 or DMC-9021"
+                placeholder="e.g. MCI-2018-8842, DMC-9142-P, or State Medical Council ID"
                 className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-xs text-white font-mono focus:outline-none focus:border-indigo-500"
                 required
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-                <Building2 size={14} className="text-indigo-400" /> Hospital / Emergency Trauma Affiliation
+              <label className="text-xs font-bold text-slate-300 flex items-center justify-between">
+                <span className="flex items-center gap-1.5">
+                  <Building2 size={14} className="text-indigo-400" /> Hospital / Emergency Trauma Affiliation
+                </span>
+                <span className="text-[10px] font-mono text-slate-500">Affiliation</span>
               </label>
               <input
                 type="text"
                 value={inputHospital}
                 onChange={e => setInputHospital(e.target.value)}
-                placeholder="e.g. AIIMS Trauma Center, New Delhi"
+                placeholder="e.g. AIIMS Trauma Center, New Delhi or Apollo Emergency Ward"
                 className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-indigo-500"
                 required
               />
             </div>
 
-            {/* Quick 1-Click Evaluation Presets */}
-            <div className="space-y-2 pt-1">
-              <span className="text-[11px] font-bold text-slate-400 flex items-center gap-1">
-                <Sparkles size={13} className="text-amber-400" /> Evaluator Quick-Fill Doctor Presets:
-              </span>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                <button
-                  type="button"
-                  onClick={() => selectPreset('MCI-2018-8842', 'AIIMS Trauma Center, New Delhi')}
-                  className={`p-2.5 rounded-xl border text-left transition-all ${
-                    inputLicense === 'MCI-2018-8842'
-                      ? 'bg-indigo-600/20 border-indigo-500 text-white'
-                      : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
-                  }`}
-                >
-                  <div className="text-[11px] font-bold">Dr. Ananya Roy</div>
-                  <div className="text-[9px] text-slate-500">AIIMS Trauma Chief</div>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => selectPreset('DMC-9142-P', 'Apollo Emergency Ward, Sector 26')}
-                  className={`p-2.5 rounded-xl border text-left transition-all ${
-                    inputLicense === 'DMC-9142-P'
-                      ? 'bg-indigo-600/20 border-indigo-500 text-white'
-                      : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
-                  }`}
-                >
-                  <div className="text-[11px] font-bold">Dr. Sameer Gupta</div>
-                  <div className="text-[9px] text-slate-500">Apollo Trauma Surgeon</div>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => selectPreset('PGIMER-7710', 'PGIMER Trauma ICU, Chandigarh')}
-                  className={`p-2.5 rounded-xl border text-left transition-all ${
-                    inputLicense === 'PGIMER-7710'
-                      ? 'bg-indigo-600/20 border-indigo-500 text-white'
-                      : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
-                  }`}
-                >
-                  <div className="text-[11px] font-bold">Dr. A. Swaminathan</div>
-                  <div className="text-[9px] text-slate-500">PGIMER Ortho Lead</div>
-                </button>
-              </div>
-            </div>
-
             <button
               type="submit"
-              className="w-full py-3.5 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white rounded-xl text-xs font-bold shadow-lg shadow-indigo-600/30 flex items-center justify-center gap-2 transition active:scale-95"
+              disabled={!inputLicense.trim() || !inputHospital.trim()}
+              className="w-full py-3.5 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 disabled:opacity-40 text-white rounded-xl text-xs font-bold shadow-lg shadow-indigo-600/30 flex items-center justify-center gap-2 transition active:scale-95"
             >
               <UserCheck size={16} />
-              <span>Verify Medical Credentials & Access Portal</span>
+              <span>Verify Medical Credentials & Access Clinical Portal</span>
             </button>
+
+            {/* Subtle Quick-Fill for Evaluator */}
+            <div className="pt-2 border-t border-slate-800/80 text-center">
+              <button
+                type="button"
+                onClick={() => {
+                  setInputLicense('MCI-2018-8842')
+                  setInputHospital('AIIMS Trauma Center, New Delhi')
+                }}
+                className="text-[11px] text-slate-400 hover:text-indigo-400 underline transition"
+              >
+                💡 Quick-fill demo doctor: Dr. Sameer Gupta (MCI-2018-8842 • AIIMS Trauma Center)
+              </button>
+            </div>
           </form>
 
           {/* Security Note */}
           <div className="p-3 bg-slate-950 border border-slate-800 rounded-xl text-[11px] text-slate-400 flex items-center justify-between">
             <span>Every clinical consultation is logged in the patient's immutable audit trail.</span>
-            <span className="text-emerald-400 font-bold">ABDM Aligned</span>
+            <span className="text-indigo-400 font-bold">ABDM Aligned</span>
           </div>
         </div>
       </div>

@@ -6,7 +6,6 @@ import {
   X,
   CheckCircle2,
   Building2,
-  Sparkles,
   KeyRound,
   ShieldCheck,
   UserCheck
@@ -20,19 +19,20 @@ export default function AuthModal() {
     authModalTab,
     closeAuthModal,
     loginDoctor,
-    loginPatient,
-    allPatients
+    loginPatient
   } = useApp()
 
   const [activeTab, setActiveTab] = useState<'DOCTOR' | 'PATIENT'>(authModalTab)
 
   // Doctor Form
-  const [docLicense, setDocLicense] = useState('MCI-2018-8842')
-  const [docHospital, setDocHospital] = useState('AIIMS Trauma Center, New Delhi')
+  const [docLicense, setDocLicense] = useState('')
+  const [docHospital, setDocHospital] = useState('')
 
   // Patient Form
-  const [patientIdInput, setPatientIdInput] = useState('RQV-8821')
-  const [patientOtp, setPatientOtp] = useState('482910')
+  const [patientIdInput, setPatientIdInput] = useState('')
+  const [patientOtp, setPatientOtp] = useState('')
+  const [isPatientOtpSent, setIsPatientOtpSent] = useState(false)
+  const [generatedModalOtp, setGeneratedModalOtp] = useState('')
   const [errorMsg, setErrorMsg] = useState('')
 
   if (!isAuthModalOpen) return null
@@ -62,11 +62,6 @@ export default function AuthModal() {
   const handleQuickDoctorFill = (license: string, hospital: string) => {
     setDocLicense(license)
     setDocHospital(hospital)
-  }
-
-  const handleQuickPatientFill = (id: string) => {
-    setPatientIdInput(id)
-    setPatientOtp(String(Math.floor(100000 + Math.random() * 900000)))
   }
 
   return (
@@ -150,34 +145,15 @@ export default function AuthModal() {
               />
             </div>
 
-            {/* Quick Presets for Demo Evaluator */}
-            <div className="space-y-2 pt-1">
-              <span className="text-[11px] font-semibold text-slate-400 flex items-center gap-1">
-                <Sparkles size={13} className="text-amber-400" /> Evaluator Quick-Fill Presets:
-              </span>
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => handleQuickDoctorFill('MCI-2018-8842', 'AIIMS Trauma Center, New Delhi')}
-                  className="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-800 hover:border-indigo-500/50 text-[11px] text-slate-300 transition-colors"
-                >
-                  AIIMS Trauma Chief
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleQuickDoctorFill('DMC-9142-P', 'Safdarjung Hospital Emergency OPD')}
-                  className="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-800 hover:border-indigo-500/50 text-[11px] text-slate-300 transition-colors"
-                >
-                  Safdarjung ER
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleQuickDoctorFill('PGIMER-7710', 'PGIMER Emergency Ward 4')}
-                  className="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-800 hover:border-indigo-500/50 text-[11px] text-slate-300 transition-colors"
-                >
-                  PGIMER Trauma
-                </button>
-              </div>
+            {/* Subtle Demo Quick-Fill */}
+            <div className="pt-1 text-center">
+              <button
+                type="button"
+                onClick={() => handleQuickDoctorFill('MCI-2018-8842', 'AIIMS Trauma Center, New Delhi')}
+                className="text-[11px] text-slate-400 hover:text-indigo-400 underline transition"
+              >
+                💡 Quick-fill demo doctor: Dr. Sameer Gupta (MCI-2018-8842 • AIIMS Trauma Center)
+              </button>
             </div>
 
             {errorMsg && (
@@ -188,7 +164,8 @@ export default function AuthModal() {
 
             <button
               type="submit"
-              className="w-full py-3 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white rounded-xl text-xs font-bold shadow-lg shadow-indigo-600/30 flex items-center justify-center gap-2 transition-all active:scale-95"
+              disabled={!docLicense.trim() || !docHospital.trim()}
+              className="w-full py-3 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 disabled:opacity-40 text-white rounded-xl text-xs font-bold shadow-lg shadow-indigo-600/30 flex items-center justify-center gap-2 transition-all active:scale-95"
             >
               <UserCheck size={16} />
               <span>Verify Doctor Credentials & Access Portal</span>
@@ -200,55 +177,82 @@ export default function AuthModal() {
         {activeTab === 'PATIENT' && (
           <form onSubmit={handlePatientSubmit} className="space-y-4">
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-                <CreditCard size={14} className="text-emerald-400" /> ABHA ID / Health Identifier
+              <label className="text-xs font-semibold text-slate-300 flex items-center justify-between">
+                <span className="flex items-center gap-1.5">
+                  <CreditCard size={14} className="text-emerald-400" /> 14-Digit ABHA ID, Mobile Phone, or Email
+                </span>
+                <span className="text-[10px] font-mono text-slate-500">ABDM Gateway</span>
               </label>
-              <input
-                type="text"
-                value={patientIdInput}
-                onChange={e => setPatientIdInput(e.target.value)}
-                placeholder="e.g. 91-8821-4910-3329 or RQV-8821"
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500 font-mono"
-                required
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-                <Lock size={14} className="text-emerald-400" /> 6-Digit Sovereign Authentication OTP
-              </label>
-              <input
-                type="text"
-                maxLength={6}
-                value={patientOtp}
-                onChange={e => setPatientOtp(e.target.value)}
-                placeholder="6-digit mobile OTP"
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500 font-mono tracking-widest text-center"
-                required
-              />
-            </div>
-
-            {/* Quick Patient Switchers for Evaluator */}
-            <div className="space-y-2 pt-1">
-              <span className="text-[11px] font-semibold text-slate-400 flex items-center gap-1">
-                <Sparkles size={13} className="text-amber-400" /> Select Patient Identity Preset:
-              </span>
-              <div className="flex flex-wrap gap-2">
-                {allPatients.map(p => (
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={patientIdInput}
+                  onChange={e => setPatientIdInput(e.target.value)}
+                  placeholder="e.g. 91-8821-4910-3329 or +91 98765-43210"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500 font-mono"
+                  required
+                />
+                {!isPatientOtpSent && (
                   <button
-                    key={p.id}
                     type="button"
-                    onClick={() => handleQuickPatientFill(p.id)}
-                    className={`px-2.5 py-1.5 rounded-lg text-[11px] transition-colors border ${
-                      patientIdInput.toUpperCase() === p.id
-                        ? 'bg-emerald-600/20 text-emerald-300 border-emerald-500'
-                        : 'bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-700'
-                    }`}
+                    disabled={!patientIdInput.trim()}
+                    onClick={() => {
+                      const code = String(Math.floor(100000 + Math.random() * 900000))
+                      setGeneratedModalOtp(code)
+                      setIsPatientOtpSent(true)
+                    }}
+                    className="px-3.5 py-2.5 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white rounded-xl text-xs font-bold whitespace-nowrap transition active:scale-95 shadow-md flex-shrink-0"
                   >
-                    {p.name.replace(/^(Dr\.|Col\.)\s*/, '').split(' ')[0]} ({p.bloodGroup})
+                    Send OTP →
                   </button>
-                ))}
+                )}
               </div>
+            </div>
+
+            {isPatientOtpSent && (
+              <div className="space-y-2 pt-1 animate-in fade-in duration-200">
+                <div className="p-2.5 rounded-xl bg-slate-950 border border-emerald-500/40 text-left text-xs font-mono text-slate-300 flex items-center justify-between">
+                  <span>SMS Dispatched OTP: <strong className="text-emerald-400 text-sm">{generatedModalOtp || '482910'}</strong></span>
+                  <button
+                    type="button"
+                    onClick={() => setPatientOtp(generatedModalOtp || '482910')}
+                    className="text-[11px] text-emerald-400 hover:underline font-semibold"
+                  >
+                    1-Tap Fill
+                  </button>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
+                    <Lock size={14} className="text-emerald-400" /> Enter 6-Digit Sovereign Authentication OTP
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={6}
+                    value={patientOtp}
+                    onChange={e => setPatientOtp(e.target.value)}
+                    placeholder="6-digit mobile OTP"
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500 font-mono tracking-widest text-center"
+                    required
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* Subtle Demo Quick-Fill */}
+            <div className="pt-1 text-center">
+              <button
+                type="button"
+                onClick={() => {
+                  setPatientIdInput('91-8821-4910-3329')
+                  setPatientOtp('482910')
+                  setIsPatientOtpSent(true)
+                  setGeneratedModalOtp('482910')
+                }}
+                className="text-[11px] text-slate-400 hover:text-emerald-400 underline transition"
+              >
+                💡 Quick-fill demo patient: Varun Saini (ABHA: 91-8821-4910-3329)
+              </button>
             </div>
 
             {errorMsg && (
