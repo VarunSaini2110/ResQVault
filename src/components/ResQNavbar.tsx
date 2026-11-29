@@ -104,51 +104,51 @@ export default function ResQNavbar() {
         </nav>
 
         {/* Right Controls - Real Authentication State */}
-        <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
+        <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
           {/* Real-Time Notification Center */}
           <NotificationCenter />
 
           {isPatientAuthenticated ? (
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 sm:gap-2">
               <Link
                 to="/dashboard"
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-950/70 border border-emerald-500/40 text-emerald-300 shadow-sm hover:brightness-110 transition"
+                className="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-950/80 border border-emerald-500/40 text-emerald-300 shadow-md hover:brightness-110 transition active:scale-95"
               >
-                <UserCheck size={13} className="text-emerald-400" />
-                <span className="truncate max-w-[100px] sm:max-w-[140px]">{patient.name}</span>
+                <UserCheck size={15} className="text-emerald-400" />
+                <span className="truncate max-w-[110px] sm:max-w-[150px]">{patient.name}</span>
               </Link>
               <button
                 onClick={logoutPatient}
                 title="Log out of health profile"
-                className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-900 transition text-xs font-medium"
+                className="p-2 text-slate-400 hover:text-red-400 rounded-xl hover:bg-slate-900 border border-transparent hover:border-slate-800 transition active:scale-95"
               >
-                <LogOut size={13} />
+                <LogOut size={15} />
               </button>
             </div>
           ) : isDoctorAuthenticated ? (
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 sm:gap-2">
               <Link
                 to="/doctor"
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-sky-950/70 border border-sky-500/40 text-sky-300 shadow-sm hover:brightness-110 transition"
+                className="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-sky-950/80 border border-sky-500/40 text-sky-300 shadow-md hover:brightness-110 transition active:scale-95"
               >
-                <Stethoscope size={13} className="text-sky-400" />
-                <span className="truncate max-w-[100px] sm:max-w-[140px]">{doctor.name}</span>
+                <Stethoscope size={15} className="text-sky-400" />
+                <span className="truncate max-w-[110px] sm:max-w-[150px]">{doctor.name}</span>
               </Link>
               <button
                 onClick={logoutDoctor}
                 title="Log out of clinician portal"
-                className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-900 transition text-xs font-medium"
+                className="p-2 text-slate-400 hover:text-red-400 rounded-xl hover:bg-slate-900 border border-transparent hover:border-slate-800 transition active:scale-95"
               >
-                <LogOut size={13} />
+                <LogOut size={15} />
               </button>
             </div>
           ) : (
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 sm:gap-2">
               <button
                 onClick={() => openAuthModal('PATIENT')}
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition active:scale-95"
+                className="flex items-center gap-2 px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white shadow-lg shadow-emerald-900/40 hover:shadow-emerald-600/30 transition-all duration-150 active:scale-95"
               >
-                <LogIn size={13} />
+                <LogIn size={15} />
                 <span>Sign In</span>
               </button>
             </div>

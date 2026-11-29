@@ -74,9 +74,9 @@ export const NotificationCenter: React.FC = () => {
             }
           }}
           title="Real-Time Emergency Alerts & Incident Receipts"
-          className="relative p-2 rounded-lg bg-slate-900 border border-slate-800 hover:border-slate-700 text-slate-300 hover:text-white transition-colors"
+          className="relative p-2 sm:p-2.5 rounded-xl bg-slate-900 border border-slate-800 hover:border-slate-700 text-slate-300 hover:text-white transition-colors"
         >
-          <Bell size={15} />
+          <Bell size={16} />
           {unreadNotificationsCount > 0 && (
             <span className="absolute -top-1 -right-1 flex h-4 min-w-4 px-1 items-center justify-center rounded-full bg-red-600 text-[9px] font-bold text-white shadow-lg shadow-red-600/50 animate-pulse">
               {unreadNotificationsCount}
