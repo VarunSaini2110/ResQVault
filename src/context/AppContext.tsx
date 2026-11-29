@@ -18,7 +18,8 @@ import {
 import {
   syncPatientToSupabase,
   syncAuditLogToSupabase,
-  subscribeToSupabaseRealtime
+  subscribeToSupabaseRealtime,
+  fetchSupabasePatients
 } from '../lib/supabase'
 
 export const DEFAULT_USERS: UserAccount[] = [
@@ -205,6 +206,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       fetchUsersBackend().then(backendUsers => {
         if (backendUsers && Array.isArray(backendUsers) && backendUsers.length > 0) {
           setUsersList(backendUsers)
+        }
+      }).catch(() => {})
+
+      fetchSupabasePatients().then(cloudPatients => {
+        if (cloudPatients && Array.isArray(cloudPatients) && cloudPatients.length > 0) {
+          setPatients(prev =>
+            prev.map(p => {
+              const matchedCloud = cloudPatients.find((cp: any) => cp.id.toUpperCase() === p.id.toUpperCase())
+              if (matchedCloud) {
+                return {
+                  ...p,
+                  bloodGroup: matchedCloud.bloodGroup || p.bloodGroup,
+                  organDonor: matchedCloud.organDonor !== undefined ? matchedCloud.organDonor : p.organDonor,
+                  criticalAllergies: matchedCloud.criticalAllergies && matchedCloud.criticalAllergies.length > 0 ? matchedCloud.criticalAllergies : p.criticalAllergies,
+                  chronicConditions: matchedCloud.chronicConditions && matchedCloud.chronicConditions.length > 0 ? matchedCloud.chronicConditions : p.chronicConditions,
+                  currentMedications: matchedCloud.currentMedications && matchedCloud.currentMedications.length > 0 ? matchedCloud.currentMedications : p.currentMedications
+                }
+              }
+              return p
+            })
+          )
         }
       }).catch(() => {})
     }

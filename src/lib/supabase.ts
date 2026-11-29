@@ -92,6 +92,29 @@ export async function fetchSupabaseAuditLogs(patientId: string) {
   }
 }
 
+export async function fetchSupabasePatients(): Promise<any[] | null> {
+  if (!isSupabaseConfigured()) return null
+  try {
+    const { data, error } = await supabase.from('patients').select('*')
+    if (error || !data || data.length === 0) return null
+    return data.map((row: any) => ({
+      id: row.id,
+      name: row.name,
+      age: row.age,
+      gender: row.gender,
+      bloodGroup: row.blood_group,
+      organDonor: Boolean(row.organ_donor),
+      email: row.email || '',
+      phone: row.phone || '',
+      criticalAllergies: row.critical_allergies || [],
+      chronicConditions: row.chronic_conditions || [],
+      currentMedications: row.current_medications || []
+    }))
+  } catch (_e) {
+    return null
+  }
+}
+
 /**
  * Real-time channel listener for cloud PostgreSQL changes.
  * Listens for inserts in `access_logs`, `patients`, and `dispatch_beacons`.
