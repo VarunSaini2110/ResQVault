@@ -10,15 +10,24 @@ import {
   QrCode,
   Scan,
   Activity,
-  Camera
+  Camera,
+  Smartphone,
+  ExternalLink
 } from 'lucide-react'
 import { useApp } from '../context/AppContext'
+import { QRCodeCanvas } from '../components/QRCodeCanvas'
 
 export default function LandingPage() {
   const { allPatients, switchPatient } = useApp()
   const navigate = useNavigate()
   const [isScanning, setIsScanning] = useState(false)
   const [selectedCaseId, setSelectedCaseId] = useState('RQV-8821')
+
+  const targetOrigin =
+    typeof window !== 'undefined' && window.location.origin && !window.location.origin.includes('localhost')
+      ? window.location.origin
+      : 'https://res-q-vault.vercel.app'
+  const liveQrUrl = `${targetOrigin}/emergency/${selectedCaseId}`
 
   const handleSimulateScan = (patientId: string) => {
     setIsScanning(true)
@@ -89,64 +98,126 @@ export default function LandingPage() {
           </div>
         </div>
 
-        {/* Live First Responder Simulator Card */}
-        <div className="bg-slate-900/70 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xl">
-          <div className="flex flex-col lg:flex-row items-center justify-between gap-6">
-            <div className="space-y-2 text-center lg:text-left">
+        {/* Live First Responder Simulator Card with Real ISO Scannable QR Code */}
+        <div className="bg-slate-900/80 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl relative overflow-hidden">
+          {/* Subtle glow */}
+          <div className="absolute top-0 right-0 w-96 h-96 bg-red-600/5 rounded-full blur-3xl pointer-events-none" />
+
+          <div className="flex flex-col lg:flex-row items-center justify-between gap-8">
+            {/* Left Column: Selector & Live Triggers */}
+            <div className="space-y-4 flex-1 text-center lg:text-left">
               <div className="inline-flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-wider text-red-400">
                 <Scan size={15} /> Emergency Response Demonstration
               </div>
-              <h2 className="text-xl font-bold text-white">
-                Simulate Roadside Emergency ID
+              <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+                Simulate Roadside Emergency QR Scan
               </h2>
-              <p className="text-xs text-slate-400 max-w-xl">
-                Test how a paramedic or Good Samaritan instantly accesses critical blood groups and allergy flags during vehicular trauma:
+              <p className="text-xs sm:text-sm text-slate-400 max-w-xl leading-relaxed">
+                First responders on highway crashes use any regular smartphone camera. No app installation or authentication needed. Scan the physical card badge on the right, or click the simulation button below:
               </p>
-            </div>
 
-            {/* Profile Picker & Trigger Button */}
-            <div className="flex flex-col sm:flex-row items-center gap-3 w-full lg:w-auto">
-              <div className="flex items-center gap-1.5 bg-slate-950 border border-slate-800 rounded-xl p-1 w-full sm:w-auto">
-                {allPatients.map(p => (
-                  <button
-                    key={p.id}
-                    onClick={() => setSelectedCaseId(p.id)}
-                    className={`px-3 py-2 rounded-lg text-xs font-medium transition-colors ${
-                      selectedCaseId === p.id
-                        ? 'bg-slate-800 text-white font-bold border border-slate-700'
-                        : 'text-slate-400 hover:text-white'
-                    }`}
-                  >
-                    {getPatientShortName(p.name)} ({p.bloodGroup})
-                  </button>
-                ))}
+              {/* Persona Profile Selector */}
+              <div className="space-y-1.5 pt-1">
+                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
+                  Select Demo Trauma Victim:
+                </span>
+                <div className="flex flex-wrap items-center gap-2 justify-center lg:justify-start">
+                  {allPatients.map(p => (
+                    <button
+                      key={p.id}
+                      onClick={() => setSelectedCaseId(p.id)}
+                      className={`px-3 py-2 rounded-xl text-xs font-medium transition-all ${
+                        selectedCaseId === p.id
+                          ? 'bg-red-600 text-white font-bold shadow-lg shadow-red-600/30 border border-red-500'
+                          : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
+                      }`}
+                    >
+                      {getPatientShortName(p.name)} ({p.bloodGroup})
+                    </button>
+                  ))}
+                </div>
               </div>
 
-              <button
-                disabled={isScanning}
-                onClick={() => handleSimulateScan(selectedCaseId)}
-                className="w-full sm:w-auto px-5 py-2.5 bg-red-600 hover:bg-red-500 text-white rounded-xl text-xs font-bold shadow-md flex items-center justify-center gap-2 transition-colors active:scale-95 disabled:opacity-50"
-              >
-                {isScanning ? (
-                  <>
-                    <Activity size={15} className="animate-spin text-white" />
-                    <span>Resolving Vitals...</span>
-                  </>
-                ) : (
-                  <>
-                    <QrCode size={15} />
-                    <span>Scan {getPatientShortName(selectedPatient.name)}'s ID Card →</span>
-                  </>
-                )}
-              </button>
+              {/* Primary Action Buttons */}
+              <div className="flex flex-wrap items-center gap-3 pt-2 justify-center lg:justify-start">
+                <button
+                  disabled={isScanning}
+                  onClick={() => handleSimulateScan(selectedCaseId)}
+                  className="px-6 py-3 bg-red-600 hover:bg-red-500 text-white rounded-xl text-xs font-bold shadow-lg shadow-red-600/30 flex items-center justify-center gap-2 transition-all active:scale-95 disabled:opacity-50"
+                >
+                  {isScanning ? (
+                    <>
+                      <Activity size={15} className="animate-spin text-white" />
+                      <span>Resolving Emergency Vitals...</span>
+                    </>
+                  ) : (
+                    <>
+                      <QrCode size={15} />
+                      <span>Open {getPatientShortName(selectedPatient.name)}'s Card in Browser →</span>
+                    </>
+                  )}
+                </button>
 
-              <Link
-                to="/scanner"
-                className="w-full sm:w-auto px-4 py-2.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors active:scale-95"
+                <Link
+                  to="/scanner"
+                  className="px-4 py-3 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors active:scale-95"
+                >
+                  <Camera size={14} className="text-red-400" />
+                  <span>Use Device Webcam</span>
+                </Link>
+
+                <Link
+                  to="/dashboard"
+                  className="px-4 py-3 bg-emerald-950/60 hover:bg-emerald-900/60 border border-emerald-800/80 text-emerald-300 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <CreditCard size={14} className="text-emerald-400" />
+                  <span>Create / Customize QR Card</span>
+                </Link>
+              </div>
+            </div>
+
+            {/* Right Column: Physical Scannable Emergency Badge Preview */}
+            <div className="flex-shrink-0 bg-slate-950 border border-slate-800 rounded-2xl p-5 shadow-2xl flex flex-col items-center text-center space-y-3 max-w-xs w-full">
+              <div className="flex items-center justify-between w-full border-b border-slate-800 pb-2">
+                <span className="text-[10px] font-mono font-bold text-red-400 uppercase tracking-widest flex items-center gap-1">
+                  <Smartphone size={12} /> Point Camera to Test
+                </span>
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-red-950/80 text-red-400 border border-red-800">
+                  {selectedPatient.bloodGroup} Donor
+                </span>
+              </div>
+
+              {/* Real Compliant ISO QR Canvas */}
+              <div className="p-3 bg-white rounded-2xl shadow-xl">
+                <QRCodeCanvas value={liveQrUrl} size={150} />
+              </div>
+
+              <div className="space-y-1 w-full">
+                <h4 className="text-sm font-bold text-white truncate">
+                  {selectedPatient.name}
+                </h4>
+                <p className="text-[11px] text-slate-400 font-mono">
+                  Case ID: <span className="text-slate-200 font-bold">{selectedPatient.id}</span>
+                </p>
+                {selectedPatient.criticalAllergies.length > 0 && (
+                  <p className="text-[10px] text-red-400 font-semibold truncate">
+                    ⚠️ Allergy: {selectedPatient.criticalAllergies[0]}
+                  </p>
+                )}
+                <p className="text-[10px] text-slate-500 font-mono pt-1">
+                  Scan opens live cloud emergency profile
+                </p>
+              </div>
+
+              <a
+                href={liveQrUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="w-full py-2 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white rounded-xl text-[11px] font-semibold flex items-center justify-center gap-1 transition"
               >
-                <Camera size={14} className="text-red-400" />
-                <span>Camera Scanner</span>
-              </Link>
+                <span>Direct Link</span>
+                <ExternalLink size={11} />
+              </a>
             </div>
           </div>
         </div>

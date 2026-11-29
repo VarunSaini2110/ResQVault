@@ -1,17 +1,24 @@
 import type { PatientProfile } from '../types'
+import QRCode from 'qrcode'
 
 /**
  * Renders and downloads a high-resolution Emergency Health ID Card as a PNG image.
- * 100% offline using HTML5 Canvas API (zero external image libraries needed).
+ * Uses real ISO/IEC 18004 QR codes readable by any iOS/Android smartphone camera.
  */
-export function downloadEmergencyCardPng(
+export async function downloadEmergencyCardPng(
   patient: PatientProfile,
   format: 'WALLET' | 'STICKER' | 'LOCKSCREEN' = 'WALLET',
   theme: string = 'OBSIDIAN'
-): void {
+): Promise<void> {
   const canvas = document.createElement('canvas')
   const ctx = canvas.getContext('2d')
   if (!ctx) return
+
+  const targetOrigin =
+    typeof window !== 'undefined' && window.location.origin && !window.location.origin.includes('localhost')
+      ? window.location.origin
+      : 'https://res-q-vault.vercel.app'
+  const qrUrl = `${targetOrigin}/emergency/${patient.id}`
 
   const abhaId =
     patient.id === 'RQV-8821'
@@ -21,6 +28,18 @@ export function downloadEmergencyCardPng(
       : patient.id === 'RQV-7719'
       ? '91-7719-2234-8891'
       : `91-${patient.id.replace('RQV-', '')}-4412-8821`
+
+  // Generate real QR code on temporary canvas
+  const qrCanvas = document.createElement('canvas')
+  try {
+    await QRCode.toCanvas(qrCanvas, qrUrl, {
+      width: 320,
+      margin: 1,
+      color: { dark: '#0f172a', light: '#ffffff' }
+    })
+  } catch (err) {
+    console.error('Error generating QR on canvas:', err)
+  }
 
   if (format === 'WALLET') {
     // Standard ID-1 Credit Card Size (1050 x 600 at 300 DPI)
@@ -76,7 +95,7 @@ export function downloadEmergencyCardPng(
 
     ctx.fillStyle = '#94a3b8'
     ctx.font = 'bold 15px monospace'
-    ctx.fillText('EMERGENCY HEALTH IDENTITY • ZERO-LOGIN PUBLIC TRIAGE', 100, 114)
+    ctx.fillText('EMERGENCY HEALTH IDENTITY • ZERO-LOGIN PUBLIC ACCESS', 100, 114)
 
     // Blood Group Accent Box (Top Right)
     const bloodBoxGrad = ctx.createLinearGradient(830, 40, 990, 150)
@@ -138,19 +157,19 @@ export function downloadEmergencyCardPng(
     ctx.font = 'bold 24px monospace'
     ctx.fillText(primaryContact?.phone || '+91 98765-43210', 60, 520)
 
-    // Simulated QR Code Frame on Right Side
+    // Scannable Real QR Code Frame on Right Side
     ctx.fillStyle = '#ffffff'
     if (ctx.roundRect) ctx.roundRect(750, 230, 240, 240, 16)
     else ctx.fillRect(750, 230, 240, 240)
     ctx.fill()
 
-    // Draw realistic QR pattern inside the frame
-    drawQrMatrix(ctx, 770, 250, 200, patient.id)
+    // Draw real QR canvas image
+    ctx.drawImage(qrCanvas, 765, 245, 210, 210)
 
     // Bottom Scan Label
     ctx.fillStyle = '#0284c7'
     ctx.font = 'bold 14px monospace'
-    ctx.fillText('SCAN FOR LIVE TRIAGE', 775, 500)
+    ctx.fillText('SCAN WITH PHONE CAMERA', 765, 500)
 
     // Bottom copyright / info
     ctx.fillStyle = '#64748b'
@@ -186,7 +205,7 @@ export function downloadEmergencyCardPng(
     else ctx.fillRect(175, 140, 350, 350)
     ctx.fill()
 
-    drawQrMatrix(ctx, 205, 170, 290, patient.id)
+    ctx.drawImage(qrCanvas, 200, 165, 300, 300)
 
     // Details below
     ctx.fillStyle = '#ffffff'
@@ -218,99 +237,50 @@ export function downloadEmergencyCardPng(
 
     ctx.textAlign = 'center'
 
-    // Mock Phone Time
     ctx.fillStyle = '#ffffff'
-    ctx.font = 'bold 72px sans-serif'
-    ctx.fillText('09:41', 300, 180)
+    ctx.font = 'bold 64px monospace'
+    ctx.fillText('09:41', 300, 220)
 
     ctx.fillStyle = '#94a3b8'
-    ctx.font = '22px sans-serif'
-    ctx.fillText('Wednesday, October 28', 300, 225)
+    ctx.font = '20px sans-serif'
+    ctx.fillText('Monday, Roadside Emergency SOS', 300, 260)
 
-    // Emergency Badge
-    ctx.fillStyle = '#dc2626'
-    if (ctx.roundRect) ctx.roundRect(150, 280, 300, 50, 25)
+    // Central QR Code
+    ctx.fillStyle = '#ffffff'
+    if (ctx.roundRect) ctx.roundRect(150, 360, 300, 300, 24)
+    else ctx.fillRect(150, 360, 300, 300)
     ctx.fill()
 
+    ctx.drawImage(qrCanvas, 175, 385, 250, 250)
+
     ctx.fillStyle = '#ffffff'
-    ctx.font = 'bold 18px monospace'
-    ctx.fillText('IN CASE OF EMERGENCY', 300, 312)
+    ctx.font = 'bold 32px sans-serif'
+    ctx.fillText(patient.name, 300, 720)
 
-    // Big White Card Container
-    ctx.fillStyle = '#ffffff'
-    if (ctx.roundRect) ctx.roundRect(80, 370, 440, 580, 32)
-    ctx.fill()
+    ctx.fillStyle = '#ef4444'
+    ctx.font = '900 28px sans-serif'
+    ctx.fillText(`Blood Group ${patient.bloodGroup}`, 300, 765)
 
-    // QR in center of white card
-    drawQrMatrix(ctx, 150, 410, 300, patient.id)
+    if (patient.criticalAllergies.length > 0) {
+      ctx.fillStyle = '#f87171'
+      ctx.font = 'bold 20px sans-serif'
+      ctx.fillText(`⚠️ Allergy: ${patient.criticalAllergies[0]}`, 300, 810)
+    }
 
-    ctx.fillStyle = '#0f172a'
-    ctx.font = '900 36px sans-serif'
-    ctx.fillText(patient.name, 300, 770)
+    ctx.fillStyle = '#38bdf8'
+    ctx.font = 'bold 22px monospace'
+    ctx.fillText(`Call ICE: ${patient.emergencyContacts[0]?.phone || '+91 98765-43210'}`, 300, 860)
 
-    ctx.fillStyle = '#dc2626'
-    ctx.font = 'bold 28px sans-serif'
-    ctx.fillText(`Blood Group: ${patient.bloodGroup}`, 300, 815)
-
-    ctx.fillStyle = '#475569'
-    ctx.font = 'bold 18px sans-serif'
-    ctx.fillText(`Allergies: ${patient.criticalAllergies.join(', ') || 'NKDA'}`, 300, 855)
-
-    ctx.fillStyle = '#059669'
-    ctx.font = 'bold 20px monospace'
-    ctx.fillText(`Guardian: ${patient.emergencyContacts[0]?.phone}`, 300, 900)
-
-    ctx.fillStyle = '#94a3b8'
+    ctx.fillStyle = '#64748b'
     ctx.font = '16px sans-serif'
-    ctx.fillText('First Responders: Scan QR for Emergency Medical ID', 300, 1020)
-    ctx.fillText('Zero App Download • Zero Login Required', 300, 1050)
+    ctx.fillText('First Responders: Scan QR code with any camera', 300, 940)
   }
 
-  // Trigger Download
+  // Trigger download
   const link = document.createElement('a')
   link.download = `resqvault-${patient.id.toLowerCase()}-${format.toLowerCase()}.png`
   link.href = canvas.toDataURL('image/png')
   document.body.appendChild(link)
   link.click()
   document.body.removeChild(link)
-}
-
-/**
- * Helper to draw a deterministic QR code pattern on the canvas.
- */
-function drawQrMatrix(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, patientId: string) {
-  const modules = 25
-  const cellSize = size / modules
-
-  ctx.fillStyle = '#0f172a'
-
-  for (let r = 0; r < modules; r++) {
-    for (let c = 0; c < modules; c++) {
-      let isDark = false
-
-      // 1. Position corner boxes (7x7)
-      if (
-        (r < 7 && c < 7) ||
-        (r < 7 && c >= modules - 7) ||
-        (r >= modules - 7 && c < 7)
-      ) {
-        const localR = r >= modules - 7 ? r - (modules - 7) : r
-        const localC = c >= modules - 7 ? c - (modules - 7) : c
-        if (localR === 0 || localR === 6 || localC === 0 || localC === 6) isDark = true
-        else if (localR >= 2 && localR <= 4 && localC >= 2 && localC <= 4) isDark = true
-      } else if (r === 6 || c === 6) {
-        // Timing tracks
-        isDark = (r + c) % 2 === 0
-      } else {
-        // Data payload pseudo distribution
-        const charCode = patientId.charCodeAt((r * 5 + c) % patientId.length) || 48
-        const hash = (r * 37 + c * 19 + charCode * 11) % 100
-        isDark = hash > 46
-      }
-
-      if (isDark) {
-        ctx.fillRect(x + c * cellSize, y + r * cellSize, cellSize, cellSize)
-      }
-    }
-  }
 }

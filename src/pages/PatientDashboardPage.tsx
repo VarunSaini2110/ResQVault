@@ -312,7 +312,11 @@ export default function PatientDashboardPage() {
     ? patient.medicalRecords
     : patient.medicalRecords.filter(r => r.category === selectedCategoryFilter)
 
-  const triageUrl = `${window.location.origin}/emergency/${patient.id}`
+  const baseUrl =
+    typeof window !== 'undefined' && window.location.origin && !window.location.origin.includes('localhost')
+      ? window.location.origin
+      : 'https://res-q-vault.vercel.app'
+  const triageUrl = `${baseUrl}/emergency/${patient.id}`
 
   // Card theme styling helper with high-contrast safety modes
   const getCardThemeClasses = () => {
