@@ -200,9 +200,10 @@ export default function LandingPage() {
                   Case ID: <span className="text-slate-200 font-bold">{selectedPatient.id}</span>
                 </p>
                 {selectedPatient.criticalAllergies.length > 0 && (
-                  <p className="text-[10px] text-red-400 font-semibold truncate">
-                    ⚠️ Allergy: {selectedPatient.criticalAllergies[0]}
-                  </p>
+                  <div className="mt-1 px-2.5 py-1.5 rounded-xl bg-red-950/50 border border-red-900/60 text-[10px] text-red-300 font-semibold leading-relaxed text-center break-words">
+                    <span className="text-red-400 font-bold block mb-0.5">⚠️ Critical Drug Allergy</span>
+                    {selectedPatient.criticalAllergies[0]}
+                  </div>
                 )}
                 <p className="text-[10px] text-slate-500 font-mono pt-1">
                   Scan opens live cloud emergency profile
