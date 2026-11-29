@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import { Link } from 'react-router-dom'
 import {
   Stethoscope,
   CreditCard,
@@ -301,6 +302,16 @@ export default function AuthModal() {
               <CheckCircle2 size={16} />
               <span>{isVerifyingOtp ? 'Verifying...' : 'Authenticate & Access Health Profile'}</span>
             </button>
+
+            <div className="text-center pt-2 border-t border-slate-800">
+              <Link
+                to="/dashboard"
+                onClick={closeAuthModal}
+                className="text-xs font-bold text-emerald-400 hover:text-emerald-300 hover:underline transition"
+              >
+                + New Patient? Register a New Health Profile →
+              </Link>
+            </div>
           </form>
         )}
       </div>

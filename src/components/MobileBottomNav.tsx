@@ -84,7 +84,7 @@ export default function MobileBottomNav() {
           >
             <CreditCard size={17} />
           </div>
-          <span className="text-[10px]">QR Card</span>
+          <span className="text-[10px]">My Vault</span>
         </Link>
       </div>
     </nav>
