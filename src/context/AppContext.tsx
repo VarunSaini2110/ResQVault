@@ -128,7 +128,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   })
 
   const [notifications, setNotifications] = useState<SystemNotification[]>(() => {
-    const saved = localStorage.getItem('resqvault_notifications')
+    try {
+      localStorage.removeItem('resqvault_notifications')
+    } catch (_e) {}
+    const saved = localStorage.getItem('resqvault_notifications_v2')
     return saved ? JSON.parse(saved) : DEFAULT_NOTIFICATIONS
   })
 
@@ -160,7 +163,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [activeUserRole])
 
   useEffect(() => {
-    localStorage.setItem('resqvault_notifications', JSON.stringify(notifications))
+    localStorage.setItem('resqvault_notifications_v2', JSON.stringify(notifications))
   }, [notifications])
 
   useEffect(() => {
