@@ -100,7 +100,7 @@ export const RoleSwitcher: React.FC = () => {
 
       {/* Dropdown Menu */}
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-80 bg-slate-950 border border-slate-800 rounded-2xl shadow-2xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+        <div className="absolute right-0 mt-2 w-[calc(100vw-1.5rem)] max-w-xs sm:w-80 bg-slate-950 border border-slate-800 rounded-2xl shadow-2xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
           <div className="p-3 border-b border-slate-800/80 bg-slate-900/80 flex items-center justify-between">
             <div>
               <div className="flex items-center gap-1.5 text-xs font-bold text-white uppercase tracking-wider">

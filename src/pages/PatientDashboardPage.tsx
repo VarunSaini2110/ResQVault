@@ -354,18 +354,18 @@ export default function PatientDashboardPage() {
     }
 
     return (
-      <div className="min-h-screen bg-[#090d16] text-slate-100 flex items-center justify-center p-4 sm:p-6">
-        <div className="w-full max-w-xl bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6">
+      <div className="min-h-screen bg-[#090d16] text-slate-100 flex items-center justify-center p-3 sm:p-6 pb-28 md:pb-6">
+        <div className="w-full max-w-xl bg-slate-900 border border-slate-800 rounded-2xl sm:rounded-3xl p-4 sm:p-8 shadow-2xl space-y-5 sm:space-y-6">
 
           {/* Gateway Header */}
-          <div className="text-center space-y-3">
-            <div className="w-14 h-14 rounded-2xl bg-emerald-600/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 mx-auto shadow-lg shadow-emerald-600/20">
-              <CreditCard size={28} />
+          <div className="text-center space-y-2.5 sm:space-y-3">
+            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-emerald-600/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 mx-auto shadow-lg shadow-emerald-600/20">
+              <CreditCard size={26} />
             </div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-bold">
-              <ShieldCheck size={14} /> National Health Authority (NHA) • ABDM Gateway
+            <div className="inline-flex items-center gap-1.5 sm:gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-[11px] sm:text-xs font-bold">
+              <ShieldCheck size={13} /> National Health Authority (NHA) • ABDM Gateway
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black text-white">
+            <h1 className="text-xl sm:text-3xl font-black text-white">
               Ayushman Bharat (ABHA) Sign-In
             </h1>
             <p className="text-xs text-slate-400 max-w-md mx-auto leading-relaxed">
@@ -374,7 +374,7 @@ export default function PatientDashboardPage() {
           </div>
 
           {/* Educational ABDM Notice */}
-          <div className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800/80 text-xs space-y-1.5">
+          <div className="p-3 sm:p-3.5 rounded-xl sm:rounded-2xl bg-slate-950 border border-slate-800/80 text-xs space-y-1.5">
             <div className="flex items-center gap-1.5 text-emerald-400 font-bold">
               <Sparkles size={14} />
               <span>What is an ABHA ID?</span>
@@ -393,13 +393,13 @@ export default function PatientDashboardPage() {
                 </span>
                 <span className="text-[10px] font-mono text-slate-500">ABDM Aligned</span>
               </label>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                 <input
                   type="text"
                   value={inputAbha}
                   onChange={e => setInputAbha(e.target.value)}
-                  placeholder="e.g. 91-8821-4910-3329 or +91 98765-43210"
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-xs text-white font-mono focus:outline-none focus:border-emerald-500"
+                  placeholder="e.g. 91-8821-4910-3329"
+                  className="w-full min-w-0 flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3.5 sm:px-4 py-3 text-xs text-white font-mono focus:outline-none focus:border-emerald-500"
                   required
                 />
                 {!isOtpSent && (
@@ -407,7 +407,7 @@ export default function PatientDashboardPage() {
                     type="button"
                     disabled={!inputAbha.trim()}
                     onClick={handleSendOtp}
-                    className="px-4 py-3 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white rounded-xl text-xs font-bold whitespace-nowrap transition active:scale-95 shadow-md flex-shrink-0"
+                    className="w-full sm:w-auto px-4 py-3 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white rounded-xl text-xs font-bold whitespace-nowrap transition active:scale-95 shadow-md flex-shrink-0"
                   >
                     Send OTP →
                   </button>

@@ -37,20 +37,20 @@ export default function ResQNavbar() {
     <header className="sticky top-0 z-40 bg-slate-950/95 backdrop-blur-md border-b border-slate-800">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-15 flex items-center justify-between gap-4">
         {/* Brand */}
-        <Link to="/" className="flex items-center gap-2.5 group flex-shrink-0">
-          <div className="w-8 h-8 rounded-lg bg-red-600 flex items-center justify-center text-white shadow-sm">
+        <Link to="/" className="flex items-center gap-2 sm:gap-2.5 group flex-shrink-0 min-w-0">
+          <div className="w-8 h-8 rounded-lg bg-red-600 flex items-center justify-center text-white shadow-sm flex-shrink-0">
             <Heart size={16} className="fill-white" />
           </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-base font-bold text-white tracking-tight">
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              <span className="text-base font-bold text-white tracking-tight truncate">
                 ResQVault
               </span>
-              <span className="text-[10px] font-mono font-medium px-2 py-0.5 rounded bg-slate-900 text-slate-300 border border-slate-700">
+              <span className="text-[10px] font-mono font-medium px-1.5 py-0.5 rounded bg-slate-900 text-slate-300 border border-slate-700">
                 ABDM
               </span>
             </div>
-            <span className="text-[10px] text-slate-400 block -mt-0.5 font-medium">
+            <span className="hidden sm:block text-[10px] text-slate-400 -mt-0.5 font-medium truncate">
               Emergency Medical Record System
             </span>
           </div>
@@ -108,11 +108,11 @@ export default function ResQNavbar() {
         </nav>
 
         {/* Right Controls - Minimal, Pristine, Zero Overflow */}
-        <div className="flex items-center gap-2 flex-shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
           {/* Sign In / Login Gateway */}
           <button
             onClick={() => openAuthModal('DOCTOR')}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700/80 transition-colors shadow-sm flex-shrink-0"
+            className="flex items-center gap-1.5 p-2 sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700/80 transition-colors shadow-sm flex-shrink-0"
             title="Sign In with Doctor or Patient Credentials"
           >
             <LogIn size={13} className="text-sky-400" />
@@ -135,46 +135,6 @@ export default function ResQNavbar() {
           </button>
         </div>
       </div>
-
-      {/* Mobile Floating Bottom Navigation Bar */}
-      <nav className="md:hidden fixed bottom-3 left-3 right-3 z-50 bg-slate-900/95 backdrop-blur-md border border-slate-800 rounded-xl p-1 flex items-center justify-around shadow-xl">
-        <Link
-          to="/"
-          className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-lg text-[10px] font-medium transition-colors ${
-            isHome ? 'bg-slate-800 text-white' : 'text-slate-400'
-          }`}
-        >
-          <LayoutGrid size={15} />
-          <span>Home</span>
-        </Link>
-        <Link
-          to={`/emergency/${patient.id}`}
-          className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-lg text-[10px] font-medium transition-colors ${
-            isEmergency ? 'bg-red-600 text-white' : 'text-slate-400'
-          }`}
-        >
-          <ShieldAlert size={15} />
-          <span>Emergency</span>
-        </Link>
-        <Link
-          to="/doctor"
-          className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-lg text-[10px] font-medium transition-colors ${
-            isDoctor ? 'bg-sky-600 text-white' : 'text-slate-400'
-          }`}
-        >
-          <Stethoscope size={15} />
-          <span>Doctor</span>
-        </Link>
-        <Link
-          to="/dashboard"
-          className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-lg text-[10px] font-medium transition-colors ${
-            isDashboard ? 'bg-emerald-600 text-white' : 'text-slate-400'
-          }`}
-        >
-          <CreditCard size={15} />
-          <span>QR Card</span>
-        </Link>
-      </nav>
     </header>
   )
 }

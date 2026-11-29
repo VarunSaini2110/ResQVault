@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom'
 import { AppProvider } from './context/AppContext'
 import ResQNavbar from './components/ResQNavbar'
+import MobileBottomNav from './components/MobileBottomNav'
 import AuthModal from './components/AuthModal'
 import { ToastNotification } from './components/ToastNotification'
 import LandingPage from './pages/LandingPage'
@@ -16,9 +17,10 @@ function LayoutWithNav() {
     <div className="min-h-screen bg-[#090d16] flex flex-col">
       <ResQNavbar />
       <ToastNotification />
-      <main className="flex-1">
+      <main className="flex-1 pb-24 md:pb-6">
         <Outlet />
       </main>
+      <MobileBottomNav />
       <AuthModal />
     </div>
   )

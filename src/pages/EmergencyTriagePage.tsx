@@ -259,35 +259,35 @@ Authenticated via ResQVault Level-1 Emergency Public Layer`
         <div className="bg-slate-900/90 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl backdrop-blur-md">
           
           {/* Section 1: Blood Group + Patient Demographics */}
-          <div className="p-5 sm:p-6 bg-gradient-to-r from-slate-900 via-slate-900 to-slate-950 border-b border-slate-800 flex items-center gap-5">
+          <div className="p-4 sm:p-6 bg-gradient-to-r from-slate-900 via-slate-900 to-slate-950 border-b border-slate-800 flex items-center gap-4 sm:gap-5">
             {/* High-Visibility Red Blood Group Badge */}
-            <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-gradient-to-br from-red-600 via-red-600 to-rose-700 flex flex-col items-center justify-center text-center flex-shrink-0 shadow-xl shadow-red-950/60 border border-red-400/30">
-              <span className="text-[10px] sm:text-[11px] font-black uppercase tracking-widest text-red-100">
+            <div className="w-20 h-20 sm:w-28 sm:h-28 rounded-2xl bg-gradient-to-br from-red-600 via-red-600 to-rose-700 flex flex-col items-center justify-center text-center flex-shrink-0 shadow-xl shadow-red-950/60 border border-red-400/30">
+              <span className="text-[9px] sm:text-[11px] font-black uppercase tracking-widest text-red-100">
                 BLOOD
               </span>
-              <span className="text-4xl sm:text-5xl font-black text-white leading-none my-1 tracking-tighter">
+              <span className="text-3xl sm:text-5xl font-black text-white leading-none my-0.5 sm:my-1 tracking-tighter">
                 {currentPatient.bloodGroup}
               </span>
-              <span className="text-[10px] font-bold text-red-100 flex items-center gap-1">
-                <Heart size={11} className="fill-current" />
+              <span className="text-[9px] sm:text-[10px] font-bold text-red-100 flex items-center gap-1">
+                <Heart size={10} className="fill-current" />
                 {currentPatient.organDonor ? 'Organ Donor' : 'Standard'}
               </span>
             </div>
 
             {/* Demographics & Identifiers */}
-            <div className="space-y-1.5 min-w-0 flex-1">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
+            <div className="space-y-1 sm:space-y-1.5 min-w-0 flex-1">
+              <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                <span className="text-[11px] sm:text-xs font-mono font-bold px-1.5 sm:px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
                   Case ID: {currentPatient.id}
                 </span>
-                <span className="text-[11px] font-mono text-slate-400">
+                <span className="text-[10px] sm:text-[11px] font-mono text-slate-400">
                   ABHA: 91-8821-4432-1098
                 </span>
               </div>
-              <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight truncate">
+              <h1 className="text-xl sm:text-3xl font-black text-white tracking-tight truncate">
                 {currentPatient.name}
               </h1>
-              <div className="text-xs sm:text-sm text-slate-300 flex items-center gap-2 flex-wrap">
+              <div className="text-xs sm:text-sm text-slate-300 flex items-center gap-1.5 sm:gap-2 flex-wrap">
                 <span className="font-semibold text-white">{currentPatient.age} Yrs</span>
                 <span className="text-slate-600">•</span>
                 <span>{currentPatient.gender}</span>
@@ -299,20 +299,20 @@ Authenticated via ResQVault Level-1 Emergency Public Layer`
 
           {/* Section 2: 1-Tap Emergency Guardian Call (High-Visibility Emerald Green) */}
           {primaryContact && (
-            <div className="p-4 sm:p-5 bg-slate-950/95 border-b border-slate-800 space-y-3">
+            <div className="p-3.5 sm:p-5 bg-slate-950/95 border-b border-slate-800 space-y-2.5 sm:space-y-3">
               <a
                 href={`tel:${primaryContact.phone.replace(/[^0-9+]/g, '')}`}
-                className="w-full py-4 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white font-bold text-sm sm:text-base flex items-center justify-between gap-3 transition-all shadow-lg shadow-emerald-950/50 group"
+                className="w-full py-3 sm:py-4 px-3.5 sm:px-5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white font-bold text-sm sm:text-base flex items-center justify-between gap-3 transition-all shadow-lg shadow-emerald-950/50 group"
               >
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-emerald-700/90 flex items-center justify-center flex-shrink-0 group-hover:bg-emerald-800 transition">
-                    <PhoneCall size={20} className="text-white animate-pulse" />
+                <div className="flex items-center gap-3 min-w-0 flex-1">
+                  <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-emerald-700/90 flex items-center justify-center flex-shrink-0 group-hover:bg-emerald-800 transition">
+                    <PhoneCall size={18} className="text-white animate-pulse" />
                   </div>
-                  <div className="text-left truncate">
-                    <div className="text-[11px] font-semibold text-emerald-100 uppercase tracking-wider">
-                      Call Primary Emergency Contact ({primaryContact.relationship})
+                  <div className="text-left min-w-0 flex-1">
+                    <div className="text-[10px] sm:text-[11px] font-semibold text-emerald-100 uppercase tracking-wider leading-tight">
+                      Emergency Contact ({primaryContact.relationship})
                     </div>
-                    <div className="text-base sm:text-lg font-black text-white tracking-tight">
+                    <div className="text-sm sm:text-lg font-black text-white tracking-tight truncate sm:whitespace-normal">
                       {cleanName(primaryContact.name)} • {primaryContact.phone}
                     </div>
                   </div>
@@ -324,16 +324,16 @@ Authenticated via ResQVault Level-1 Emergency Public Layer`
 
               {/* Secondary ICE Contact if available */}
               {secondaryContact && (
-                <div className="flex items-center justify-between px-3 py-2 rounded-lg bg-slate-900/60 border border-slate-800/80 text-xs">
-                  <div className="flex items-center gap-2 text-slate-300">
-                    <span className="text-slate-500 font-medium">Secondary ICE:</span>
-                    <span className="font-semibold text-slate-200">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-2 px-3 py-2 rounded-lg bg-slate-900/60 border border-slate-800/80 text-xs">
+                  <div className="flex items-center gap-2 text-slate-300 min-w-0">
+                    <span className="text-slate-500 font-medium flex-shrink-0">Secondary ICE:</span>
+                    <span className="font-semibold text-slate-200 truncate">
                       {cleanName(secondaryContact.name)} ({secondaryContact.relationship})
                     </span>
                   </div>
                   <a
                     href={`tel:${secondaryContact.phone.replace(/[^0-9+]/g, '')}`}
-                    className="text-emerald-400 hover:text-emerald-300 font-bold flex items-center gap-1 hover:underline"
+                    className="text-emerald-400 hover:text-emerald-300 font-bold flex items-center gap-1 hover:underline self-end sm:self-auto"
                   >
                     <PhoneCall size={12} />
                     <span>{secondaryContact.phone}</span>
