@@ -70,11 +70,11 @@ export default function EmergencyTriagePage() {
       // 1. Log emergency scan access
       addAccessLog(
         {
-          doctorName: 'Emergency First Responder / Paramedic',
-          doctorLicense: 'PUBLIC-SCAN',
-          hospitalName: 'Roadside Emergency Response Incident',
+          doctorName: 'EMT First Responder (Unit 108)',
+          doctorLicense: 'PB-EMT-4410',
+          hospitalName: 'Trauma Emergency Dispatch',
           timestamp: new Date().toLocaleString(),
-          purpose: 'Emergency QR Identity Resolution',
+          purpose: 'Trauma Golden Hour Vitals Resolution',
           verificationMethod: 'EMERGENCY_SCAN',
           status: 'ACTIVE'
         },

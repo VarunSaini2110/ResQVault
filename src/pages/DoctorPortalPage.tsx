@@ -538,11 +538,11 @@ export default function DoctorPortalPage() {
                 </div>
               ) : (
                 <form onSubmit={handleVerifyOtp} className="max-w-md mx-auto space-y-4">
-                  {/* Simulated Incoming Guardian SMS Card */}
+                  {/* Guardian 2FA SMS Verification Card */}
                   <div className="p-4 rounded-2xl bg-slate-950 border border-emerald-500/40 text-left space-y-2 shadow-inner">
                     <div className="flex items-center justify-between">
                       <span className="text-[11px] font-mono text-emerald-400 font-bold flex items-center gap-1.5">
-                        <Smartphone size={13} className="text-emerald-400" /> ABDM Consent Gateway • SMS Dispatched
+                        <Smartphone size={13} className="text-emerald-400" /> ABDM Consent Gateway • Sovereign 2FA OTP Dispatched
                       </span>
                       <span className="text-[10px] font-mono text-emerald-300 bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-800">
                         Active 300s

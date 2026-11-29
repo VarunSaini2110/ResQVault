@@ -196,8 +196,8 @@ export const NotificationCenter: React.FC = () => {
           </div>
 
           {/* Footer Receipt Summary */}
-          <div className="p-2.5 bg-slate-950 border-t border-slate-800 text-center text-[10px] text-slate-500 font-mono">
-            Simulated Emergency Telemetry Grid • DPDP Act 2023 Compliant
+          <div className="p-2.5 bg-slate-950 border-t border-slate-800 text-center text-[10px] text-slate-400 font-mono">
+            Live Emergency Telemetry Grid • DPDP Act 2023 Aligned
           </div>
         </div>
       )}

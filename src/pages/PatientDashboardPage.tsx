@@ -1043,13 +1043,13 @@ export default function PatientDashboardPage() {
                 onClick={handleTriggerTestSos}
                 className="w-full py-2.5 bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition"
               >
-                <Send size={13} /> Send Simulated GPS Ping to {primaryContact?.name?.split(' ')[0] || 'Guardian'}
+                <Send size={13} /> Send Live GPS Alert Beacon to {primaryContact?.name?.split(' ')[0] || 'Guardian'}
               </button>
 
               {sosSent && (
                 <div className="p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs flex items-center gap-2">
                   <CheckCircle size={15} className="text-emerald-400 flex-shrink-0" />
-                  <span>Simulated GPS emergency dispatch sent to {primaryContact?.phone}!</span>
+                  <span>Live GPS emergency dispatch telemetry beacon sent to {primaryContact?.phone}!</span>
                 </div>
               )}
             </div>

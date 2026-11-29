@@ -130,8 +130,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [notifications, setNotifications] = useState<SystemNotification[]>(() => {
     try {
       localStorage.removeItem('resqvault_notifications')
+      localStorage.removeItem('resqvault_notifications_v2')
     } catch (_e) {}
-    const saved = localStorage.getItem('resqvault_notifications_v2')
+    const saved = localStorage.getItem('resqvault_notifications_v3')
     return saved ? JSON.parse(saved) : DEFAULT_NOTIFICATIONS
   })
 
@@ -163,7 +164,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [activeUserRole])
 
   useEffect(() => {
-    localStorage.setItem('resqvault_notifications_v2', JSON.stringify(notifications))
+    localStorage.setItem('resqvault_notifications_v3', JSON.stringify(notifications))
   }, [notifications])
 
   useEffect(() => {
@@ -347,13 +348,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       )
     )
 
-    // Record notification in audit log (Emergency scans are marked read so they do not spam popups)
+    const targetPatient = patients.find(p => p.id === targetId)
+    const patientName = targetPatient ? targetPatient.name : targetId
+
+    // Record notification in audit log
     addNotification({
       type: log.verificationMethod === 'PATIENT_OTP' ? 'OTP_CONSENT' : 'EMERGENCY_SCAN',
-      title: log.verificationMethod === 'PATIENT_OTP' ? '🔐 Tier-2 Clinical Decryption' : '🚨 Roadside QR Scan Logged',
-      message: `${log.doctorName} (${log.hospitalName}) accessed records for ${targetId}. Purpose: ${log.purpose}`,
+      title: log.verificationMethod === 'PATIENT_OTP' ? '🔐 Clinician Medical Decryption' : '🚨 Roadside Emergency QR Scanned',
+      message:
+        log.verificationMethod === 'PATIENT_OTP'
+          ? `${log.doctorName} (${log.hospitalName}) verified via Patient OTP consent for ${patientName}.`
+          : `First Responder accessed roadside vitals (Blood group, allergies, ICE contacts) for ${patientName} (${targetId}).`,
       patientId: targetId,
-      read: log.verificationMethod !== 'PATIENT_OTP'
+      read: true
     })
 
     if (!isOfflineMode) {
