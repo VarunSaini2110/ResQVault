@@ -84,7 +84,7 @@ export default function LandingPage() {
               className="px-6 py-3 bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-800 hover:border-slate-700 rounded-xl text-sm font-semibold flex items-center gap-2 transition"
             >
               <CreditCard size={16} className="text-emerald-400" />
-              <span>Patient Health Vault</span>
+              <span>My QR Card & Profile</span>
             </Link>
           </div>
         </div>
@@ -387,7 +387,7 @@ export default function LandingPage() {
               Doctor Portal
             </Link>
             <Link to="/dashboard" className="hover:text-white transition-colors">
-              Patient Vault
+              My QR Card
             </Link>
             <Link to="/architecture" className="hover:text-white transition-colors">
               Security Architecture

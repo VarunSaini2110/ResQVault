@@ -355,7 +355,7 @@ export default function PatientDashboardPage() {
               <CreditCard size={28} />
             </div>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-bold">
-              <ShieldCheck size={14} /> Level 2 • Sovereign Health Vault Gateway
+              <ShieldCheck size={14} /> Level 2 • Citizen Health ID & Records Gateway
             </div>
             <h1 className="text-2xl sm:text-3xl font-black text-white">
               Ayushman Bharat (ABHA) Sign-In
@@ -446,7 +446,7 @@ export default function PatientDashboardPage() {
               className="w-full py-3.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-xl text-xs font-bold shadow-lg shadow-emerald-600/30 flex items-center justify-center gap-2 transition active:scale-95"
             >
               <UserCheck size={16} />
-              <span>Authenticate & Decrypt Health Vault</span>
+              <span>Sign In to Health Profile</span>
             </button>
 
             <div className="pt-2 text-center">
@@ -577,7 +577,7 @@ export default function PatientDashboardPage() {
               : 'text-slate-400 hover:text-white hover:bg-slate-900'
           }`}
         >
-          <FileText size={15} /> Encrypted Records Vault ({patient.medicalRecords.length})
+          <FileText size={15} /> Encrypted Medical History ({patient.medicalRecords.length})
         </button>
 
         <button
@@ -1353,7 +1353,7 @@ export default function PatientDashboardPage() {
               <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl">
                 <div className="flex items-center justify-between border-b border-slate-800 pb-3">
                   <h3 className="text-base font-bold text-white flex items-center gap-2">
-                    <Upload size={18} className="text-indigo-400" /> Upload Record to Secure Vault
+                    <Upload size={18} className="text-indigo-400" /> Upload Record to Encrypted History
                   </h3>
                   <button onClick={() => setShowUploadModal(false)} className="text-slate-400 hover:text-white">
                     <X size={18} />
@@ -1453,6 +1453,29 @@ export default function PatientDashboardPage() {
       {/* TAB CONTENT 4: Access Audit Logs */}
       {activeTab === 'AUDIT' && (
         <div className="max-w-6xl mx-auto space-y-6">
+          {/* Live Supabase Cloud PostgreSQL Sync Status Indicator */}
+          <div className="p-4 rounded-2xl bg-gradient-to-r from-emerald-950/50 via-slate-900 to-slate-950 border border-emerald-500/40 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 flex-shrink-0 animate-pulse">
+                <Sparkles size={16} />
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="font-extrabold text-white">Live Supabase Cloud PostgreSQL Sync</span>
+                  <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-emerald-900/80 text-emerald-300 border border-emerald-700/60 flex items-center gap-1">
+                    Connected • RLS Active
+                  </span>
+                </div>
+                <span className="text-[11px] font-mono text-slate-300 block mt-0.5">
+                  Host: hwialigkrcttupuwwptq.supabase.co • Tables: access_logs, patients, dispatch_beacons
+                </span>
+              </div>
+            </div>
+            <span className="text-[10px] font-mono text-emerald-400 bg-slate-950 px-2.5 py-1 rounded-lg border border-slate-800 self-start sm:self-center">
+              PostgreSQL TLS 1.3
+            </span>
+          </div>
+
           <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-4">
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div>

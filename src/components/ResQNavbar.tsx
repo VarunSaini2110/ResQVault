@@ -102,7 +102,7 @@ export default function ResQNavbar() {
             }`}
           >
             <CreditCard size={13} className={isDashboard ? 'text-white' : 'text-emerald-400'} />
-            <span>Vault</span>
+            <span>QR Card</span>
           </Link>
         </nav>
 
@@ -161,7 +161,7 @@ export default function ResQNavbar() {
           }`}
         >
           <CreditCard size={15} />
-          <span>Vault</span>
+          <span>QR Card</span>
         </Link>
       </nav>
     </header>
