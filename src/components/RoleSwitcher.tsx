@@ -5,7 +5,8 @@ import {
   UserCheck,
   ChevronDown,
   Check,
-  Shield
+  Shield,
+  RotateCcw
 } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import type { UserRole } from '../types'
@@ -156,7 +157,7 @@ export const RoleSwitcher: React.FC = () => {
             })}
           </div>
 
-          <div className="p-2 border-t border-slate-800/80 bg-slate-900/60">
+          <div className="p-2 border-t border-slate-800/80 bg-slate-900/60 space-y-1.5">
             <button
               onClick={() => {
                 setIsOpen(false)
@@ -165,6 +166,24 @@ export const RoleSwitcher: React.FC = () => {
               className="w-full py-2 bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700/80 rounded-xl text-[11px] font-semibold flex items-center justify-center gap-1.5 transition active:scale-95 shadow-sm"
             >
               <span>🔑 Sign In with Doctor / Patient Credentials →</span>
+            </button>
+
+            <button
+              onClick={() => {
+                if (confirm('Reset demo data to default patient profiles?')) {
+                  localStorage.removeItem('resqvault_patients_v2')
+                  localStorage.removeItem('resqvault_active_id')
+                  localStorage.removeItem('resqvault_patient')
+                  localStorage.removeItem('resqvault_doctor_auth')
+                  localStorage.removeItem('resqvault_patient_auth')
+                  localStorage.removeItem('resqvault_notifications')
+                  window.location.reload()
+                }
+              }}
+              className="w-full py-1 text-slate-500 hover:text-slate-300 text-[10px] font-mono flex items-center justify-center gap-1 transition"
+            >
+              <RotateCcw size={11} />
+              <span>Reset Demo Test Profiles</span>
             </button>
           </div>
 

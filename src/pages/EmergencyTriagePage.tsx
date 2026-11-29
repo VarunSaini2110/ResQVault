@@ -189,7 +189,7 @@ Authenticated via ResQVault Level-1 Emergency Public Layer`
   }
 
   return (
-    <div className="min-h-screen bg-[#070b12] text-slate-100 flex flex-col justify-start p-3 sm:p-6 md:p-8 font-sans">
+    <div className="min-h-screen bg-[#070b12] text-slate-100 flex flex-col justify-start p-3 sm:p-6 md:p-8 font-sans pb-28 md:pb-8">
       <div className="max-w-2xl mx-auto w-full space-y-4">
         
         {/* Top Clinical Header Bar */}

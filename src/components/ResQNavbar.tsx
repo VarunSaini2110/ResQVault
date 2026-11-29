@@ -125,11 +125,11 @@ export default function ResQNavbar() {
           {/* Full Persona Switcher */}
           <RoleSwitcher />
 
-          {/* Reset Demo Data Button */}
+          {/* Reset Demo Data Button (Cleanly tucked into dropdown on mobile, visible on desktop) */}
           <button
             onClick={handleResetData}
             title="Reset demo data"
-            className="flex items-center gap-1 p-2 bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-slate-200 border border-slate-800 rounded-lg text-xs transition-colors flex-shrink-0"
+            className="hidden sm:flex items-center gap-1 p-2 bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-slate-200 border border-slate-800 rounded-lg text-xs transition-colors flex-shrink-0"
           >
             <RotateCcw size={13} />
           </button>
