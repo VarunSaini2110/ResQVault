@@ -8,20 +8,30 @@ export const ToastNotification: React.FC = () => {
   const { notifications, markNotificationAsRead } = useApp()
   const [activeToast, setActiveToast] = useState<SystemNotification | null>(null)
   const location = useLocation()
+  const isInitialMount = React.useRef(true)
+  const prevCountRef = React.useRef(notifications.length)
 
-  // Trigger toast whenever a new unread notification arrives
+  // Only trigger toast for NEW notifications triggered by explicit actions during the active session
   useEffect(() => {
-    if (notifications.length > 0) {
+    if (isInitialMount.current) {
+      isInitialMount.current = false
+      prevCountRef.current = notifications.length
+      return
+    }
+
+    if (notifications.length > prevCountRef.current) {
       const newest = notifications[0]
-      if (!newest.read) {
+      // Don't toast background emergency scans if already on the emergency page
+      if (!(location.pathname.startsWith('/emergency') && newest.type === 'EMERGENCY_SCAN')) {
         setActiveToast(newest)
         const timer = setTimeout(() => {
           setActiveToast(null)
-        }, 7000)
+        }, 4500)
         return () => clearTimeout(timer)
       }
     }
-  }, [notifications])
+    prevCountRef.current = notifications.length
+  }, [notifications, location.pathname])
 
   if (!activeToast) return null
 

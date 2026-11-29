@@ -106,7 +106,7 @@ interface AppContextType {
   // Real-Time Notification Center
   notifications: SystemNotification[]
   unreadNotificationsCount: number
-  addNotification: (notification: Omit<SystemNotification, 'id' | 'timestamp' | 'read'>) => void
+  addNotification: (notification: Omit<SystemNotification, 'id' | 'timestamp' | 'read'> & { read?: boolean }) => void
   markNotificationAsRead: (id: string) => void
   clearAllNotifications: () => void
 
@@ -295,12 +295,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }
 
-  const addNotification = (notif: Omit<SystemNotification, 'id' | 'timestamp' | 'read'>) => {
+  const addNotification = (notif: Omit<SystemNotification, 'id' | 'timestamp' | 'read'> & { read?: boolean }) => {
     const newNotif: SystemNotification = {
       ...notif,
       id: `notif-${Date.now()}`,
       timestamp: 'Just now',
-      read: false
+      read: notif.read !== undefined ? notif.read : false
     }
     setNotifications(prev => [newNotif, ...prev])
   }
@@ -353,12 +353,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       )
     )
 
-    // Trigger toast notification
+    // Record notification in audit log (Emergency scans are marked read so they do not spam popups)
     addNotification({
       type: log.verificationMethod === 'PATIENT_OTP' ? 'OTP_CONSENT' : 'EMERGENCY_SCAN',
       title: log.verificationMethod === 'PATIENT_OTP' ? '🔐 Tier-2 Clinical Decryption' : '🚨 Roadside QR Scan Logged',
       message: `${log.doctorName} (${log.hospitalName}) accessed records for ${targetId}. Purpose: ${log.purpose}`,
-      patientId: targetId
+      patientId: targetId,
+      read: log.verificationMethod !== 'PATIENT_OTP'
     })
 
     if (!isOfflineMode) {

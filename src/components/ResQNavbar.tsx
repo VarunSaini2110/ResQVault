@@ -5,7 +5,8 @@ import {
   CreditCard,
   RotateCcw,
   Heart,
-  LayoutGrid
+  LayoutGrid,
+  LogIn
 } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { NotificationCenter } from './NotificationCenter'
@@ -13,7 +14,7 @@ import { RoleSwitcher } from './RoleSwitcher'
 
 export default function ResQNavbar() {
   const location = useLocation()
-  const { patient } = useApp()
+  const { patient, openAuthModal } = useApp()
 
   const handleResetData = () => {
     if (confirm('Reset demo data to default patient profiles?')) {
@@ -107,11 +108,21 @@ export default function ResQNavbar() {
         </nav>
 
         {/* Right Controls - Minimal, Pristine, Zero Overflow */}
-        <div className="flex items-center gap-2.5 flex-shrink-0">
+        <div className="flex items-center gap-2 flex-shrink-0">
+          {/* Sign In / Login Gateway */}
+          <button
+            onClick={() => openAuthModal('DOCTOR')}
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700/80 transition-colors shadow-sm flex-shrink-0"
+            title="Sign In with Doctor or Patient Credentials"
+          >
+            <LogIn size={13} className="text-sky-400" />
+            <span className="hidden sm:inline">Sign In</span>
+          </button>
+
           {/* Real-Time Notification Center */}
           <NotificationCenter />
 
-          {/* Full RBAC Persona Switcher */}
+          {/* Full Persona Switcher */}
           <RoleSwitcher />
 
           {/* Reset Demo Data Button */}

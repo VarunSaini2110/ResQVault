@@ -24,7 +24,7 @@ interface RoleOption {
 }
 
 export const RoleSwitcher: React.FC = () => {
-  const { currentRole, switchUserRole, patient } = useApp()
+  const { currentRole, switchUserRole, patient, openAuthModal } = useApp()
   const [isOpen, setIsOpen] = useState(false)
   const dropdownRef = useRef<HTMLDivElement>(null)
   const navigate = useNavigate()
@@ -100,14 +100,19 @@ export const RoleSwitcher: React.FC = () => {
 
       {/* Dropdown Menu */}
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-72 sm:w-80 bg-slate-950 border border-slate-800 rounded-2xl shadow-2xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-          <div className="p-3 border-b border-slate-800/80 bg-slate-900/60 flex items-center justify-between">
-            <div className="flex items-center gap-1.5 text-xs font-bold text-white uppercase tracking-wider">
-              <Shield size={13} className="text-red-400" />
-              <span>RBAC Identity Selector</span>
+        <div className="absolute right-0 mt-2 w-80 bg-slate-950 border border-slate-800 rounded-2xl shadow-2xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+          <div className="p-3 border-b border-slate-800/80 bg-slate-900/80 flex items-center justify-between">
+            <div>
+              <div className="flex items-center gap-1.5 text-xs font-bold text-white uppercase tracking-wider">
+                <Shield size={13} className="text-red-400" />
+                <span>Evaluator Role Switcher</span>
+              </div>
+              <p className="text-[10px] text-slate-400 mt-0.5">
+                Switch perspective to test access permissions:
+              </p>
             </div>
             <span className="text-[10px] font-mono text-slate-400 px-1.5 py-0.5 rounded bg-slate-800">
-              3 Portals
+              3 Roles
             </span>
           </div>
 
@@ -149,6 +154,18 @@ export const RoleSwitcher: React.FC = () => {
                 </button>
               )
             })}
+          </div>
+
+          <div className="p-2 border-t border-slate-800/80 bg-slate-900/60">
+            <button
+              onClick={() => {
+                setIsOpen(false)
+                openAuthModal('DOCTOR')
+              }}
+              className="w-full py-2 bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700/80 rounded-xl text-[11px] font-semibold flex items-center justify-center gap-1.5 transition active:scale-95 shadow-sm"
+            >
+              <span>🔑 Sign In with Doctor / Patient Credentials →</span>
+            </button>
           </div>
 
           <div className="p-2 border-t border-slate-800 bg-slate-950 text-center text-[10px] text-slate-500 font-mono">
