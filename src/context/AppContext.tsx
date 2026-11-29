@@ -12,8 +12,7 @@ import { ALL_PATIENTS, MOCK_DOCTOR } from '../data/mockData'
 import {
   registerPatientBackend,
   updatePatientBackend,
-  logAccessEventBackend,
-  fetchUsersBackend
+  logAccessEventBackend
 } from '../lib/api'
 import {
   syncPatientToSupabase,
@@ -146,7 +145,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return saved ? JSON.parse(saved) : MOCK_DOCTOR
   })
 
-  const [usersList, setUsersList] = useState<UserAccount[]>(DEFAULT_USERS)
+  const [usersList] = useState<UserAccount[]>(DEFAULT_USERS)
   const [activeUserRole, setActiveUserRole] = useState<UserRole>(() => {
     const saved = localStorage.getItem('resqvault_user_role')
     return (saved as UserRole) || 'CIVILIAN_PATIENT'
@@ -200,15 +199,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     localStorage.setItem('resqvault_patient_auth', String(isPatientAuthenticated))
   }, [isPatientAuthenticated])
 
-  // Try fetching synced users from backend SQLite
+  // Synchronize patient records directly from Supabase Cloud PostgreSQL
   useEffect(() => {
     if (!isOfflineMode) {
-      fetchUsersBackend().then(backendUsers => {
-        if (backendUsers && Array.isArray(backendUsers) && backendUsers.length > 0) {
-          setUsersList(backendUsers)
-        }
-      }).catch(() => {})
-
       fetchSupabasePatients().then(cloudPatients => {
         if (cloudPatients && Array.isArray(cloudPatients) && cloudPatients.length > 0) {
           setPatients(prev =>
