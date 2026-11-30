@@ -29,7 +29,8 @@ import {
   Paperclip,
   CheckCircle2,
   Image as ImageIcon,
-  RotateCw
+  RotateCw,
+  ChevronRight
 } from 'lucide-react'
 import { SAMPLE_CT_SCAN_SVG, SAMPLE_SURGERY_LAPAROSCOPY_SVG } from '../utils/medicalScans'
 import {
@@ -53,8 +54,6 @@ export default function PatientDashboardPage() {
     patient,
     updatePatientVitals,
     addMedicalRecord,
-    allPatients,
-    switchPatient,
     isPatientAuthenticated,
     loginPatient,
     logoutPatient,
@@ -682,7 +681,7 @@ export default function PatientDashboardPage() {
             </button>
 
             {/* Subtle Demo Quick-Fill for Evaluator */}
-            <div className="pt-2 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-400">
+            <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between gap-2 text-[11px] text-slate-400">
               <button
                 type="button"
                 onClick={() => {
@@ -691,20 +690,33 @@ export default function PatientDashboardPage() {
                   setIsOtpSent(true)
                   setLoginSuccessNotice('💡 Evaluator quick-demo fill applied (Test Key: 482910)')
                 }}
-                className="hover:text-emerald-400 underline transition"
+                className="hover:text-emerald-400 underline transition text-left"
               >
                 💡 Evaluator quick-demo fill: Varun Saini (varun2319.be23@chitkara.edu.in)
               </button>
-
-              <button
-                type="button"
-                onClick={() => setShowCreatePatientModal(true)}
-                className="text-emerald-400 hover:text-emerald-300 font-bold transition"
-              >
-                + Register New Profile from Scratch →
-              </button>
             </div>
           </form>
+
+          {/* Dedicated New Patient Registration Card */}
+          <div className="p-4 rounded-2xl bg-gradient-to-r from-emerald-950/40 via-slate-900 to-slate-950 border border-emerald-500/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs shadow-lg">
+            <div className="space-y-0.5">
+              <div className="font-bold text-white flex items-center gap-1.5">
+                <UserCheck size={15} className="text-emerald-400" />
+                <span>New to ResQVault?</span>
+              </div>
+              <p className="text-[11px] text-slate-400">
+                Register a new profile and generate an instant Emergency QR Code with zero login.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowCreatePatientModal(true)}
+              className="w-full sm:w-auto px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-md shadow-emerald-950/60 flex-shrink-0 active:scale-95"
+            >
+              <span>+ Register New Profile</span>
+              <ChevronRight size={13} />
+            </button>
+          </div>
 
           {/* Security Note */}
           <div className="p-3 bg-slate-950 border border-slate-800 rounded-xl text-[11px] text-slate-400 flex items-center justify-between">
@@ -715,6 +727,16 @@ export default function PatientDashboardPage() {
 
         {/* Modal rendered here so unauthenticated user can register */}
         {renderCreatePatientModal()}
+
+        {/* Floating Toast Notification */}
+        {toastMessage && (
+          <div className="fixed bottom-6 right-6 z-50 bg-slate-900 border border-emerald-500/50 text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 animate-fade-in backdrop-blur-md">
+            <div className="w-7 h-7 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center flex-shrink-0">
+              <CheckCircle size={16} />
+            </div>
+            <span className="text-xs font-semibold">{toastMessage}</span>
+          </div>
+        )}
       </div>
     )
   }
@@ -741,35 +763,29 @@ export default function PatientDashboardPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          {/* Quick Patient Case Switcher */}
-          <div className="flex items-center gap-1.5 bg-slate-950 border border-slate-800 rounded-xl p-1 text-xs">
-            {allPatients.map(p => (
-              <button
-                key={p.id}
-                onClick={() => switchPatient(p.id)}
-                className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition ${
-                  patient.id === p.id
-                    ? 'bg-indigo-600 text-white font-bold'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                {p.name.replace(/^(Dr\.|Col\.)\s*/, '').split(' ')[0]}
-              </button>
-            ))}
+          {/* Sovereign Vault Verification Badge */}
+          <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-950 border border-slate-800 rounded-xl text-xs">
+            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+            <span className="text-slate-400">Sovereign Vault:</span>
+            <span className="text-white font-bold">{patient.name}</span>
+            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-800/80 font-semibold">
+              DPDP §4 Aligned
+            </span>
           </div>
 
           <button
             onClick={() => setShowCreatePatientModal(true)}
             className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/40 rounded-xl text-xs font-semibold transition"
+            title="Register a family dependent or generate a new emergency QR card"
           >
             <Plus size={13} />
-            <span className="hidden sm:inline">Register New Person</span>
+            <span>+ Add Family Member / New ID</span>
           </button>
 
           <button
             onClick={logoutPatient}
             className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-950 hover:bg-red-950/40 text-slate-400 hover:text-red-300 border border-slate-800 hover:border-red-500/40 rounded-xl text-xs font-semibold transition"
-            title="Sign out of patient vault"
+            title="Sign out of sovereign vault"
           >
             <LogOut size={13} />
             <span>Sign Out</span>
