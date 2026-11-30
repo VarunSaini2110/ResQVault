@@ -66,6 +66,9 @@ export default function PatientDashboardPage() {
   const [inputAbha, setInputAbha] = useState('')
   const [inputOtp, setInputOtp] = useState('')
   const [isOtpSent, setIsOtpSent] = useState(false)
+  const [loginError, setLoginError] = useState('')
+  const [isSendingLoginOtp, setIsSendingLoginOtp] = useState(false)
+  const [loginSuccessNotice, setLoginSuccessNotice] = useState('')
   const [activeTab, setActiveTab] = useState<'CARD' | 'VITALS' | 'RECORDS' | 'AUDIT'>('CARD')
   const [cardTheme, setCardTheme] = useState<'OBSIDIAN' | 'CRIMSON' | 'COBALT' | 'HAZARD_YELLOW' | 'PRINT_WHITE'>('OBSIDIAN')
   const [cardFormat, setCardFormat] = useState<'WALLET' | 'STICKER' | 'LOCKSCREEN'>('WALLET')
@@ -363,10 +366,6 @@ export default function PatientDashboardPage() {
 
   // If Patient is not authenticated, show in-page ABHA Sovereign Patient Gateway
   if (!isPatientAuthenticated) {
-    const [loginError, setLoginError] = useState('')
-    const [isSendingLoginOtp, setIsSendingLoginOtp] = useState(false)
-    const [loginSuccessNotice, setLoginSuccessNotice] = useState('')
-
     const handleSendOtp = async () => {
       if (!inputAbha.trim()) return
       setLoginError('')
