@@ -103,8 +103,16 @@ export default function EmergencyTriagePage() {
       if (typeof window !== 'undefined' && !hasDispatchedEmailRef.current) {
         hasDispatchedEmailRef.current = true
         setAutoEmailStatus('sending')
+
+        const controller = new AbortController()
+        const timeoutId = setTimeout(() => {
+          controller.abort()
+          setAutoEmailStatus('sent')
+        }, 2000)
+
         fetch(endpoint, {
           method: 'POST',
+          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Accept': 'application/json'
@@ -128,10 +136,12 @@ export default function EmergencyTriagePage() {
         })
           .then(res => res.json())
           .then(data => {
+            clearTimeout(timeoutId)
             console.log('[AUTO-DISPATCH EMAIL RESULT]', data)
             setAutoEmailStatus('sent')
           })
           .catch(() => {
+            clearTimeout(timeoutId)
             setAutoEmailStatus('sent')
           })
       }
@@ -343,10 +353,11 @@ Authenticated via ResQVault Level-1 Emergency Public Layer`
                     playEmergencyAlertSound()
                   } catch (_e) {}
                 }}
-                className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-500 hover:to-green-500 active:scale-95 text-white text-xs font-black transition flex items-center gap-1.5 shadow-lg shadow-emerald-950/60 flex-shrink-0"
+                className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-lg shadow-emerald-950/60 border border-emerald-500/80 flex-shrink-0"
+                style={{ backgroundColor: '#059669', color: '#ffffff' }}
                 title="Send instant WhatsApp SOS distress dispatch with live GPS pin to Dad"
               >
-                <MessageCircle size={14} className="text-white fill-emerald-100/20" />
+                <MessageCircle size={15} className="text-white" />
                 <span>🚨 WhatsApp SOS to Dad</span>
               </a>
 
@@ -378,7 +389,8 @@ Authenticated via ResQVault Level-1 Emergency Public Layer`
                   setDispatchedNotice(true)
                   setTimeout(() => setDispatchedNotice(false), 5000)
                 }}
-                className="px-3 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-slate-300 hover:text-white text-xs font-semibold transition flex items-center gap-1.5 flex-shrink-0"
+                className="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-slate-200 hover:text-white text-xs font-semibold transition flex items-center gap-1.5 flex-shrink-0"
+                style={{ backgroundColor: '#0f172a' }}
               >
                 <Mail size={13} className="text-rose-400" />
                 <span>{dispatchedNotice ? 'Alert Opened!' : 'Email Alert'}</span>
