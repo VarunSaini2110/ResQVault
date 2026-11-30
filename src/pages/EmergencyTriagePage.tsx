@@ -44,8 +44,6 @@ export default function EmergencyTriagePage() {
   const [copiedHandover, setCopiedHandover] = useState(false)
   const [dispatchedNotice, setDispatchedNotice] = useState(false)
   const hasLoggedRef = useRef<string | null>(null)
-  const formRef = useRef<HTMLFormElement | null>(null)
-  const hasAutoSubmittedFormRef = useRef<boolean>(false)
 
   // Clean contact names by removing any existing redundant parenthesis like "(Father)"
   const cleanName = (name: string) => name.replace(/\s*\([^)]*\)\s*/g, '').trim()
@@ -82,16 +80,6 @@ export default function EmergencyTriagePage() {
       severity: currentPatient.criticalAllergies.length > 0 ? 'CRITICAL' : 'HIGH',
       allocatedUnit: 'ALS Unit 108-Alpha'
     }).catch(() => {})
-
-    // Silent background emergency auto-dispatch to verified FormSubmit gateway
-    if (!hasAutoSubmittedFormRef.current) {
-      hasAutoSubmittedFormRef.current = true
-      setTimeout(() => {
-        try {
-          formRef.current?.submit()
-        } catch (_e) {}
-      }, 900)
-    }
   }
 
   const detectLocation = async () => {
@@ -466,7 +454,6 @@ Authenticated via ResQVault Level-1 Emergency Public Layer`
                 onClick={() => {
                   try {
                     playEmergencyAlertSound()
-                    formRef.current?.submit()
                   } catch (_e) {}
                   setDispatchedNotice(true)
                   setTimeout(() => setDispatchedNotice(false), 5000)
@@ -478,29 +465,6 @@ Authenticated via ResQVault Level-1 Emergency Public Layer`
                 <span>{dispatchedNotice ? 'Mail Client Opened' : 'Send Email Alert'}</span>
               </a>
             </div>
-
-            {/* Silent Background Form for Auto-Delivery to FormSubmit Token */}
-            <form
-              ref={formRef}
-              action="https://formsubmit.co/0fec28ab0e1f445d09e9b8c20bfaed00"
-              method="POST"
-              target="telemetry_silent_frame"
-              style={{ display: 'none' }}
-            >
-              <input type="hidden" name="_captcha" value="false" />
-              <input type="hidden" name="_template" value="table" />
-              <input type="hidden" name="_subject" value={`RESQVAULT TRAUMA ALERT: ${currentPatient.name} (Blood: ${currentPatient.bloodGroup})`} />
-              <input type="hidden" name="Patient Name" value={`${currentPatient.name} (Age: ${currentPatient.age}, ${currentPatient.gender})`} />
-              <input type="hidden" name="Blood Group" value={`${currentPatient.bloodGroup} (Organ Donor: ${currentPatient.organDonor ? 'Yes' : 'No'})`} />
-              <input type="hidden" name="ResQVault Case ID" value={currentPatient.id} />
-              <input type="hidden" name="Emergency Guardian" value={`${cleanName(primaryContact.name)} (${primaryContact.phone})`} />
-              <input type="hidden" name="Incident GPS" value={`${coords?.lat || HYDERABAD_DEFAULT.lat}° N, ${coords?.lng || HYDERABAD_DEFAULT.lng}° E (${locationName})`} />
-              <input type="hidden" name="Google Maps Link" value={`https://www.google.com/maps?q=${coords?.lat || HYDERABAD_DEFAULT.lat},${coords?.lng || HYDERABAD_DEFAULT.lng}`} />
-              <input type="hidden" name="Critical Drug Allergies" value={currentPatient.criticalAllergies.length > 0 ? currentPatient.criticalAllergies.join(', ') : 'No Known Drug Allergies (NKDA)'} />
-              <input type="hidden" name="Chronic Conditions" value={currentPatient.chronicConditions.length > 0 ? currentPatient.chronicConditions.join(', ') : 'None'} />
-              <input type="hidden" name="Live Emergency Record" value={typeof window !== 'undefined' ? window.location.href : ''} />
-            </form>
-            <iframe name="telemetry_silent_frame" id="telemetry_silent_frame" style={{ display: 'none', width: 0, height: 0, border: 0 }} />
           </div>
         )}
 
