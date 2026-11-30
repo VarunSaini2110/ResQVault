@@ -20,12 +20,11 @@ dist-ssr
 *Repaired*.pptx
 pptx_enhanced_temp
 project_submission_ete/pptx_enhanced_temp
-project_submission_ete/*.py
-project_submission_ete/*.md
 netlify.toml
 
 # Legacy Scratch Scripts & Earlier Project Files
 generate_*.py
+!project_submission_ete/generate_report.py
 update_*.py
 CIE_*
 Abstract_*
