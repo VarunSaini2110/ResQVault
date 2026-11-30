@@ -20,7 +20,8 @@ import {
   UserCheck,
   Building2,
   LogOut,
-  Smartphone
+  Smartphone,
+  RotateCw
 } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import type { MedicalRecord } from '../types'
@@ -60,6 +61,8 @@ export default function DoctorPortalPage() {
   const [isConsentVerified, setIsConsentVerified] = useState(false)
   const [otpError, setOtpError] = useState('')
   const [sessionSeconds, setSessionSeconds] = useState(900) // 15-minute countdown
+  const [isResending, setIsResending] = useState(false)
+  const [resendNotice, setResendNotice] = useState(false)
 
   // Add new consultation record form state
   const [showAddModal, setShowAddModal] = useState(false)
@@ -179,6 +182,14 @@ export default function DoctorPortalPage() {
       const code = Math.floor(100000 + Math.random() * 900000).toString()
       setGeneratedOtp(code)
     }
+  }
+
+  const handleResendOtp = async () => {
+    setIsResending(true)
+    await handleRequestOtp()
+    setIsResending(false)
+    setResendNotice(true)
+    setTimeout(() => setResendNotice(false), 4000)
   }
 
   const handleVerifyOtp = async (e: React.FormEvent) => {
@@ -578,6 +589,18 @@ export default function DoctorPortalPage() {
                       className="w-full text-center text-2xl tracking-[0.3em] font-mono font-bold bg-slate-950 border border-indigo-500/60 rounded-xl py-3 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-inner"
                       autoFocus
                     />
+                    <div className="flex items-center justify-between text-xs text-slate-400 pt-1">
+                      <span>Didn't receive the email code?</span>
+                      <button
+                        type="button"
+                        onClick={handleResendOtp}
+                        disabled={isResending}
+                        className="text-indigo-400 hover:text-indigo-300 font-bold hover:underline flex items-center gap-1 transition disabled:opacity-50"
+                      >
+                        <RotateCw size={12} className={isResending ? 'animate-spin text-indigo-300' : ''} />
+                        <span>{resendNotice ? '✓ New OTP Sent!' : isResending ? 'Sending...' : 'Resend OTP'}</span>
+                      </button>
+                    </div>
                     {otpError && <p className="text-xs text-red-400 font-medium">{otpError}</p>}
                   </div>
 
