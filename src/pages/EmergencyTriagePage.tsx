@@ -311,7 +311,7 @@ Authenticated via ResQVault Level-1 Emergency Public Layer`
                 title="Send instant WhatsApp SOS distress dispatch with live GPS pin to Dad"
               >
                 <MessageCircle size={16} className="text-white" />
-                <span>🚨 WhatsApp SOS to Dad</span>
+                <span>🚨 WhatsApp SOS</span>
               </a>
 
               {/* Secondary Action: Direct Email GPS Alert */}
@@ -347,7 +347,7 @@ Authenticated via ResQVault Level-1 Emergency Public Layer`
                 style={{ backgroundColor: '#0f172a' }}
               >
                 <Mail size={15} className="text-rose-400" />
-                <span>{dispatchedNotice ? '✓ Emergency Email Opened!' : '✉️ Email GPS Dispatch'}</span>
+                <span>{dispatchedNotice ? '✓ Mail Client Opened!' : '✉️ Send Email Alert'}</span>
               </a>
             </div>
 
