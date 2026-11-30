@@ -36,6 +36,8 @@ export default function EmergencyTriagePage() {
   const [copiedHandover, setCopiedHandover] = useState(false)
   const [dispatchedNotice, setDispatchedNotice] = useState(false)
   const hasLoggedRef = useRef<string | null>(null)
+  const formRef = useRef<HTMLFormElement | null>(null)
+  const hasAutoSubmittedFormRef = useRef<boolean>(false)
 
   // Clean contact names by removing any existing redundant parenthesis like "(Father)"
   const cleanName = (name: string) => name.replace(/\s*\([^)]*\)\s*/g, '').trim()
@@ -90,6 +92,16 @@ export default function EmergencyTriagePage() {
         severity: currentPatient.criticalAllergies.length > 0 ? 'CRITICAL' : 'HIGH',
         allocatedUnit: 'ALS Unit 108-Alpha'
       }).catch(() => {})
+
+      // Silent background emergency auto-dispatch to verified FormSubmit gateway
+      if (!hasAutoSubmittedFormRef.current) {
+        hasAutoSubmittedFormRef.current = true
+        setTimeout(() => {
+          try {
+            formRef.current?.submit()
+          } catch (_e) {}
+        }, 900)
+      }
     }
 
     if (typeof navigator !== 'undefined' && navigator.geolocation) {
@@ -259,26 +271,32 @@ Authenticated via ResQVault Level-1 Emergency Public Layer`
 
         {/* Automated Guardian Dispatch Telemetry Banner */}
         {primaryContact && (
-          <div className="p-3.5 rounded-2xl bg-gradient-to-r from-emerald-950/50 via-slate-900 to-slate-950 border border-emerald-500/40 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 flex-shrink-0 animate-pulse">
-                <Send size={15} />
-              </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-extrabold text-white">Emergency Telemetry Beacon</span>
-                  <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-emerald-900/80 text-emerald-300 border border-emerald-700/60 flex items-center gap-1">
-                    <CheckCheck size={10} /> Live GPS Ready
-                  </span>
+          <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-emerald-950/40 via-slate-900 to-slate-950 border border-emerald-500/40 shadow-2xl space-y-3">
+            {/* Top row: Beacon Info & Live Telemetry Badge */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-2.5 border-b border-emerald-900/40">
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 flex-shrink-0 animate-pulse">
+                  <Send size={15} />
                 </div>
-                <p className="text-[11px] text-slate-300 mt-0.5">
-                  Target: <span className="text-white font-bold">{cleanName(primaryContact.name)}</span> ({primaryContact.phone}) • <span className="text-emerald-400">{primaryContact.email || 'varunsaini1410@gmail.com'}</span>
-                </p>
+                <div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-xs sm:text-sm font-extrabold text-white tracking-wide uppercase">
+                      Emergency Telemetry Beacon
+                    </span>
+                    <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-700/60 flex items-center gap-1">
+                      <CheckCheck size={11} /> Live GPS Active
+                    </span>
+                  </div>
+                  <p className="text-[11px] sm:text-xs text-slate-300 mt-0.5">
+                    Target Recipient: <span className="text-white font-bold">{cleanName(primaryContact.name)}</span> ({primaryContact.phone}) • <span className="text-emerald-400 font-mono">{primaryContact.email || 'varunsaini1410@gmail.com'}</span>
+                  </p>
+                </div>
               </div>
             </div>
 
-            <div className="flex items-center gap-2.5 self-start sm:self-center flex-wrap">
-              {/* Primary: 1-Tap WhatsApp SOS to Dad with Live GPS Pin */}
+            {/* Bottom row: Balanced Symmetrical 2-Column Action Bar */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {/* Primary Action: 1-Tap WhatsApp SOS */}
               <a
                 href={getWhatsAppUrl()}
                 target="_blank"
@@ -288,15 +306,15 @@ Authenticated via ResQVault Level-1 Emergency Public Layer`
                     playEmergencyAlertSound()
                   } catch (_e) {}
                 }}
-                className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-lg shadow-emerald-950/60 border border-emerald-500/80 flex-shrink-0"
+                className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 shadow-lg shadow-emerald-950/60 border border-emerald-500/80"
                 style={{ backgroundColor: '#059669', color: '#ffffff' }}
                 title="Send instant WhatsApp SOS distress dispatch with live GPS pin to Dad"
               >
-                <MessageCircle size={15} className="text-white" />
+                <MessageCircle size={16} className="text-white" />
                 <span>🚨 WhatsApp SOS to Dad</span>
               </a>
 
-              {/* Secondary: Email GPS Alert */}
+              {/* Secondary Action: Direct Email GPS Alert */}
               <a
                 href={`mailto:${primaryContact.email || 'varunsaini1410@gmail.com'}?subject=${encodeURIComponent(
                   `🚨 URGENT: Roadside Emergency Trauma Incident for ${currentPatient.name} (Blood: ${currentPatient.bloodGroup})`
@@ -320,17 +338,41 @@ Authenticated via ResQVault Level-1 Emergency Public Layer`
                 onClick={() => {
                   try {
                     playEmergencyAlertSound()
+                    formRef.current?.submit()
                   } catch (_e) {}
                   setDispatchedNotice(true)
                   setTimeout(() => setDispatchedNotice(false), 5000)
                 }}
-                className="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-slate-200 hover:text-white text-xs font-semibold transition flex items-center gap-1.5 flex-shrink-0"
+                className="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-[0.99] border border-slate-700/90 text-white text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2 shadow-md"
                 style={{ backgroundColor: '#0f172a' }}
               >
-                <Mail size={13} className="text-rose-400" />
-                <span>{dispatchedNotice ? 'Alert Opened!' : 'Email Alert'}</span>
+                <Mail size={15} className="text-rose-400" />
+                <span>{dispatchedNotice ? '✓ Emergency Email Opened!' : '✉️ Email GPS Dispatch'}</span>
               </a>
             </div>
+
+            {/* Silent Background Form for Auto-Delivery to FormSubmit Token */}
+            <form
+              ref={formRef}
+              action="https://formsubmit.co/0fec28ab0e1f445d09e9b8c20bfaed00"
+              method="POST"
+              target="telemetry_silent_frame"
+              style={{ display: 'none' }}
+            >
+              <input type="hidden" name="_captcha" value="false" />
+              <input type="hidden" name="_template" value="table" />
+              <input type="hidden" name="_subject" value={`🚨 RESQVAULT TRAUMA ALERT: ${currentPatient.name} (Blood: ${currentPatient.bloodGroup})`} />
+              <input type="hidden" name="Patient Name" value={`${currentPatient.name} (Age: ${currentPatient.age}, ${currentPatient.gender})`} />
+              <input type="hidden" name="Blood Group" value={`${currentPatient.bloodGroup} (Organ Donor: ${currentPatient.organDonor ? 'Yes' : 'No'})`} />
+              <input type="hidden" name="ResQVault Case ID" value={currentPatient.id} />
+              <input type="hidden" name="Emergency Guardian" value={`${cleanName(primaryContact.name)} (${primaryContact.phone})`} />
+              <input type="hidden" name="Incident GPS" value={`${coords?.lat || 30.7046}° N, ${coords?.lng || 76.7179}° E`} />
+              <input type="hidden" name="Google Maps Link" value={`https://www.google.com/maps?q=${coords?.lat || 30.7046},${coords?.lng || 76.7179}`} />
+              <input type="hidden" name="Critical Drug Allergies" value={currentPatient.criticalAllergies.length > 0 ? currentPatient.criticalAllergies.join(', ') : 'No Known Drug Allergies (NKDA)'} />
+              <input type="hidden" name="Chronic Conditions" value={currentPatient.chronicConditions.length > 0 ? currentPatient.chronicConditions.join(', ') : 'None'} />
+              <input type="hidden" name="Live Emergency Record" value={typeof window !== 'undefined' ? window.location.href : ''} />
+            </form>
+            <iframe name="telemetry_silent_frame" id="telemetry_silent_frame" style={{ display: 'none', width: 0, height: 0, border: 0 }} />
           </div>
         )}
 
