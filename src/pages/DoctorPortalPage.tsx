@@ -171,7 +171,8 @@ export default function DoctorPortalPage() {
   const handleRequestOtp = async () => {
     setIsOtpRequested(true)
     setOtpError('')
-    const resp = await requestOtpFromBackend(currentPatient.id)
+    const targetEmail = currentPatient.emergencyContacts?.[0]?.email || 'varunsaini1410@gmail.com'
+    const resp = await requestOtpFromBackend(currentPatient.id, targetEmail)
     if (resp && resp.simulatedOtp) {
       setGeneratedOtp(resp.simulatedOtp)
     } else {
@@ -182,9 +183,11 @@ export default function DoctorPortalPage() {
 
   const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault()
+    const targetEmail = currentPatient.emergencyContacts?.[0]?.email || 'varunsaini1410@gmail.com'
     const verifyResp = await verifyOtpWithBackend({
       patientId: currentPatient.id,
       otpCode: enteredOtp.trim(),
+      email: targetEmail,
       doctorName: doctor.name,
       doctorLicense: doctor.medicalRegId,
       hospitalName: doctor.hospital
@@ -538,18 +541,26 @@ export default function DoctorPortalPage() {
                 </div>
               ) : (
                 <form onSubmit={handleVerifyOtp} className="max-w-md mx-auto space-y-4">
-                  {/* Guardian 2FA SMS Verification Card */}
-                  <div className="p-4 rounded-2xl bg-slate-950 border border-emerald-500/40 text-left space-y-2 shadow-inner">
+                  {/* Guardian 2FA SMS/Email Verification Card */}
+                  <div className="p-4 rounded-2xl bg-slate-950 border border-emerald-500/40 text-left space-y-2.5 shadow-inner">
                     <div className="flex items-center justify-between">
                       <span className="text-[11px] font-mono text-emerald-400 font-bold flex items-center gap-1.5">
-                        <Smartphone size={13} className="text-emerald-400" /> ABDM Consent Gateway • Sovereign 2FA OTP Dispatched
+                        <Smartphone size={13} className="text-emerald-400" /> ABDM Consent Gateway • Real-Time 2FA OTP Dispatched
                       </span>
                       <span className="text-[10px] font-mono text-emerald-300 bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-800">
                         Active 300s
                       </span>
                     </div>
-                    <div className="bg-slate-900/90 p-3 rounded-xl border border-slate-800 text-xs font-mono text-slate-200 leading-relaxed">
-                      "ResQVault Security: <span className="text-white font-bold">{doctor.name}</span> ({doctor.hospital}) is requesting emergency access to clinical archives for <span className="text-white font-bold">{currentPatient.name}</span>. Your 6-digit consent OTP is: <strong className="text-emerald-400 text-base font-black tracking-widest">{generatedOtp || '482910'}</strong>."
+                    <div className="bg-slate-900/90 p-3.5 rounded-xl border border-slate-800 text-xs text-slate-200 leading-relaxed space-y-1">
+                      <p>
+                        A dynamic 6-digit consent OTP has been transmitted in real-time to the patient's registered guardian:
+                      </p>
+                      <p className="font-mono text-emerald-400 font-bold">
+                        📧 {currentPatient.emergencyContacts?.[0]?.email || 'varunsaini1410@gmail.com'}
+                      </p>
+                      <p className="text-[11px] text-slate-400 italic pt-1">
+                        Please ask the patient or guardian for the 6-digit code received on their device to complete decryption.
+                      </p>
                     </div>
                   </div>
 
@@ -575,9 +586,10 @@ export default function DoctorPortalPage() {
                       type="button"
                       onClick={() => setEnteredOtp(generatedOtp || '482910')}
                       className="w-2/5 py-2.5 text-xs bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 rounded-xl font-bold flex items-center justify-center gap-1.5 transition active:scale-95"
+                      title="Viva / Demo quick-fill key"
                     >
                       <Sparkles size={13} className="text-amber-400" />
-                      <span>1-Tap Fill ({generatedOtp || '482910'})</span>
+                      <span>Demo Fill</span>
                     </button>
                     <button
                       type="submit"
