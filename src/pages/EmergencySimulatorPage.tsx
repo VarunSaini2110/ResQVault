@@ -82,7 +82,7 @@ export default function EmergencySimulatorPage() {
       tag: '2FA PATIENT CONSENT',
       icon: <Unlock size={28} className="text-emerald-400" />,
       description:
-        'Dr. Gupta initiates a Decryption Consent Request. A 6-digit OTP is dispatched to the patient’s registered phone and accompanying family member. Upon verification, the encrypted medical history unlocks for 15 minutes.',
+        'Dr. Gupta initiates a Decryption Consent Request. An 8-digit OTP is dispatched to the patient’s registered phone and accompanying family member. Upon verification, the encrypted medical history unlocks for 15 minutes.',
       actionTitle: 'Prior Ultrasound Reveals Intact Organs',
       actionDetail:
         'Doctor views previous 2026 Abdominal CT Scan, confirming spleen and liver were intact, allowing surgeons to rule out pre-existing organ lacerations.',

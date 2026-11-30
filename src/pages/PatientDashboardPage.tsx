@@ -636,7 +636,7 @@ export default function PatientDashboardPage() {
       setIsSendingLoginOtp(false)
       if (res.success) {
         setIsOtpSent(true)
-        setLoginSuccessNotice(`✅ 6-Digit code dispatched to ${inputAbha.trim()}! Please check your email inbox.`)
+        setLoginSuccessNotice(`✅ 8-Digit code dispatched to ${inputAbha.trim()}! Please check your email inbox.`)
       } else {
         setLoginError(res.error || 'Failed to dispatch email OTP.')
       }
@@ -649,7 +649,7 @@ export default function PatientDashboardPage() {
 
       if (isOtpSent) {
         if (!inputOtp.trim()) {
-          setLoginError('Please enter the 6-digit code received in your email.')
+          setLoginError('Please enter the 8-digit code received in your email.')
           return
         }
         const res = await verifyRealEmailOtp(inputAbha.trim(), inputOtp.trim())
@@ -742,7 +742,7 @@ export default function PatientDashboardPage() {
                     maxLength={12}
                     value={inputOtp}
                     onChange={e => setInputOtp(e.target.value)}
-                    placeholder="Enter code from email"
+                    placeholder="Enter 8-digit code from email"
                     className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm text-white font-mono tracking-widest text-center focus:outline-none focus:border-emerald-500"
                     required
                   />

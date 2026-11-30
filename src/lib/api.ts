@@ -61,7 +61,7 @@ export async function requestOtpFromBackend(patientId: string, destinationEmail?
     simulatedOtp: dynamicCode,
     targetEmail,
     realEmailDispatched,
-    message: `Dynamic 6-digit consent OTP dispatched in real time to registered guardian email (${targetEmail}).`
+    message: `Dynamic 8-digit consent OTP dispatched in real time to registered guardian email (${targetEmail}).`
   }
 }
 

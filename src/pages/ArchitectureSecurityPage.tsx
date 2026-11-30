@@ -123,7 +123,7 @@ export default function ArchitectureSecurityPage() {
                   </div>
                   <h3 className="text-xl font-bold text-white">Ephemeral Clinical Vault Unlock</h3>
                   <p className="text-xs text-slate-300 leading-relaxed">
-                    Doctor clicks "Request Patient Consent OTP". An ephemeral 6-digit code is dispatched to the patient's phone/email. Upon entering the correct OTP, an ephemeral session token unlocks historical surgical reports, CT scans, and past prescriptions for exactly 15 minutes.
+                    Doctor clicks "Request Patient Consent OTP". An ephemeral 8-digit code is dispatched to the patient's phone/email. Upon entering the correct OTP, an ephemeral session token unlocks historical surgical reports, CT scans, and past prescriptions for exactly 15 minutes.
                   </p>
                   <div className="p-3.5 rounded-2xl bg-emerald-950/30 border border-emerald-500/30 text-xs text-emerald-200">
                     ⏱️ <strong>Auto-Revocation:</strong> When the 15-minute countdown elapses, the decryption token expires and patient records re-seal automatically.

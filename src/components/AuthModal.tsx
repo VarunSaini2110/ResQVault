@@ -73,7 +73,7 @@ export default function AuthModal() {
     setIsSendingOtp(false)
     if (res.success) {
       setIsPatientOtpSent(true)
-      setOtpSuccessMsg(`✅ 6-Digit code dispatched to ${patientIdInput.trim()}! Check your email inbox.`)
+      setOtpSuccessMsg(`✅ 8-Digit code dispatched to ${patientIdInput.trim()}! Check your email inbox.`)
     } else {
       setErrorMsg(res.error || 'Failed to dispatch email OTP.')
     }
@@ -89,7 +89,7 @@ export default function AuthModal() {
 
     if (isPatientOtpSent) {
       if (!patientOtp.trim()) {
-        setErrorMsg('Please enter the 6-digit OTP received in your email.')
+        setErrorMsg('Please enter the 8-digit OTP received in your email.')
         return
       }
       setIsVerifyingOtp(true)

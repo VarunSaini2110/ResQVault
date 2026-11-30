@@ -639,7 +639,7 @@ export default function DoctorPortalPage() {
                     <KeyRound size={17} /> Request 2FA Consent OTP
                   </button>
                   <p className="text-[11px] text-slate-500">
-                    6-digit dynamic OTP will be dispatched to patient / guardian mobile via National Health Authority Gateway.
+                    8-digit dynamic OTP will be dispatched to patient / guardian mobile via National Health Authority Gateway.
                   </p>
                 </div>
               ) : (
@@ -677,7 +677,7 @@ export default function DoctorPortalPage() {
                       maxLength={12}
                       value={enteredOtp}
                       onChange={e => setEnteredOtp(e.target.value.replace(/[^0-9a-zA-Z]/g, ''))}
-                      placeholder="e.g. 860763"
+                      placeholder="e.g. 86076312"
                       className="w-full text-center text-2xl tracking-[0.25em] font-mono font-bold bg-slate-950 border border-indigo-500/60 rounded-xl py-3 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-inner"
                       autoFocus
                     />
