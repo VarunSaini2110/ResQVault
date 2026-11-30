@@ -29,8 +29,10 @@ export default function AuthModal() {
   const [activeTab, setActiveTab] = useState<'DOCTOR' | 'PATIENT'>(authModalTab)
 
   // Doctor Form
+  const [docName, setDocName] = useState('')
   const [docLicense, setDocLicense] = useState('')
   const [docHospital, setDocHospital] = useState('')
+  const [docSpec, setDocSpec] = useState('')
 
   // Patient Form
   const [patientIdInput, setPatientIdInput] = useState('')
@@ -51,7 +53,12 @@ export default function AuthModal() {
       return
     }
     playAuthSuccessSound()
-    loginDoctor(docLicense.trim(), docHospital.trim())
+    loginDoctor(
+      docLicense.trim(),
+      docHospital.trim(),
+      docName.trim() || undefined,
+      docSpec.trim() || undefined
+    )
   }
 
   const handleSendPatientEmailOtp = async () => {
@@ -99,9 +106,11 @@ export default function AuthModal() {
     }
   }
 
-  const handleQuickDoctorFill = (license: string, hospital: string) => {
+  const handleQuickDoctorFill = (name: string, license: string, hospital: string, spec: string) => {
+    setDocName(name)
     setDocLicense(license)
     setDocHospital(hospital)
+    setDocSpec(spec)
   }
 
   return (
@@ -158,44 +167,75 @@ export default function AuthModal() {
 
         {/* Tab 1: Doctor Login */}
         {activeTab === 'DOCTOR' && (
-          <form onSubmit={handleDoctorSubmit} className="space-y-4">
+          <form onSubmit={handleDoctorSubmit} className="space-y-3.5">
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-                <KeyRound size={14} className="text-indigo-400" /> Medical Council Registration (MCI / NMC)
+                <UserCheck size={14} className="text-indigo-400" /> Physician Full Name & Degree
+              </label>
+              <input
+                type="text"
+                value={docName}
+                onChange={e => setDocName(e.target.value)}
+                placeholder="e.g. Dr. Sameer Gupta, MD"
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-indigo-500"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold text-slate-300 flex items-center justify-between">
+                <span className="flex items-center gap-1.5">
+                  <KeyRound size={14} className="text-indigo-400" /> Medical Council Registration (MCI / NMC)
+                </span>
+                <span className="text-[10px] font-mono text-slate-500">Required</span>
               </label>
               <input
                 type="text"
                 value={docLicense}
                 onChange={e => setDocLicense(e.target.value)}
-                placeholder="e.g. MCI-2018-8842 or DMC-9021"
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono"
+                placeholder="e.g. MCI-2018-8842 or NMC-9142"
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono"
                 required
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-                <Building2 size={14} className="text-indigo-400" /> Healthcare Provider / Hospital Affiliation
+              <label className="text-xs font-semibold text-slate-300 flex items-center justify-between">
+                <span className="flex items-center gap-1.5">
+                  <Building2 size={14} className="text-indigo-400" /> Healthcare Provider / Hospital Affiliation
+                </span>
+                <span className="text-[10px] font-mono text-slate-500">Required</span>
               </label>
               <input
                 type="text"
                 value={docHospital}
                 onChange={e => setDocHospital(e.target.value)}
-                placeholder="e.g. AIIMS Trauma Center, New Delhi"
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500"
+                placeholder="e.g. Apollo Super Speciality Hospital"
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-indigo-500"
                 required
               />
             </div>
 
-            {/* Subtle Demo Quick-Fill */}
-            <div className="pt-1 text-center">
-              <button
-                type="button"
-                onClick={() => handleQuickDoctorFill('MCI-2018-8842', 'AIIMS Trauma Center, New Delhi')}
-                className="text-[11px] text-slate-400 hover:text-indigo-400 underline transition"
-              >
-                💡 Quick-fill demo doctor: Dr. Sameer Gupta (MCI-2018-8842 • AIIMS Trauma Center)
-              </button>
+            {/* Quick Presets */}
+            <div className="pt-1 space-y-1.5">
+              <span className="text-[10px] text-slate-400 block font-semibold">Quick-fill verified practitioner:</span>
+              <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => handleQuickDoctorFill('Dr. Sameer Gupta, MD', 'MCI-2018-8842', 'Apollo Super Speciality Hospital', 'Emergency Trauma & Critical Care')}
+                  className="px-2 py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 text-left text-[10px] text-slate-300"
+                >
+                  <strong className="text-white block truncate">Dr. Sameer Gupta</strong>
+                  <span className="text-slate-500 font-mono">MCI-2018-8842</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleQuickDoctorFill('Dr. Varun Saini, MD', 'NMC-2023-9910', 'AIIMS Trauma Center, New Delhi', 'Emergency Medicine & Trauma')}
+                  className="px-2 py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 text-left text-[10px] text-slate-300"
+                >
+                  <strong className="text-white block truncate">Dr. Varun Saini</strong>
+                  <span className="text-slate-500 font-mono">NMC-2023-9910</span>
+                </button>
+              </div>
             </div>
 
             {errorMsg && (

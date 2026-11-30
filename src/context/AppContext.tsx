@@ -94,7 +94,7 @@ interface AppContextType {
   openAuthModal: (tab?: 'DOCTOR' | 'PATIENT') => void
   closeAuthModal: () => void
   isDoctorAuthenticated: boolean
-  loginDoctor: (license: string, hospital: string) => void
+  loginDoctor: (license: string, hospital: string, doctorName?: string, specialization?: string) => void
   logoutDoctor: () => void
   isPatientAuthenticated: boolean
   loginPatient: (idOrAbha: string) => void
@@ -179,6 +179,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     localStorage.setItem('resqvault_doctor_auth', String(isDoctorAuthenticated))
   }, [isDoctorAuthenticated])
+
+  useEffect(() => {
+    localStorage.setItem('resqvault_active_doctor', JSON.stringify(doctor))
+  }, [doctor])
 
   useEffect(() => {
     localStorage.setItem('resqvault_patient_auth', String(isPatientAuthenticated))
@@ -405,11 +409,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setIsAuthModalOpen(false)
   }
 
-  const loginDoctor = (license: string, hospital: string) => {
+  const loginDoctor = (license: string, hospital: string, doctorName?: string, specialization?: string) => {
     setDoctor(prev => ({
       ...prev,
-      medicalRegId: license,
-      hospital: hospital
+      name: doctorName?.trim() || prev.name,
+      medicalRegId: license.trim(),
+      hospital: hospital.trim(),
+      specialization: specialization?.trim() || prev.specialization
     }))
     setIsDoctorAuthenticated(true)
     setActiveUserRole('TRAUMA_DOCTOR')

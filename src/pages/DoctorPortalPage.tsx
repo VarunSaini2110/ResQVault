@@ -48,8 +48,10 @@ export default function DoctorPortalPage() {
   } = useApp()
 
   // In-page Doctor Login form state (Empty by default for realistic production entry)
+  const [inputDoctorName, setInputDoctorName] = useState('')
   const [inputLicense, setInputLicense] = useState('')
   const [inputHospital, setInputHospital] = useState('')
+  const [inputSpecialization, setInputSpecialization] = useState('')
 
   const [searchQuery, setSearchQuery] = useState('RQV-8821')
   const [activeCaseId, setActiveCaseId] = useState('RQV-8821')
@@ -278,7 +280,12 @@ export default function DoctorPortalPage() {
       e.preventDefault()
       if (!inputLicense.trim() || !inputHospital.trim()) return
       playAuthSuccessSound()
-      loginDoctor(inputLicense.trim(), inputHospital.trim())
+      loginDoctor(
+        inputLicense.trim(),
+        inputHospital.trim(),
+        inputDoctorName.trim() || undefined,
+        inputSpecialization.trim() || undefined
+      )
     }
 
     return (
@@ -294,7 +301,7 @@ export default function DoctorPortalPage() {
               <ShieldCheck size={13} /> National Medical Commission (NMC) • Level 2 Clinical Gateway
             </div>
             <h1 className="text-xl sm:text-3xl font-black text-white">
-              Physician & Surgeon Sign-In
+              Physician & Surgeon Sign-In / Register
             </h1>
             <p className="text-xs text-slate-400 max-w-md mx-auto leading-relaxed">
               Access to confidential clinical records, surgical archives, and CDSS drug interaction engines is restricted to verified medical practitioners.
@@ -312,40 +319,123 @@ export default function DoctorPortalPage() {
             </p>
           </div>
 
+          {/* Quick Preset Selector for Live Demo & Viva */}
+          <div className="space-y-2 pt-1">
+            <span className="text-[11px] text-slate-400 block font-semibold">
+              Select or Quick-Fill a Licensed Practitioner:
+            </span>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setInputDoctorName('Dr. Sameer Gupta, MD')
+                  setInputLicense('MCI-2018-8842')
+                  setInputHospital('Apollo Super Speciality Hospital')
+                  setInputSpecialization('Emergency Trauma & Critical Care')
+                }}
+                className="px-2.5 py-2 rounded-xl bg-slate-950 hover:bg-slate-800/90 border border-slate-800 hover:border-indigo-500/50 text-left transition group"
+              >
+                <span className="font-bold text-white text-xs block group-hover:text-indigo-300">Dr. Sameer Gupta</span>
+                <span className="text-[10px] text-slate-400 block font-mono">MCI-2018-8842</span>
+                <span className="text-[10px] text-slate-500 block truncate">Apollo Trauma</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setInputDoctorName('Dr. Varun Saini, MD')
+                  setInputLicense('NMC-2023-9910')
+                  setInputHospital('AIIMS Trauma Center, New Delhi')
+                  setInputSpecialization('Emergency Medicine & Trauma')
+                }}
+                className="px-2.5 py-2 rounded-xl bg-slate-950 hover:bg-slate-800/90 border border-slate-800 hover:border-emerald-500/50 text-left transition group"
+              >
+                <span className="font-bold text-white text-xs block group-hover:text-emerald-300">Dr. Varun Saini</span>
+                <span className="text-[10px] text-slate-400 block font-mono">NMC-2023-9910</span>
+                <span className="text-[10px] text-slate-500 block truncate">AIIMS Trauma</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setInputDoctorName('Dr. Neha Varma, MS')
+                  setInputLicense('DMC-2019-4512')
+                  setInputHospital('Fortis Healthcare, Mohali')
+                  setInputSpecialization('General & Trauma Surgery')
+                }}
+                className="px-2.5 py-2 rounded-xl bg-slate-950 hover:bg-slate-800/90 border border-slate-800 hover:border-purple-500/50 text-left transition group"
+              >
+                <span className="font-bold text-white text-xs block group-hover:text-purple-300">Dr. Neha Varma</span>
+                <span className="text-[10px] text-slate-400 block font-mono">DMC-2019-4512</span>
+                <span className="text-[10px] text-slate-500 block truncate">Fortis Mohali</span>
+              </button>
+            </div>
+          </div>
+
           {/* Form */}
-          <form onSubmit={handleDoctorLoginSubmit} className="space-y-4">
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-300 flex items-center justify-between">
-                <span className="flex items-center gap-1.5">
-                  <KeyRound size={14} className="text-indigo-400" /> Medical Council Registration Number (MCI / NMC)
-                </span>
-                <span className="text-[10px] font-mono text-slate-500">MCI Verified</span>
-              </label>
-              <input
-                type="text"
-                value={inputLicense}
-                onChange={e => setInputLicense(e.target.value)}
-                placeholder="e.g. MCI-2018-8842, DMC-9142-P, or State Medical Council ID"
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-xs text-white font-mono focus:outline-none focus:border-indigo-500"
-                required
-              />
+          <form onSubmit={handleDoctorLoginSubmit} className="space-y-3.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
+                  <UserCheck size={14} className="text-indigo-400" /> Physician Full Name & Degree
+                </label>
+                <input
+                  type="text"
+                  value={inputDoctorName}
+                  onChange={e => setInputDoctorName(e.target.value)}
+                  placeholder="e.g. Dr. Sameer Gupta, MD"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-300 flex items-center justify-between">
+                  <span className="flex items-center gap-1.5">
+                    <KeyRound size={14} className="text-indigo-400" /> Medical Reg No. (MCI/NMC)
+                  </span>
+                  <span className="text-[10px] font-mono text-slate-500">Required</span>
+                </label>
+                <input
+                  type="text"
+                  value={inputLicense}
+                  onChange={e => setInputLicense(e.target.value)}
+                  placeholder="e.g. MCI-2018-8842 or NMC-9142"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-500"
+                  required
+                />
+              </div>
             </div>
 
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-300 flex items-center justify-between">
-                <span className="flex items-center gap-1.5">
-                  <Building2 size={14} className="text-indigo-400" /> Hospital / Emergency Trauma Affiliation
-                </span>
-                <span className="text-[10px] font-mono text-slate-500">Affiliation</span>
-              </label>
-              <input
-                type="text"
-                value={inputHospital}
-                onChange={e => setInputHospital(e.target.value)}
-                placeholder="e.g. AIIMS Trauma Center, New Delhi or Apollo Emergency Ward"
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-indigo-500"
-                required
-              />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-300 flex items-center justify-between">
+                  <span className="flex items-center gap-1.5">
+                    <Building2 size={14} className="text-indigo-400" /> Hospital / Trauma Center
+                  </span>
+                  <span className="text-[10px] font-mono text-slate-500">Required</span>
+                </label>
+                <input
+                  type="text"
+                  value={inputHospital}
+                  onChange={e => setInputHospital(e.target.value)}
+                  placeholder="e.g. Apollo Super Speciality Hospital"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500"
+                  required
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
+                  <Stethoscope size={14} className="text-indigo-400" /> Department / Specialization
+                </label>
+                <input
+                  type="text"
+                  value={inputSpecialization}
+                  onChange={e => setInputSpecialization(e.target.value)}
+                  placeholder="e.g. Emergency Trauma & Critical Care"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500"
+                />
+              </div>
             </div>
 
             <button
@@ -356,20 +446,6 @@ export default function DoctorPortalPage() {
               <UserCheck size={16} />
               <span>Verify Medical Credentials & Access Clinical Portal</span>
             </button>
-
-            {/* Subtle Quick-Fill for Evaluator */}
-            <div className="pt-2 border-t border-slate-800/80 text-center">
-              <button
-                type="button"
-                onClick={() => {
-                  setInputLicense('MCI-2018-8842')
-                  setInputHospital('AIIMS Trauma Center, New Delhi')
-                }}
-                className="text-[11px] text-slate-400 hover:text-indigo-400 underline transition"
-              >
-                💡 Quick-fill demo doctor: Dr. Sameer Gupta (MCI-2018-8842 • AIIMS Trauma Center)
-              </button>
-            </div>
           </form>
 
           {/* Security Note */}
@@ -414,12 +490,17 @@ export default function DoctorPortalPage() {
           </button>
 
           <button
-            onClick={logoutDoctor}
+            onClick={() => {
+              setIsConsentVerified(false)
+              setEnteredOtp('')
+              setIsOtpRequested(false)
+              logoutDoctor()
+            }}
             className="flex items-center gap-1.5 px-3 py-2 bg-slate-950 hover:bg-red-950/40 text-slate-400 hover:text-red-300 border border-slate-800 hover:border-red-500/40 rounded-2xl text-xs font-semibold transition"
-            title="Sign out of doctor session"
+            title="Sign out of doctor session and switch practitioner"
           >
             <LogOut size={13} />
-            <span>Sign Out</span>
+            <span>Sign Out / Switch Doctor</span>
           </button>
         </div>
       </div>
