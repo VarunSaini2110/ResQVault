@@ -30,7 +30,8 @@ import {
   CheckCircle2,
   Image as ImageIcon,
   RotateCw,
-  ChevronRight
+  ChevronRight,
+  Mail
 } from 'lucide-react'
 import { SAMPLE_CT_SCAN_SVG, SAMPLE_SURGERY_LAPAROSCOPY_SVG } from '../utils/medicalScans'
 import {
@@ -677,10 +678,10 @@ export default function PatientDashboardPage() {
               <ShieldCheck size={13} /> National Health Authority (NHA) • ABDM Gateway
             </div>
             <h1 className="text-xl sm:text-3xl font-black text-white">
-              Ayushman Bharat (ABHA) Sign-In
+              Patient Sovereign Sign-In
             </h1>
             <p className="text-xs text-slate-400 max-w-md mx-auto leading-relaxed">
-              Sign in with your registered email or ABHA ID to manage your sovereign emergency health card, update ICE emergency contacts, and inspect your live access audit trail.
+              Sign in with your registered email to access your sovereign emergency health card, manage ICE emergency contacts, and inspect your live access audit trail.
             </p>
           </div>
 
@@ -689,13 +690,13 @@ export default function PatientDashboardPage() {
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-slate-300 flex items-center justify-between">
                 <span className="flex items-center gap-1.5">
-                  <CreditCard size={14} className="text-emerald-400" /> Registered Email Address or 14-Digit ABHA ID
+                  <Mail size={14} className="text-emerald-400" /> Registered Email Address
                 </span>
-                <span className="text-[10px] font-mono text-slate-500">Supabase Auth</span>
+                <span className="text-[10px] font-mono text-slate-500">Supabase 2FA</span>
               </label>
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                 <input
-                  type="text"
+                  type="email"
                   value={inputAbha}
                   onChange={e => setInputAbha(e.target.value)}
                   placeholder="e.g. varun2319.be23@chitkara.edu.in"

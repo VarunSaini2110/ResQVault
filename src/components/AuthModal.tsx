@@ -83,7 +83,7 @@ export default function AuthModal() {
     e.preventDefault()
     setErrorMsg('')
     if (!patientIdInput.trim()) {
-      setErrorMsg('Please enter your registered email or ABHA ID.')
+      setErrorMsg('Please enter your registered email address.')
       return
     }
 
@@ -161,7 +161,7 @@ export default function AuthModal() {
             }`}
           >
             <CreditCard size={14} className="flex-shrink-0" />
-            <span className="truncate">Patient (ABHA)</span>
+            <span className="truncate">Patient Vault</span>
           </button>
         </div>
 
@@ -261,9 +261,9 @@ export default function AuthModal() {
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-slate-300 flex items-center justify-between">
                 <span className="flex items-center gap-1.5">
-                  <Mail size={14} className="text-emerald-400" /> Patient Email Address or ABHA ID
+                  <Mail size={14} className="text-emerald-400" /> Registered Patient Email
                 </span>
-                <span className="text-[10px] font-mono text-slate-500">Supabase Auth</span>
+                <span className="text-[10px] font-mono text-slate-500">Supabase 2FA</span>
               </label>
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                 <input
