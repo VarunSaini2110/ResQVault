@@ -57,7 +57,7 @@ export default function EmergencySimulatorPage() {
         'Paramedic wearing surgical gloves taps "Speak Vitals Aloud". The device verbally reads patient identity, blood group, and allergy warnings aloud so EMTs can prepare appropriate IV fluids hands-free.',
       actionTitle: 'Automated Family Guardian Alert',
       actionDetail:
-        'HTML5 Geolocation captures exact accident coordinates (30.7046° N, 76.7179° E) and dispatches an automated SMS alert to primary guardian Rajesh Saini.',
+        'HTML5 Geolocation captures exact accident coordinates (17.3841° N, 78.4564° E) and dispatches an automated alert with Google Maps pin to primary guardian Dad (+91 87085 62470).',
       metricLabel: 'Guardian Notification',
       metricValue: 'Dispatched via SMS + Maps Link'
     },

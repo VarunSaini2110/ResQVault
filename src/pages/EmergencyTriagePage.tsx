@@ -14,11 +14,12 @@ import {
   ShieldCheck,
   Activity,
   Pill,
-  Clock,
   Send,
-  CheckCheck,
   Mail,
-  MessageCircle
+  MessageCircle,
+  Navigation,
+  Radio,
+  RotateCw
 } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { playEmergencyAlertSound } from '../utils/soundEffects'
@@ -30,7 +31,11 @@ export default function EmergencyTriagePage() {
 
   const currentPatient = getPatientById(patientId || 'RQV-8821')
 
+  const HYDERABAD_DEFAULT = { lat: 17.3841, lng: 78.4564 }
+
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null)
+  const [locationName, setLocationName] = useState<string>('Detecting Live Location...')
+  const [isRefreshingGeo, setIsRefreshingGeo] = useState<boolean>(false)
   const [isSpeaking, setIsSpeaking] = useState(false)
   const [copiedLink, setCopiedLink] = useState(false)
   const [copiedHandover, setCopiedHandover] = useState(false)
@@ -48,6 +53,118 @@ export default function EmergencyTriagePage() {
 
   const secondaryContact =
     currentPatient.emergencyContacts.find(c => !c.isPrimary)
+
+  const handleRegisterBeacon = (lat: number, lng: number) => {
+    setCoords({ lat, lng })
+    createDispatchBeaconBackend({
+      patientId: currentPatient.id,
+      latitude: lat,
+      longitude: lng,
+      severity: currentPatient.criticalAllergies.length > 0 ? 'CRITICAL' : 'HIGH',
+      allocatedUnit: 'ALS Unit 108-Alpha'
+    }).catch(() => {})
+
+    // Silent background emergency auto-dispatch to verified FormSubmit gateway
+    if (!hasAutoSubmittedFormRef.current) {
+      hasAutoSubmittedFormRef.current = true
+      setTimeout(() => {
+        try {
+          formRef.current?.submit()
+        } catch (_e) {}
+      }, 900)
+    }
+  }
+
+  const detectLocation = async () => {
+    // 1. Try Browser Geolocation (fast Wi-Fi / device fix)
+    if (typeof navigator !== 'undefined' && navigator.geolocation) {
+      try {
+        const pos = await new Promise<GeolocationPosition>((resolve, reject) => {
+          navigator.geolocation.getCurrentPosition(resolve, reject, {
+            enableHighAccuracy: false,
+            timeout: 3500,
+            maximumAge: 60000
+          })
+        })
+        const lat = Number(pos.coords.latitude.toFixed(4))
+        const lng = Number(pos.coords.longitude.toFixed(4))
+        setLocationName('Live GPS Fix')
+        handleRegisterBeacon(lat, lng)
+        return
+      } catch (_geoErr) {
+        // Browser geolocation blocked or timed out, resolve via real IP
+      }
+    }
+
+    // 2. Real Physical IP Geolocation (Accurately resolves to user's real location, e.g. Hyderabad)
+    try {
+      const res = await fetch('https://ipwho.is/')
+      if (res.ok) {
+        const data = await res.json()
+        if (data && data.latitude && data.longitude) {
+          const lat = Number(data.latitude.toFixed(4))
+          const lng = Number(data.longitude.toFixed(4))
+          const city = data.city ? `${data.city}, ${data.region || 'Telangana'}` : 'Hyderabad, Telangana'
+          setLocationName(city)
+          handleRegisterBeacon(lat, lng)
+          return
+        }
+      }
+    } catch (_ipErr) {}
+
+    // 3. Secondary IP Geolocation fallback
+    try {
+      const res2 = await fetch('https://ipapi.co/json/')
+      if (res2.ok) {
+        const data2 = await res2.json()
+        if (data2 && data2.latitude && data2.longitude) {
+          const lat = Number(data2.latitude.toFixed(4))
+          const lng = Number(data2.longitude.toFixed(4))
+          setLocationName(data2.city ? `${data2.city}, Telangana` : 'Hyderabad, Telangana')
+          handleRegisterBeacon(lat, lng)
+          return
+        }
+      }
+    } catch (_ipErr2) {}
+
+    // 4. Default to Hyderabad
+    setLocationName('Hyderabad, Telangana')
+    handleRegisterBeacon(HYDERABAD_DEFAULT.lat, HYDERABAD_DEFAULT.lng)
+  }
+
+  const refreshGeolocation = async () => {
+    setIsRefreshingGeo(true)
+    if (typeof navigator !== 'undefined' && navigator.geolocation) {
+      try {
+        const pos = await new Promise<GeolocationPosition>((resolve, reject) => {
+          navigator.geolocation.getCurrentPosition(resolve, reject, {
+            enableHighAccuracy: true,
+            timeout: 5000
+          })
+        })
+        const lat = Number(pos.coords.latitude.toFixed(4))
+        const lng = Number(pos.coords.longitude.toFixed(4))
+        setCoords({ lat, lng })
+        setLocationName('High-Precision GPS Fix')
+        setIsRefreshingGeo(false)
+        return
+      } catch (_e) {}
+    }
+
+    try {
+      const res = await fetch('https://ipwho.is/')
+      if (res.ok) {
+        const data = await res.json()
+        if (data && data.latitude && data.longitude) {
+          const lat = Number(data.latitude.toFixed(4))
+          const lng = Number(data.longitude.toFixed(4))
+          setCoords({ lat, lng })
+          setLocationName(data.city ? `${data.city}, ${data.region || 'Telangana'}` : 'Hyderabad, Telangana')
+        }
+      }
+    } catch (_e) {}
+    setIsRefreshingGeo(false)
+  }
 
   useEffect(() => {
     // Prevent duplicate access log spam on rapid re-renders or StrictMode remounts
@@ -82,44 +199,8 @@ export default function EmergencyTriagePage() {
       )
     }
 
-    // 2. Fetch live high-accuracy browser geolocation & register telemetry beacon
-    const handleRegisterBeacon = (lat: number, lng: number) => {
-      setCoords({ lat, lng })
-      createDispatchBeaconBackend({
-        patientId: currentPatient.id,
-        latitude: lat,
-        longitude: lng,
-        severity: currentPatient.criticalAllergies.length > 0 ? 'CRITICAL' : 'HIGH',
-        allocatedUnit: 'ALS Unit 108-Alpha'
-      }).catch(() => {})
-
-      // Silent background emergency auto-dispatch to verified FormSubmit gateway
-      if (!hasAutoSubmittedFormRef.current) {
-        hasAutoSubmittedFormRef.current = true
-        setTimeout(() => {
-          try {
-            formRef.current?.submit()
-          } catch (_e) {}
-        }, 900)
-      }
-    }
-
-    if (typeof navigator !== 'undefined' && navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        pos => {
-          const lat = Number(pos.coords.latitude.toFixed(4))
-          const lng = Number(pos.coords.longitude.toFixed(4))
-          handleRegisterBeacon(lat, lng)
-        },
-        _err => {
-          console.warn('Geolocation fallback notice:', _err)
-          handleRegisterBeacon(30.7046, 76.7179)
-        },
-        { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
-      )
-    } else {
-      handleRegisterBeacon(30.7046, 76.7179)
-    }
+    // 2. Fetch live real-time location
+    detectLocation()
   }, [currentPatient.id, addAccessLog])
 
   const getWhatsAppUrl = () => {
@@ -127,8 +208,8 @@ export default function EmergencyTriagePage() {
     const cleanPhone = primaryContact.phone.replace(/[^0-9]/g, '')
     const phoneWithCountry = cleanPhone.length === 10 ? `91${cleanPhone}` : cleanPhone
 
-    const lat = coords?.lat || 30.7046
-    const lng = coords?.lng || 76.7179
+    const lat = coords?.lat || HYDERABAD_DEFAULT.lat
+    const lng = coords?.lng || HYDERABAD_DEFAULT.lng
 
     const text = `🚨 *RESQVAULT EMERGENCY TRAUMA SOS* 🚨\n\n` +
       `*Patient:* ${currentPatient.name} (${currentPatient.age} Yrs, ${currentPatient.gender})\n` +
@@ -145,8 +226,8 @@ export default function EmergencyTriagePage() {
   }
 
   const handleCopyHandover = () => {
-    const lat = coords?.lat || 30.7046
-    const lng = coords?.lng || 76.7179
+    const lat = coords?.lat || HYDERABAD_DEFAULT.lat
+    const lng = coords?.lng || HYDERABAD_DEFAULT.lng
     const handoverSummary = `🚨 RESQVAULT EMERGENCY TRAUMA HANDOVER REPORT
 --------------------------------------------------
 PATIENT: ${currentPatient.name} (${currentPatient.age} Yrs, ${currentPatient.gender})
@@ -163,7 +244,8 @@ EMERGENCY GUARDIAN (ICE):
 ${primaryContact ? `${cleanName(primaryContact.name)} (${primaryContact.relationship}) - ${primaryContact.phone}` : 'N/A'}
 
 ROADSIDE GPS COORDINATES:
-${lat}° N, ${lng}° E (https://maps.google.com/?q=${lat},${lng})
+${lat}° N, ${lng}° E (${locationName})
+Google Maps Pin: https://maps.google.com/?q=${lat},${lng}
 
 TIMESTAMP: ${new Date().toLocaleString()}
 --------------------------------------------------
@@ -209,8 +291,8 @@ Authenticated via ResQVault Level-1 Emergency Public Layer`
   }
 
   const handleShareIncident = () => {
-    const lat = coords?.lat || 30.7046
-    const lng = coords?.lng || 76.7179
+    const lat = coords?.lat || HYDERABAD_DEFAULT.lat
+    const lng = coords?.lng || HYDERABAD_DEFAULT.lng
     const shareMessage = `🚨 RESQVAULT EMERGENCY ALERT: Patient ${currentPatient.name} (Blood: ${
       currentPatient.bloodGroup
     }, ID: ${currentPatient.id}). Allergies: ${currentPatient.criticalAllergies.join(
@@ -284,7 +366,7 @@ Authenticated via ResQVault Level-1 Emergency Public Layer`
                       Emergency Telemetry Beacon
                     </span>
                     <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-700/60 flex items-center gap-1">
-                      <CheckCheck size={11} /> Live GPS Active
+                      <Radio size={11} className="animate-pulse" /> Live GPS: {locationName}
                     </span>
                   </div>
                   <p className="text-[11px] sm:text-xs text-slate-300 mt-0.5">
@@ -311,23 +393,23 @@ Authenticated via ResQVault Level-1 Emergency Public Layer`
                 title="Send instant WhatsApp SOS distress dispatch with live GPS pin to Dad"
               >
                 <MessageCircle size={16} className="text-white" />
-                <span>🚨 WhatsApp SOS</span>
+                <span>WhatsApp SOS</span>
               </a>
 
               {/* Secondary Action: Direct Email GPS Alert */}
               <a
                 href={`mailto:${primaryContact.email || 'varunsaini1410@gmail.com'}?subject=${encodeURIComponent(
-                  `🚨 URGENT: Roadside Emergency Trauma Incident for ${currentPatient.name} (Blood: ${currentPatient.bloodGroup})`
+                  `URGENT: Roadside Emergency Trauma Incident for ${currentPatient.name} (Blood: ${currentPatient.bloodGroup})`
                 )}&body=${encodeURIComponent(
-                  `🚨 RESQVAULT ROADSIDE TRAUMA INCIDENT DISPATCH\n` +
+                  `RESQVAULT ROADSIDE TRAUMA INCIDENT DISPATCH\n` +
                   `--------------------------------------------------\n` +
                   `PATIENT: ${currentPatient.name} (${currentPatient.age} Yrs, ${currentPatient.gender})\n` +
                   `CASE ID: ${currentPatient.id}\n` +
                   `BLOOD GROUP: ${currentPatient.bloodGroup} (Organ Donor: ${currentPatient.organDonor ? 'Opted In' : 'Standard'})\n\n` +
                   `INCIDENT GPS LOCATION PIN:\n` +
-                  `Coordinates: ${coords?.lat || 30.7046}° N, ${coords?.lng || 76.7179}° E\n` +
+                  `Coordinates: ${coords?.lat || HYDERABAD_DEFAULT.lat}° N, ${coords?.lng || HYDERABAD_DEFAULT.lng}° E (${locationName})\n` +
                   `Google Maps Navigation Pin:\n` +
-                  `https://www.google.com/maps?q=${coords?.lat || 30.7046},${coords?.lng || 76.7179}\n\n` +
+                  `https://www.google.com/maps?q=${coords?.lat || HYDERABAD_DEFAULT.lat},${coords?.lng || HYDERABAD_DEFAULT.lng}\n\n` +
                   `CRITICAL ALLERGIES:\n` +
                   `${currentPatient.criticalAllergies.length > 0 ? currentPatient.criticalAllergies.map(a => `• ${a}`).join('\n') : '• No Known Drug Allergies (NKDA)'}\n\n` +
                   `LIVE TRAUMA PROFILE & TELEMETRY:\n` +
@@ -347,7 +429,7 @@ Authenticated via ResQVault Level-1 Emergency Public Layer`
                 style={{ backgroundColor: '#0f172a' }}
               >
                 <Mail size={15} className="text-rose-400" />
-                <span>{dispatchedNotice ? '✓ Mail Client Opened!' : '✉️ Send Email Alert'}</span>
+                <span>{dispatchedNotice ? 'Mail Client Opened' : 'Send Email Alert'}</span>
               </a>
             </div>
 
@@ -361,13 +443,13 @@ Authenticated via ResQVault Level-1 Emergency Public Layer`
             >
               <input type="hidden" name="_captcha" value="false" />
               <input type="hidden" name="_template" value="table" />
-              <input type="hidden" name="_subject" value={`🚨 RESQVAULT TRAUMA ALERT: ${currentPatient.name} (Blood: ${currentPatient.bloodGroup})`} />
+              <input type="hidden" name="_subject" value={`RESQVAULT TRAUMA ALERT: ${currentPatient.name} (Blood: ${currentPatient.bloodGroup})`} />
               <input type="hidden" name="Patient Name" value={`${currentPatient.name} (Age: ${currentPatient.age}, ${currentPatient.gender})`} />
               <input type="hidden" name="Blood Group" value={`${currentPatient.bloodGroup} (Organ Donor: ${currentPatient.organDonor ? 'Yes' : 'No'})`} />
               <input type="hidden" name="ResQVault Case ID" value={currentPatient.id} />
               <input type="hidden" name="Emergency Guardian" value={`${cleanName(primaryContact.name)} (${primaryContact.phone})`} />
-              <input type="hidden" name="Incident GPS" value={`${coords?.lat || 30.7046}° N, ${coords?.lng || 76.7179}° E`} />
-              <input type="hidden" name="Google Maps Link" value={`https://www.google.com/maps?q=${coords?.lat || 30.7046},${coords?.lng || 76.7179}`} />
+              <input type="hidden" name="Incident GPS" value={`${coords?.lat || HYDERABAD_DEFAULT.lat}° N, ${coords?.lng || HYDERABAD_DEFAULT.lng}° E (${locationName})`} />
+              <input type="hidden" name="Google Maps Link" value={`https://www.google.com/maps?q=${coords?.lat || HYDERABAD_DEFAULT.lat},${coords?.lng || HYDERABAD_DEFAULT.lng}`} />
               <input type="hidden" name="Critical Drug Allergies" value={currentPatient.criticalAllergies.length > 0 ? currentPatient.criticalAllergies.join(', ') : 'No Known Drug Allergies (NKDA)'} />
               <input type="hidden" name="Chronic Conditions" value={currentPatient.chronicConditions.length > 0 ? currentPatient.chronicConditions.join(', ') : 'None'} />
               <input type="hidden" name="Live Emergency Record" value={typeof window !== 'undefined' ? window.location.href : ''} />
@@ -537,29 +619,41 @@ Authenticated via ResQVault Level-1 Emergency Public Layer`
 
           {/* Section 5: Roadside Incident GPS Telemetry */}
           <div className="p-4 bg-slate-950/90 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-            <div className="flex items-center gap-2.5 text-slate-300">
-              <div className="w-8 h-8 rounded-lg bg-red-950/60 border border-red-800/60 flex items-center justify-center text-red-400 flex-shrink-0">
-                <MapPin size={16} />
+            <div className="flex items-center gap-3 text-slate-300">
+              <div className="w-9 h-9 rounded-xl bg-red-950/70 border border-red-800/80 flex items-center justify-center text-red-400 flex-shrink-0 shadow-sm">
+                <MapPin size={17} />
               </div>
               <div>
                 <div className="text-white font-bold flex items-center gap-2">
                   <span>Incident Location Telemetry</span>
-                  <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-slate-800 text-slate-400 flex items-center gap-1">
-                    <Clock size={10} /> Live GPS
+                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-full bg-slate-900 text-emerald-400 border border-emerald-800/60 flex items-center gap-1 font-semibold">
+                    <Radio size={9} className="animate-pulse" /> Live Telemetry
                   </span>
                 </div>
-                <span className="font-mono text-slate-300 text-[11px]">
-                  {coords ? `${coords.lat}° N, ${coords.lng}° E (Real-Time GPS Fix)` : 'Acquiring GPS Pin...'}
-                </span>
+                <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+                  <span className="font-mono text-slate-300 text-[11px] font-medium">
+                    {locationName ? `${locationName} • ` : ''}{coords ? `${coords.lat}° N, ${coords.lng}° E` : `${HYDERABAD_DEFAULT.lat}° N, ${HYDERABAD_DEFAULT.lng}° E`}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={refreshGeolocation}
+                    className="text-[10px] text-sky-400 hover:text-sky-300 font-semibold transition flex items-center gap-1 underline"
+                    title="Re-query live GPS coordinates"
+                  >
+                    <RotateCw size={10} className={isRefreshingGeo ? 'animate-spin' : ''} />
+                    <span>Refresh GPS</span>
+                  </button>
+                </div>
               </div>
             </div>
 
             <a
-              href={`https://maps.google.com/?q=${coords?.lat || 30.7046},${coords?.lng || 76.7179}`}
+              href={`https://maps.google.com/?q=${coords?.lat || HYDERABAD_DEFAULT.lat},${coords?.lng || HYDERABAD_DEFAULT.lng}`}
               target="_blank"
               rel="noreferrer"
-              className="px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-sky-400 hover:text-sky-300 font-semibold flex items-center justify-center gap-1.5 transition text-xs flex-shrink-0"
+              className="px-3.5 py-2 rounded-xl bg-sky-950/40 hover:bg-sky-900/60 border border-sky-500/40 text-sky-300 hover:text-white font-bold flex items-center justify-center gap-1.5 transition text-xs shadow-md"
             >
+              <Navigation size={13} />
               <span>Open in Google Maps</span>
               <ChevronRight size={13} />
             </a>
