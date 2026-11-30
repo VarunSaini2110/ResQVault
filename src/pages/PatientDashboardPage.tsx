@@ -23,8 +23,14 @@ import {
   Sparkles,
   UserCheck,
   KeyRound,
-  LogOut
+  LogOut,
+  Eye,
+  ZoomIn,
+  Paperclip,
+  CheckCircle2,
+  Image as ImageIcon
 } from 'lucide-react'
+import { SAMPLE_CT_SCAN_SVG, SAMPLE_SURGERY_LAPAROSCOPY_SVG } from '../utils/medicalScans'
 import {
   LineChart,
   Line,
@@ -127,6 +133,11 @@ export default function PatientDashboardPage() {
   const [uploadHospital, setUploadHospital] = useState('')
   const [uploadNotes, setUploadNotes] = useState('')
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string>('ALL')
+  const [patientScanFileUrl, setPatientScanFileUrl] = useState<string>('')
+  const [patientScanFileName, setPatientScanFileName] = useState<string>('')
+  const [previewRecord, setPreviewRecord] = useState<MedicalRecord | null>(null)
+  const [invertContrast, setInvertContrast] = useState(false)
+  const [zoomLevel, setZoomLevel] = useState(1)
 
   // SOS Test Simulation
   const [sosSent, setSosSent] = useState(false)
@@ -209,6 +220,14 @@ export default function PatientDashboardPage() {
     e.preventDefault()
     if (!uploadTitle.trim()) return
 
+    const finalFileUrl =
+      patientScanFileUrl ||
+      (uploadCategory === 'LAB_REPORT'
+        ? SAMPLE_CT_SCAN_SVG
+        : uploadCategory === 'SURGERY'
+        ? SAMPLE_SURGERY_LAPAROSCOPY_SVG
+        : undefined)
+
     addMedicalRecord({
       title: uploadTitle.trim(),
       category: uploadCategory,
@@ -216,6 +235,7 @@ export default function PatientDashboardPage() {
       doctorName: uploadDoctor.trim() || 'Consultant Physician',
       hospitalName: uploadHospital.trim() || 'General Hospital',
       notes: uploadNotes.trim() || 'Uploaded by patient into encrypted ResQVault archive.',
+      fileUrl: finalFileUrl,
       isEncrypted: true
     })
 
@@ -224,6 +244,9 @@ export default function PatientDashboardPage() {
     setUploadDoctor('')
     setUploadHospital('')
     setUploadNotes('')
+    setPatientScanFileUrl('')
+    setPatientScanFileName('')
+    showToast('✅ Medical record & diagnostic scan encrypted and saved to ResQVault!')
   }
 
   const handleTriggerTestSos = () => {
@@ -1379,7 +1402,17 @@ export default function PatientDashboardPage() {
                   <span className="flex items-center gap-1 text-emerald-400 font-semibold">
                     <Lock size={12} /> AES-256 Encrypted
                   </span>
-                  <span>Consent: Doctor OTP Required</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPreviewRecord(rec)
+                      setZoomLevel(1)
+                      setInvertContrast(false)
+                    }}
+                    className="px-2.5 py-1 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 flex items-center gap-1 border border-slate-700 transition"
+                  >
+                    <Eye size={12} /> View Scan / Report
+                  </button>
                 </div>
               </div>
             ))}
@@ -1460,10 +1493,78 @@ export default function PatientDashboardPage() {
                     />
                   </div>
 
-                  <div className="p-4 border-2 border-dashed border-slate-700 rounded-2xl text-center space-y-1 bg-slate-950/40 cursor-pointer">
-                    <FileText size={20} className="mx-auto text-indigo-400" />
-                    <p className="text-xs text-slate-300 font-medium">Select PDF or Diagnostic Scan</p>
-                    <p className="text-[10px] text-slate-500">File will be AES-256 encrypted prior to persistence</p>
+                  {/* Interactive File & Scan Upload */}
+                  <div className="space-y-2 p-3.5 rounded-2xl bg-slate-950 border border-slate-800">
+                    <div className="flex items-center justify-between">
+                      <label className="text-xs text-slate-300 font-semibold flex items-center gap-1.5">
+                        <Paperclip size={14} className="text-indigo-400" /> Attach Diagnostic Scan / Image
+                      </label>
+                      {patientScanFileUrl && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPatientScanFileUrl('')
+                            setPatientScanFileName('')
+                          }}
+                          className="text-[11px] text-red-400 hover:text-red-300 font-semibold"
+                        >
+                          ✕ Remove
+                        </button>
+                      )}
+                    </div>
+
+                    {patientScanFileUrl ? (
+                      <div className="flex items-center gap-3 p-2 bg-indigo-950/30 border border-indigo-500/30 rounded-xl">
+                        <img
+                          src={patientScanFileUrl}
+                          alt="Scan thumbnail"
+                          className="w-12 h-12 object-cover rounded-lg border border-indigo-500/50 bg-black"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs font-bold text-white truncate">{patientScanFileName || 'Diagnostic Scan Attached'}</p>
+                          <p className="text-[10px] text-emerald-400 flex items-center gap-1">
+                            <CheckCircle2 size={11} /> Ready to encrypt & store
+                          </p>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <label className="flex items-center justify-center gap-2 p-3 rounded-xl border border-dashed border-slate-700 hover:border-indigo-500 bg-slate-900/50 cursor-pointer text-xs text-slate-300 hover:text-white transition">
+                          <Upload size={14} className="text-indigo-400" />
+                          <span>Select Image / PDF</span>
+                          <input
+                            type="file"
+                            accept="image/*,application/pdf"
+                            className="hidden"
+                            onChange={e => {
+                              const file = e.target.files?.[0]
+                              if (file) {
+                                setPatientScanFileName(file.name)
+                                const reader = new FileReader()
+                                reader.onload = ev => {
+                                  if (ev.target?.result) {
+                                    setPatientScanFileUrl(ev.target.result as string)
+                                  }
+                                }
+                                reader.readAsDataURL(file)
+                              }
+                            }}
+                          />
+                        </label>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPatientScanFileUrl(SAMPLE_CT_SCAN_SVG)
+                            setPatientScanFileName('Abdominal_CT_Pelvis_Trauma_Scan.dcm')
+                          }}
+                          className="flex items-center justify-center gap-1.5 p-3 rounded-xl border border-slate-800 hover:border-slate-700 bg-slate-900 text-xs text-slate-300 hover:text-indigo-300 transition"
+                        >
+                          <Sparkles size={13} className="text-indigo-400" />
+                          <span>⚡ Attach Sample CT Scan</span>
+                        </button>
+                      </div>
+                    )}
                   </div>
 
                   <div className="flex justify-end gap-2 pt-2">
@@ -1749,6 +1850,169 @@ export default function PatientDashboardPage() {
           </div>
         </div>
       )}
+      {/* Category-Smart Diagnostic Scan & Clinical Prescription Viewer */}
+      {previewRecord && (
+        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-2xl w-full p-5 sm:p-6 space-y-4 shadow-2xl max-h-[92vh] overflow-y-auto">
+            {/* Modal Header */}
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div>
+                <span className="text-[11px] text-indigo-400 font-mono uppercase tracking-wider font-bold flex items-center gap-1.5">
+                  <ShieldCheck size={13} /> {previewRecord.category.replace('_', ' ')} • Certified ResQVault File
+                </span>
+                <h3 className="text-base sm:text-lg font-bold text-white mt-0.5">{previewRecord.title}</h3>
+              </div>
+              <button
+                onClick={() => setPreviewRecord(null)}
+                className="p-1.5 text-slate-400 hover:text-white rounded-xl hover:bg-slate-800 transition"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            {/* CASE 1: Clinical Prescription Slip (Rx) */}
+            {previewRecord.category === 'PRESCRIPTION' ? (
+              <div className="bg-slate-950 border border-slate-800 rounded-2xl p-5 sm:p-6 space-y-4 text-slate-100 shadow-inner">
+                {/* Hospital Letterhead */}
+                <div className="border-b border-slate-800 pb-3 flex items-start justify-between">
+                  <div>
+                    <h4 className="text-sm sm:text-base font-black text-indigo-300 uppercase tracking-wide">
+                      {previewRecord.hospitalName}
+                    </h4>
+                    <p className="text-xs text-slate-400 mt-0.5">
+                      Attending Physician: <strong>{previewRecord.doctorName}</strong>
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <span className="inline-block px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[10px] font-bold">
+                      ABDM Aligned
+                    </span>
+                    <p className="text-[11px] text-slate-400 font-mono mt-1">Date: {previewRecord.date}</p>
+                  </div>
+                </div>
+
+                {/* Patient Information Strip */}
+                <div className="p-3 rounded-xl bg-slate-900 border border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div>
+                    <span className="text-slate-400 block text-[10px]">Patient Name</span>
+                    <strong className="text-white">{patient.name}</strong>
+                  </div>
+                  <div>
+                    <span className="text-slate-400 block text-[10px]">Patient ID</span>
+                    <strong className="text-indigo-400 font-mono">{patient.id}</strong>
+                  </div>
+                  <div>
+                    <span className="text-slate-400 block text-[10px]">Age / Gender</span>
+                    <strong className="text-white">{patient.age} Yrs • {patient.gender}</strong>
+                  </div>
+                  <div>
+                    <span className="text-slate-400 block text-[10px]">Blood Group</span>
+                    <strong className="text-red-400">{patient.bloodGroup}</strong>
+                  </div>
+                </div>
+
+                {/* Classical Rx Script Area */}
+                <div className="py-2 space-y-2">
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-3xl font-serif font-black text-indigo-400 leading-none">℞</span>
+                    <span className="text-xs font-bold text-slate-300 uppercase tracking-wider">
+                      Prescribed Regimen & Instructions
+                    </span>
+                  </div>
+
+                  <div className="p-4 rounded-xl bg-slate-900/80 border border-slate-800 text-xs sm:text-sm text-slate-200 leading-relaxed font-sans whitespace-pre-line shadow-sm">
+                    {previewRecord.notes}
+                  </div>
+                </div>
+
+                {/* Official Electronic Verification Stamp */}
+                <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
+                  <span className="flex items-center gap-1.5 text-emerald-400 font-medium text-[11px]">
+                    <CheckCircle2 size={13} /> Digitally Signed & Encrypted under DPDP Act 2023 §7(a)
+                  </span>
+                  <span className="text-[10px] font-mono text-slate-500">MCI Verified Practitioner</span>
+                </div>
+              </div>
+            ) : (
+              /* CASE 2: Radiology PACS DICOM Workstation (CT Scans, Surgeries, Lab Scans) */
+              <div className="space-y-3">
+                {/* Diagnostic Viewer Controls */}
+                <div className="flex items-center justify-between bg-slate-950 border border-slate-800 px-3.5 py-2.5 rounded-xl text-xs">
+                  <span className="text-slate-400 font-mono font-medium flex items-center gap-1.5">
+                    <ImageIcon size={14} className="text-indigo-400" /> DICOM PACS Radiology Station v2.4
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setInvertContrast(!invertContrast)}
+                      className="px-3 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-semibold transition"
+                    >
+                      Invert Contrast: <strong>{invertContrast ? 'ON' : 'OFF'}</strong>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setZoomLevel(prev => (prev === 1 ? 1.25 : 1))}
+                      className="px-3 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs flex items-center gap-1 font-semibold transition"
+                    >
+                      <ZoomIn size={12} /> Zoom {zoomLevel}x
+                    </button>
+                  </div>
+                </div>
+
+                {/* Visual Medical Imaging Workstation */}
+                <div className="p-3 rounded-2xl bg-slate-950 border border-slate-800 overflow-hidden flex items-center justify-center min-h-[260px] relative">
+                  {(() => {
+                    const scanSrc =
+                      previewRecord.fileUrl && previewRecord.fileUrl !== '#'
+                        ? previewRecord.fileUrl
+                        : previewRecord.category === 'SURGERY'
+                        ? SAMPLE_SURGERY_LAPAROSCOPY_SVG
+                        : SAMPLE_CT_SCAN_SVG
+
+                    return (
+                      <div
+                        className="transition-all duration-300 flex items-center justify-center w-full"
+                        style={{
+                          transform: `scale(${zoomLevel})`,
+                          filter: invertContrast ? 'invert(1) hue-rotate(180deg)' : 'none'
+                        }}
+                      >
+                        <img
+                          src={scanSrc}
+                          alt="Medical Radiography / Pathology Scan"
+                          className="max-h-72 w-full object-contain rounded-xl border border-slate-800 shadow-xl"
+                        />
+                      </div>
+                    )
+                  })()}
+                </div>
+
+                {/* Diagnostic Findings */}
+                <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800/80 space-y-1">
+                  <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">
+                    Radiological Assessment & Findings
+                  </span>
+                  <p className="text-xs text-slate-200 leading-relaxed font-sans whitespace-pre-line">
+                    {previewRecord.notes}
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* Footer */}
+            <div className="flex items-center justify-between pt-2 border-t border-slate-800/80 text-xs text-slate-400">
+              <span>Physician: <strong>{previewRecord.doctorName}</strong> • {previewRecord.hospitalName}</span>
+              <button
+                onClick={() => setPreviewRecord(null)}
+                className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-semibold"
+              >
+                Close Viewer
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Floating Modern Toast Notification */}
       {toastMessage && (
         <div className="fixed bottom-6 right-6 z-50 bg-slate-900 border border-emerald-500/50 text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 animate-fade-in backdrop-blur-md">

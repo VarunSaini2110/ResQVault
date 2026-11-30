@@ -1,4 +1,5 @@
 import type { PatientProfile, DoctorProfile } from '../types'
+import { SAMPLE_CT_SCAN_SVG, SAMPLE_SURGERY_LAPAROSCOPY_SVG } from '../utils/medicalScans'
 
 export const INITIAL_PATIENT: PatientProfile = {
   id: 'RQV-8821',
@@ -46,7 +47,7 @@ export const INITIAL_PATIENT: PatientProfile = {
       doctorName: 'Dr. Sameer Gupta',
       hospitalName: 'Apollo Hospital, New Delhi',
       notes: 'No internal hemorrhaging observed. Spleen and liver intact.',
-      fileUrl: '#',
+      fileUrl: SAMPLE_CT_SCAN_SVG,
       isEncrypted: true
     },
     {
@@ -57,7 +58,7 @@ export const INITIAL_PATIENT: PatientProfile = {
       doctorName: 'Dr. Neha Varma',
       hospitalName: 'Fortis Healthcare, Mohali',
       notes: 'Laparoscopic appendectomy performed without complications. Complete recovery.',
-      fileUrl: '#',
+      fileUrl: SAMPLE_SURGERY_LAPAROSCOPY_SVG,
       isEncrypted: true
     },
     {
