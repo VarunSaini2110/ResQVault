@@ -113,7 +113,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   })
 
   const [activePatientId, setActivePatientId] = useState<string>(() => {
-    return localStorage.getItem('resqvault_active_id') || 'RQV-8821'
+    const saved = localStorage.getItem('resqvault_active_id')
+    return saved && saved !== 'RQV-7719' && saved !== 'RQV-4102' ? saved : 'RQV-8821'
   })
 
   const [doctor, setDoctor] = useState<DoctorProfile>(() => {
