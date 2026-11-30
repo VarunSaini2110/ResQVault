@@ -108,7 +108,11 @@ const AppContext = createContext<AppContextType | undefined>(undefined)
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [patients, setPatients] = useState<PatientProfile[]>(() => {
-    const saved = localStorage.getItem('resqvault_patients_v2')
+    try {
+      localStorage.removeItem('resqvault_patients')
+      localStorage.removeItem('resqvault_patients_v2')
+    } catch (_e) {}
+    const saved = localStorage.getItem('resqvault_patients_v3')
     return saved ? JSON.parse(saved) : ALL_PATIENTS
   })
 
@@ -153,7 +157,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   })
 
   useEffect(() => {
-    localStorage.setItem('resqvault_patients_v2', JSON.stringify(patients))
+    localStorage.setItem('resqvault_patients_v3', JSON.stringify(patients))
   }, [patients])
 
   useEffect(() => {

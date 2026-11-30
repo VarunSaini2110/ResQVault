@@ -5,37 +5,35 @@ export const INITIAL_PATIENT: PatientProfile = {
   name: 'Varun Saini',
   age: 21,
   gender: 'Male',
-  bloodGroup: 'O+',
+  bloodGroup: 'A+',
   organDonor: true,
   email: 'varun2319.be23@chitkara.edu.in',
-  phone: '+91 98765 43210',
+  phone: '+91 87085 62470',
   criticalAllergies: [
     'Penicillin & Beta-Lactam Antibiotics (Severe Anaphylaxis Risk)',
-    'Sulfa Drugs (Skin Rash & Respiratory Distress)'
+    'Dust & Pollen Seasonal Allergy'
   ],
   chronicConditions: [
-    'Type-1 Diabetes (Insulin Dependent)',
     'Mild Exercise-Induced Asthma'
   ],
   currentMedications: [
-    'Insulin Glargine - 15 Units bedtime',
-    'Albuterol Inhaler - 2 puffs as needed'
+    'Albuterol Inhaler - as needed'
   ],
   emergencyContacts: [
     {
       id: 'c1',
-      name: 'Rajesh Saini',
+      name: 'Dad',
       relationship: 'Father',
-      phone: '+91 98765 43210',
-      email: 'rajesh.saini@gmail.com',
+      phone: '+91 87085 62470',
+      email: 'varunsaini1410@gmail.com',
       isPrimary: true
     },
     {
       id: 'c2',
-      name: 'Sunita Saini',
-      relationship: 'Mother',
-      phone: '+91 98765 43211',
-      email: 'sunita.saini@gmail.com',
+      name: 'Utkarsh Rohilla',
+      relationship: 'Emergency Contact / Peer',
+      phone: '+91 94781 19397',
+      email: 'utkarsh2313.be23@chitkara.edu.in',
       isPrimary: false
     }
   ],

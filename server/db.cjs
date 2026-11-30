@@ -144,23 +144,23 @@ function seedDefaultData() {
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
 
-    // Patient 1: Varun Saini (O+ Motorcyclist)
+    // Patient 1: Varun Saini (A+ Civilian)
     insertPatient.run(
       'RQV-8821',
       'Varun Saini',
       21,
       'Male',
-      'O+',
+      'A+',
       1,
       'varun2319.be23@chitkara.edu.in',
-      '+91 98765 43210',
-      JSON.stringify(['Penicillin & Beta-Lactam Antibiotics (Severe Anaphylaxis Risk)', 'Sulfa Drugs (Respiratory Distress)']),
-      JSON.stringify(['Type-1 Diabetes (Insulin Dependent)', 'Mild Exercise-Induced Asthma']),
-      JSON.stringify(['Insulin Glargine - 15 Units bedtime', 'Albuterol Inhaler - 2 puffs as needed']),
+      '+91 87085 62470',
+      JSON.stringify(['Penicillin & Beta-Lactam Antibiotics (Severe Anaphylaxis Risk)', 'Dust & Pollen Seasonal Allergy']),
+      JSON.stringify(['Mild Exercise-Induced Asthma']),
+      JSON.stringify(['Albuterol Inhaler - as needed']),
       now
     );
-    insertContact.run('c1', 'RQV-8821', 'Rajesh Saini (Father)', 'Father', '+91 98765 43210', 'rajesh.saini@gmail.com', 1);
-    insertContact.run('c2', 'RQV-8821', 'Sunita Saini (Mother)', 'Mother', '+91 98765 43211', 'sunita.saini@gmail.com', 0);
+    insertContact.run('c1', 'RQV-8821', 'Dad', 'Father', '+91 87085 62470', 'varunsaini1410@gmail.com', 1);
+    insertContact.run('c2', 'RQV-8821', 'Utkarsh Rohilla', 'Emergency Contact / Peer', '+91 94781 19397', 'utkarsh2313.be23@chitkara.edu.in', 0);
 
     insertRecord.run('rec-1', 'RQV-8821', 'Post-Trauma Abdominal Ultrasound & CT Scan', 'LAB_REPORT', '2026-08-14', 'Dr. Sameer Gupta', 'Apollo Hospital Emergency Trauma Unit', 'No internal organ hemorrhaging. Spleen and liver intact.', '#', 1);
     insertRecord.run('rec-2', 'RQV-8821', 'Appendectomy Surgical Summary', 'SURGERY', '2024-03-22', 'Dr. Neha Varma', 'Fortis Healthcare, Mohali', 'Laparoscopic appendectomy performed under general anesthesia without complications.', '#', 1);
