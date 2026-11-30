@@ -473,16 +473,16 @@ export default function PatientDashboardPage() {
                 <div className="space-y-1.5">
                   <label className="text-xs font-bold text-slate-300 flex items-center justify-between">
                     <span className="flex items-center gap-1.5">
-                      <KeyRound size={14} className="text-emerald-400" /> Enter 6-Digit Email Verification Code
+                      <KeyRound size={14} className="text-emerald-400" /> Enter Email Verification Code
                     </span>
                     <span className="text-[10px] font-mono text-slate-500">Supabase 2FA</span>
                   </label>
                   <input
                     type="text"
-                    maxLength={6}
+                    maxLength={12}
                     value={inputOtp}
                     onChange={e => setInputOtp(e.target.value)}
-                    placeholder="Enter 6-digit code"
+                    placeholder="Enter code from email"
                     className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm text-white font-mono tracking-widest text-center focus:outline-none focus:border-emerald-500"
                     required
                   />

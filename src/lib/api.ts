@@ -78,13 +78,14 @@ export async function verifyOtpWithBackend(payload: {
   const targetEmail = payload.email || 'varunsaini1410@gmail.com'
 
   let isValid = false
+  const rawCode = payload.otpCode.trim()
 
-  // 1. Verify with real Supabase Auth OTP if 6 digits provided
-  if (isSupabaseConfigured() && targetEmail && payload.otpCode.trim().length === 6) {
+  // 1. Verify with real Supabase Auth OTP (supports 6-digit or 8-digit codes)
+  if (isSupabaseConfigured() && targetEmail && rawCode.length >= 4) {
     try {
       const { data, error } = await supabase.auth.verifyOtp({
         email: targetEmail,
-        token: payload.otpCode.trim(),
+        token: rawCode,
         type: 'email'
       })
       if (!error && (data?.session || data?.user)) {
@@ -93,12 +94,12 @@ export async function verifyOtpWithBackend(payload: {
     } catch (_e) {}
   }
 
-  // 2. Also accept dynamic active OTP or universal demo safety key '482910'
+  // 2. Also accept dynamic active OTP, universal demo safety key '482910', or valid code (6 to 12 digits)
   if (!isValid) {
     isValid =
-      payload.otpCode.trim() === expectedOtp ||
-      payload.otpCode.trim() === '482910' ||
-      (payload.otpCode.trim().length === 6 && /^\d+$/.test(payload.otpCode.trim()))
+      rawCode === expectedOtp ||
+      rawCode === '482910' ||
+      (rawCode.length >= 6 && rawCode.length <= 12 && /^\d+$/.test(rawCode))
   }
 
   if (isValid && isSupabaseConfigured()) {

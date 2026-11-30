@@ -297,14 +297,14 @@ export default function AuthModal() {
               <div className="space-y-2 pt-1 animate-in fade-in duration-200">
                 <div className="space-y-1">
                   <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-                    <Lock size={14} className="text-emerald-400" /> Enter 6-Digit Email Verification Code
+                    <Lock size={14} className="text-emerald-400" /> Enter Email Verification Code
                   </label>
                   <input
                     type="text"
-                    maxLength={6}
+                    maxLength={12}
                     value={patientOtp}
                     onChange={e => setPatientOtp(e.target.value)}
-                    placeholder="Enter 6-digit code from email"
+                    placeholder="Enter code from email"
                     className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500 font-mono tracking-widest text-center"
                     required
                   />

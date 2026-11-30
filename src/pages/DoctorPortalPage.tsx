@@ -236,7 +236,7 @@ export default function DoctorPortalPage() {
         currentPatient.id
       )
     } else {
-      setOtpError('Invalid 6-digit OTP. Please re-enter the code dispatched to patient smartphone.')
+      setOtpError('Invalid OTP code. Please re-enter the code dispatched to patient smartphone or email.')
     }
   }
 
@@ -656,29 +656,29 @@ export default function DoctorPortalPage() {
                     </div>
                     <div className="bg-slate-900/90 p-3.5 rounded-xl border border-slate-800 text-xs text-slate-200 leading-relaxed space-y-1">
                       <p>
-                        A dynamic 6-digit consent OTP has been transmitted in real-time to the patient's registered guardian:
+                        A dynamic consent OTP has been transmitted in real-time to the patient's registered guardian:
                       </p>
                       <p className="font-mono text-emerald-400 font-bold">
                         📧 {currentPatient.emergencyContacts?.[0]?.email || 'varunsaini1410@gmail.com'}
                       </p>
                       <p className="text-[11px] text-slate-400 italic pt-1">
-                        Please ask the patient or guardian for the 6-digit code received on their device to complete decryption.
+                        Please ask the patient or guardian for the code received on their device to complete decryption.
                       </p>
                     </div>
                   </div>
 
                   <div className="space-y-1.5 text-left">
                     <label className="text-xs text-slate-300 font-bold flex items-center justify-between">
-                      <span>Enter 6-Digit Consent Code:</span>
+                      <span>Enter Consent Code:</span>
                       <span className="text-[10px] font-mono text-slate-500">HMAC SHA-256 Verified</span>
                     </label>
                     <input
                       type="text"
-                      maxLength={6}
+                      maxLength={12}
                       value={enteredOtp}
-                      onChange={e => setEnteredOtp(e.target.value)}
-                      placeholder="e.g. 482910"
-                      className="w-full text-center text-2xl tracking-[0.3em] font-mono font-bold bg-slate-950 border border-indigo-500/60 rounded-xl py-3 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-inner"
+                      onChange={e => setEnteredOtp(e.target.value.replace(/[^0-9a-zA-Z]/g, ''))}
+                      placeholder="e.g. 860763"
+                      className="w-full text-center text-2xl tracking-[0.25em] font-mono font-bold bg-slate-950 border border-indigo-500/60 rounded-xl py-3 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-inner"
                       autoFocus
                     />
                     <div className="flex items-center justify-between text-xs text-slate-400 pt-1">
