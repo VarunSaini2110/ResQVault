@@ -35,6 +35,9 @@ export default function EmergencyTriagePage() {
 
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null)
   const [locationName, setLocationName] = useState<string>('Detecting Live Location...')
+  const [locationSource, setLocationSource] = useState<'GPS' | 'IP' | 'DEFAULT'>('IP')
+  const [gpsAccuracy, setGpsAccuracy] = useState<number | null>(null)
+  const [geoNotice, setGeoNotice] = useState<string | null>(null)
   const [isRefreshingGeo, setIsRefreshingGeo] = useState<boolean>(false)
   const [isSpeaking, setIsSpeaking] = useState(false)
   const [copiedLink, setCopiedLink] = useState(false)
@@ -53,6 +56,22 @@ export default function EmergencyTriagePage() {
 
   const secondaryContact =
     currentPatient.emergencyContacts.find(c => !c.isPrimary)
+
+  const reverseGeocode = async (lat: number, lng: number) => {
+    try {
+      const res = await fetch(
+        `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=en`
+      )
+      if (res.ok) {
+        const data = await res.json()
+        if (data && (data.locality || data.city)) {
+          const parts = [data.locality, data.city, data.principalSubdivision].filter(Boolean)
+          return parts.join(', ')
+        }
+      }
+    } catch (_e) {}
+    return null
+  }
 
   const handleRegisterBeacon = (lat: number, lng: number) => {
     setCoords({ lat, lng })
@@ -76,23 +95,27 @@ export default function EmergencyTriagePage() {
   }
 
   const detectLocation = async () => {
-    // 1. Try Browser Geolocation (fast Wi-Fi / device fix)
+    // 1. Try Browser Geolocation with high accuracy
     if (typeof navigator !== 'undefined' && navigator.geolocation) {
       try {
         const pos = await new Promise<GeolocationPosition>((resolve, reject) => {
           navigator.geolocation.getCurrentPosition(resolve, reject, {
-            enableHighAccuracy: false,
-            timeout: 3500,
-            maximumAge: 60000
+            enableHighAccuracy: true,
+            timeout: 7000,
+            maximumAge: 10000
           })
         })
-        const lat = Number(pos.coords.latitude.toFixed(4))
-        const lng = Number(pos.coords.longitude.toFixed(4))
-        setLocationName('Live GPS Fix')
+        const lat = Number(pos.coords.latitude.toFixed(6))
+        const lng = Number(pos.coords.longitude.toFixed(6))
+        const acc = Math.round(pos.coords.accuracy)
+        setGpsAccuracy(acc)
+        setLocationSource('GPS')
+        const detailedLoc = await reverseGeocode(lat, lng)
+        setLocationName(detailedLoc || (acc <= 50 ? 'Live High-Precision Device GPS' : 'Live Device GPS Fix'))
         handleRegisterBeacon(lat, lng)
         return
       } catch (_geoErr) {
-        // Browser geolocation blocked or timed out, resolve via real IP
+        // Browser geolocation blocked, waiting on permission, or timed out, resolve via real IP
       }
     }
 
@@ -105,6 +128,7 @@ export default function EmergencyTriagePage() {
           const lat = Number(data.latitude.toFixed(4))
           const lng = Number(data.longitude.toFixed(4))
           const city = data.city ? `${data.city}, ${data.region || 'Telangana'}` : 'Hyderabad, Telangana'
+          setLocationSource('IP')
           setLocationName(city)
           handleRegisterBeacon(lat, lng)
           return
@@ -120,6 +144,7 @@ export default function EmergencyTriagePage() {
         if (data2 && data2.latitude && data2.longitude) {
           const lat = Number(data2.latitude.toFixed(4))
           const lng = Number(data2.longitude.toFixed(4))
+          setLocationSource('IP')
           setLocationName(data2.city ? `${data2.city}, Telangana` : 'Hyderabad, Telangana')
           handleRegisterBeacon(lat, lng)
           return
@@ -128,27 +153,41 @@ export default function EmergencyTriagePage() {
     } catch (_ipErr2) {}
 
     // 4. Default to Hyderabad
+    setLocationSource('DEFAULT')
     setLocationName('Hyderabad, Telangana')
     handleRegisterBeacon(HYDERABAD_DEFAULT.lat, HYDERABAD_DEFAULT.lng)
   }
 
   const refreshGeolocation = async () => {
     setIsRefreshingGeo(true)
+    setGeoNotice(null)
     if (typeof navigator !== 'undefined' && navigator.geolocation) {
       try {
         const pos = await new Promise<GeolocationPosition>((resolve, reject) => {
           navigator.geolocation.getCurrentPosition(resolve, reject, {
             enableHighAccuracy: true,
-            timeout: 5000
+            timeout: 10000,
+            maximumAge: 0
           })
         })
-        const lat = Number(pos.coords.latitude.toFixed(4))
-        const lng = Number(pos.coords.longitude.toFixed(4))
+        const lat = Number(pos.coords.latitude.toFixed(6))
+        const lng = Number(pos.coords.longitude.toFixed(6))
+        const acc = Math.round(pos.coords.accuracy)
         setCoords({ lat, lng })
-        setLocationName('High-Precision GPS Fix')
+        setGpsAccuracy(acc)
+        setLocationSource('GPS')
+        const detailedLoc = await reverseGeocode(lat, lng)
+        setLocationName(detailedLoc || (acc <= 50 ? 'Live High-Precision Device GPS' : 'Live Device GPS Fix'))
+        setGeoNotice(`🎯 Device GPS Locked! Accuracy: ±${acc}m`)
+        setTimeout(() => setGeoNotice(null), 5000)
         setIsRefreshingGeo(false)
         return
-      } catch (_e) {}
+      } catch (err: any) {
+        if (err && err.code === 1) {
+          setGeoNotice('⚠️ Location permission blocked. Please allow Location in your browser address bar.')
+          setTimeout(() => setGeoNotice(null), 6000)
+        }
+      }
     }
 
     try {
@@ -159,6 +198,7 @@ export default function EmergencyTriagePage() {
           const lat = Number(data.latitude.toFixed(4))
           const lng = Number(data.longitude.toFixed(4))
           setCoords({ lat, lng })
+          setLocationSource('IP')
           setLocationName(data.city ? `${data.city}, ${data.region || 'Telangana'}` : 'Hyderabad, Telangana')
         }
       }
@@ -365,9 +405,15 @@ Authenticated via ResQVault Level-1 Emergency Public Layer`
                     <span className="text-xs sm:text-sm font-extrabold text-white tracking-wide uppercase">
                       Emergency Telemetry Beacon
                     </span>
-                    <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-700/60 flex items-center gap-1">
-                      <Radio size={11} className="animate-pulse" /> Live GPS: {locationName}
-                    </span>
+                    {locationSource === 'GPS' ? (
+                      <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-500/60 flex items-center gap-1">
+                        <Radio size={11} className="animate-pulse text-emerald-400" /> Live Device GPS {gpsAccuracy ? `(±${gpsAccuracy}m)` : ''}
+                      </span>
+                    ) : (
+                      <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-slate-900 text-sky-300 border border-sky-600/40 flex items-center gap-1">
+                        <Radio size={11} className="animate-pulse text-sky-400" /> Network Telemetry: {locationName}
+                      </span>
+                    )}
                   </div>
                   <p className="text-[11px] sm:text-xs text-slate-300 mt-0.5">
                     Target Recipient: <span className="text-white font-bold">{cleanName(primaryContact.name)}</span> ({primaryContact.phone}) • <span className="text-emerald-400 font-mono">{primaryContact.email || 'varunsaini1410@gmail.com'}</span>
@@ -626,9 +672,17 @@ Authenticated via ResQVault Level-1 Emergency Public Layer`
               <div>
                 <div className="text-white font-bold flex items-center gap-2">
                   <span>Incident Location Telemetry</span>
-                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-full bg-slate-900 text-emerald-400 border border-emerald-800/60 flex items-center gap-1 font-semibold">
-                    <Radio size={9} className="animate-pulse" /> Live Telemetry
-                  </span>
+                  {locationSource === 'GPS' ? (
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-950/90 text-emerald-300 border border-emerald-500/50 flex items-center gap-1 font-semibold">
+                      <Radio size={9} className="animate-pulse text-emerald-400" />
+                      Hardware GPS Active {gpsAccuracy ? `(±${gpsAccuracy}m)` : ''}
+                    </span>
+                  ) : (
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-950/80 text-amber-300 border border-amber-600/50 flex items-center gap-1 font-semibold">
+                      <Radio size={9} className="animate-pulse text-amber-400" />
+                      Network / IP Geolocation
+                    </span>
+                  )}
                 </div>
                 <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                   <span className="font-mono text-slate-300 text-[11px] font-medium">
@@ -638,12 +692,17 @@ Authenticated via ResQVault Level-1 Emergency Public Layer`
                     type="button"
                     onClick={refreshGeolocation}
                     className="text-[10px] text-sky-400 hover:text-sky-300 font-semibold transition flex items-center gap-1 underline"
-                    title="Re-query live GPS coordinates"
+                    title="Re-query live GPS coordinates from device satellite/Wi-Fi sensor"
                   >
                     <RotateCw size={10} className={isRefreshingGeo ? 'animate-spin' : ''} />
-                    <span>Refresh GPS</span>
+                    <span>{isRefreshingGeo ? 'Querying Device GPS...' : 'Acquire Live Device GPS'}</span>
                   </button>
                 </div>
+                {geoNotice && (
+                  <p className="text-[11px] text-emerald-400 font-medium mt-1 animate-pulse">
+                    {geoNotice}
+                  </p>
+                )}
               </div>
             </div>
 

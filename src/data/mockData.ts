@@ -40,6 +40,17 @@ export const INITIAL_PATIENT: PatientProfile = {
   ],
   medicalRecords: [
     {
+      id: 'rec-0',
+      title: 'Acute Cold & Upper Respiratory Infection',
+      category: 'PRESCRIPTION',
+      date: '2026-11-30',
+      doctorName: 'Dr. Sameer Gupta, MD',
+      hospitalName: 'Apollo Super Speciality Hospital',
+      notes: 'Rx Prescribed: Azeethromycin 500mg\nClinical Notes: Take 1 tablet daily after food for 3 days. Adequate hydration advised.',
+      fileUrl: '#',
+      isEncrypted: true
+    },
+    {
       id: 'rec-1',
       title: 'Post-Trauma Abdominal Ultrasound & CT Scan',
       category: 'LAB_REPORT',

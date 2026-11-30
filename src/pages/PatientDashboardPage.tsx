@@ -28,7 +28,8 @@ import {
   ZoomIn,
   Paperclip,
   CheckCircle2,
-  Image as ImageIcon
+  Image as ImageIcon,
+  RotateCw
 } from 'lucide-react'
 import { SAMPLE_CT_SCAN_SVG, SAMPLE_SURGERY_LAPAROSCOPY_SVG } from '../utils/medicalScans'
 import {
@@ -364,6 +365,176 @@ export default function PatientDashboardPage() {
     }
   }
 
+  // Registration Modal: Create New Person Profile
+  const renderCreatePatientModal = () => {
+    if (!showCreatePatientModal) return null
+    return (
+      <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-lg p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+          <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+            <div>
+              <h3 className="text-base font-bold text-white flex items-center gap-2">
+                <UserCheck size={18} className="text-emerald-400" /> Register New Emergency Health Profile
+              </h3>
+              <p className="text-xs text-slate-400">
+                Creates a distinct emergency ID and live QR code with zero-login vitals.
+              </p>
+            </div>
+            <button
+              onClick={() => setShowCreatePatientModal(false)}
+              className="text-slate-400 hover:text-white p-1 rounded-lg"
+            >
+              <X size={18} />
+            </button>
+          </div>
+
+          <form onSubmit={handleCreateNewPatientSubmit} className="space-y-3.5">
+            <div className="space-y-1">
+              <label className="text-xs font-bold text-slate-300">Full Name</label>
+              <input
+                type="text"
+                value={newRegName}
+                onChange={e => setNewRegName(e.target.value)}
+                placeholder="e.g. Rahul Sharma"
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
+                required
+              />
+            </div>
+
+            <div className="grid grid-cols-3 gap-3">
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-300">Age</label>
+                <input
+                  type="number"
+                  value={newRegAge}
+                  onChange={e => setNewRegAge(Number(e.target.value))}
+                  min={1}
+                  max={120}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
+                  required
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-300">Gender</label>
+                <select
+                  value={newRegGender}
+                  onChange={e => setNewRegGender(e.target.value as any)}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500 cursor-pointer"
+                >
+                  <option value="Male">Male</option>
+                  <option value="Female">Female</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-300">Blood Group</label>
+                <select
+                  value={newRegBloodGroup}
+                  onChange={e => setNewRegBloodGroup(e.target.value as any)}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500 cursor-pointer"
+                >
+                  <option value="O+">O+</option>
+                  <option value="O-">O-</option>
+                  <option value="A+">A+</option>
+                  <option value="A-">A-</option>
+                  <option value="B+">B+</option>
+                  <option value="B-">B-</option>
+                  <option value="AB+">AB+</option>
+                  <option value="AB-">AB-</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-xs font-bold text-slate-300">Critical Drug / Food Allergies</label>
+              <input
+                type="text"
+                value={newRegAllergies}
+                onChange={e => setNewRegAllergies(e.target.value)}
+                placeholder="e.g. Penicillin, Peanuts (or leave blank if none)"
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-red-500"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-xs font-bold text-slate-300">Chronic Medical Conditions</label>
+              <input
+                type="text"
+                value={newRegConditions}
+                onChange={e => setNewRegConditions(e.target.value)}
+                placeholder="e.g. Asthma, Type 2 Diabetes, Hypertension"
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500"
+              />
+            </div>
+
+            <div className="flex items-center gap-2 pt-1">
+              <input
+                type="checkbox"
+                id="newRegOrganDonor"
+                checked={newRegOrganDonor}
+                onChange={e => setNewRegOrganDonor(e.target.checked)}
+                className="w-4 h-4 rounded border-slate-700 bg-slate-950 text-emerald-500 focus:ring-0 cursor-pointer"
+              />
+              <label htmlFor="newRegOrganDonor" className="text-xs text-slate-300 cursor-pointer font-medium">
+                Pledge as Organ Donor
+              </label>
+            </div>
+
+            <div className="border-t border-slate-800 pt-3 space-y-2">
+              <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                Emergency Guardian / ICE Contact
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                <input
+                  type="text"
+                  value={newRegContactName}
+                  onChange={e => setNewRegContactName(e.target.value)}
+                  placeholder="Contact Name"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
+                  required
+                />
+                <input
+                  type="text"
+                  value={newRegContactRel}
+                  onChange={e => setNewRegContactRel(e.target.value)}
+                  placeholder="Relationship"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
+                />
+                <input
+                  type="text"
+                  value={newRegContactPhone}
+                  onChange={e => setNewRegContactPhone(e.target.value)}
+                  placeholder="Phone (+91...)"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500 font-mono"
+                  required
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-800">
+              <button
+                type="button"
+                onClick={() => setShowCreatePatientModal(false)}
+                className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-semibold"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold shadow-md shadow-emerald-600/30 flex items-center gap-1.5"
+              >
+                <Plus size={14} />
+                <span>Generate Live QR Card</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    )
+  }
+
   // If Patient is not authenticated, show in-page ABHA Sovereign Patient Gateway
   if (!isPatientAuthenticated) {
     const handleSendOtp = async () => {
@@ -486,6 +657,18 @@ export default function PatientDashboardPage() {
                     required
                   />
                 </div>
+                <div className="flex items-center justify-between text-xs text-slate-400">
+                  <span>Didn't receive the email code?</span>
+                  <button
+                    type="button"
+                    disabled={isSendingLoginOtp}
+                    onClick={handleSendOtp}
+                    className="text-emerald-400 hover:text-emerald-300 font-semibold flex items-center gap-1 transition disabled:opacity-40"
+                  >
+                    <RotateCw size={12} className={isSendingLoginOtp ? 'animate-spin' : ''} />
+                    <span>Resend OTP</span>
+                  </button>
+                </div>
               </div>
             )}
 
@@ -529,6 +712,9 @@ export default function PatientDashboardPage() {
             <span className="text-emerald-400 font-bold">NHA Certified</span>
           </div>
         </div>
+
+        {/* Modal rendered here so unauthenticated user can register */}
+        {renderCreatePatientModal()}
       </div>
     )
   }
@@ -1684,171 +1870,7 @@ export default function PatientDashboardPage() {
         </div>
       )}
       {/* Registration Modal: Create New Person Profile */}
-      {showCreatePatientModal && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-lg p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <div>
-                <h3 className="text-base font-bold text-white flex items-center gap-2">
-                  <UserCheck size={18} className="text-emerald-400" /> Register New Emergency Health Profile
-                </h3>
-                <p className="text-xs text-slate-400">
-                  Creates a distinct emergency ID and live QR code with zero-login vitals.
-                </p>
-              </div>
-              <button
-                onClick={() => setShowCreatePatientModal(false)}
-                className="text-slate-400 hover:text-white p-1 rounded-lg"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <form onSubmit={handleCreateNewPatientSubmit} className="space-y-3.5">
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-300">Full Name</label>
-                <input
-                  type="text"
-                  value={newRegName}
-                  onChange={e => setNewRegName(e.target.value)}
-                  placeholder="e.g. Rahul Sharma"
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
-                  required
-                />
-              </div>
-
-              <div className="grid grid-cols-3 gap-3">
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-300">Age</label>
-                  <input
-                    type="number"
-                    value={newRegAge}
-                    onChange={e => setNewRegAge(Number(e.target.value))}
-                    min={1}
-                    max={120}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
-                    required
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-300">Gender</label>
-                  <select
-                    value={newRegGender}
-                    onChange={e => setNewRegGender(e.target.value as any)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500 cursor-pointer"
-                  >
-                    <option value="Male">Male</option>
-                    <option value="Female">Female</option>
-                    <option value="Other">Other</option>
-                  </select>
-                </div>
-
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-300">Blood Group</label>
-                  <select
-                    value={newRegBloodGroup}
-                    onChange={e => setNewRegBloodGroup(e.target.value as any)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500 cursor-pointer"
-                  >
-                    <option value="O+">O+</option>
-                    <option value="O-">O-</option>
-                    <option value="A+">A+</option>
-                    <option value="A-">A-</option>
-                    <option value="B+">B+</option>
-                    <option value="B-">B-</option>
-                    <option value="AB+">AB+</option>
-                    <option value="AB-">AB-</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-300">Critical Drug / Food Allergies</label>
-                <input
-                  type="text"
-                  value={newRegAllergies}
-                  onChange={e => setNewRegAllergies(e.target.value)}
-                  placeholder="e.g. Penicillin, Peanuts (or leave blank if none)"
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-red-500"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-300">Chronic Medical Conditions</label>
-                <input
-                  type="text"
-                  value={newRegConditions}
-                  onChange={e => setNewRegConditions(e.target.value)}
-                  placeholder="e.g. Asthma, Type 2 Diabetes, Hypertension"
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500"
-                />
-              </div>
-
-              <div className="flex items-center gap-2 pt-1">
-                <input
-                  type="checkbox"
-                  id="newRegOrganDonor"
-                  checked={newRegOrganDonor}
-                  onChange={e => setNewRegOrganDonor(e.target.checked)}
-                  className="w-4 h-4 rounded border-slate-700 bg-slate-950 text-emerald-500 focus:ring-0 cursor-pointer"
-                />
-                <label htmlFor="newRegOrganDonor" className="text-xs text-slate-300 cursor-pointer font-medium">
-                  Pledge as Organ Donor
-                </label>
-              </div>
-
-              <div className="border-t border-slate-800 pt-3 space-y-2">
-                <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                  Emergency Guardian / ICE Contact
-                </div>
-                <div className="grid grid-cols-3 gap-2">
-                  <input
-                    type="text"
-                    value={newRegContactName}
-                    onChange={e => setNewRegContactName(e.target.value)}
-                    placeholder="Contact Name"
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
-                    required
-                  />
-                  <input
-                    type="text"
-                    value={newRegContactRel}
-                    onChange={e => setNewRegContactRel(e.target.value)}
-                    placeholder="Relationship"
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
-                  />
-                  <input
-                    type="text"
-                    value={newRegContactPhone}
-                    onChange={e => setNewRegContactPhone(e.target.value)}
-                    placeholder="Phone (+91...)"
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500 font-mono"
-                    required
-                  />
-                </div>
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-800">
-                <button
-                  type="button"
-                  onClick={() => setShowCreatePatientModal(false)}
-                  className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-semibold"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold shadow-md shadow-emerald-600/30 flex items-center gap-1.5"
-                >
-                  <Plus size={14} />
-                  <span>Generate Live QR Card</span>
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      {renderCreatePatientModal()}
       {/* Category-Smart Diagnostic Scan & Clinical Prescription Viewer */}
       {previewRecord && (
         <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-4">
