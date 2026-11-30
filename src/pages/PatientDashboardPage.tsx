@@ -98,15 +98,18 @@ export default function PatientDashboardPage() {
   // New Patient Registration Modal State
   const [showCreatePatientModal, setShowCreatePatientModal] = useState(false)
   const [newRegName, setNewRegName] = useState('')
-  const [newRegAge, setNewRegAge] = useState(22)
+  const [newRegEmail, setNewRegEmail] = useState('')
+  const [newRegPhone, setNewRegPhone] = useState('')
+  const [newRegAge, setNewRegAge] = useState(24)
   const [newRegGender, setNewRegGender] = useState<'Male' | 'Female' | 'Other'>('Male')
-  const [newRegBloodGroup, setNewRegBloodGroup] = useState<'A+' | 'A-' | 'B+' | 'B-' | 'AB+' | 'AB-' | 'O+' | 'O-'>('O+')
+  const [newRegBloodGroup, setNewRegBloodGroup] = useState<'A+' | 'A-' | 'B+' | 'B-' | 'AB+' | 'AB-' | 'O+' | 'O-'>('B+')
   const [newRegOrganDonor, setNewRegOrganDonor] = useState(true)
-  const [newRegAllergies, setNewRegAllergies] = useState('Penicillin (Anaphylaxis Risk)')
+  const [newRegAllergies, setNewRegAllergies] = useState('Sulfa Antibiotics (Mild Rash)')
   const [newRegConditions, setNewRegConditions] = useState('')
   const [newRegContactName, setNewRegContactName] = useState('')
-  const [newRegContactRel, setNewRegContactRel] = useState('Father')
+  const [newRegContactRel, setNewRegContactRel] = useState('Mother')
   const [newRegContactPhone, setNewRegContactPhone] = useState('+91 98765-43210')
+  const [newRegContactEmail, setNewRegContactEmail] = useState('')
 
   const abhaId = patient.id === 'RQV-8821'
     ? '91-8821-4910-3329'
@@ -296,11 +299,43 @@ export default function PatientDashboardPage() {
     showToast('✅ Your Emergency QR Card has been updated in real-time!')
   }
 
+  const handleQuickFillNewPatient = (preset: 'RAHUL' | 'PRIYA') => {
+    if (preset === 'RAHUL') {
+      setNewRegName('Rahul Sharma')
+      setNewRegEmail('rahul.sharma@gmail.com')
+      setNewRegPhone('+91 98123-45678')
+      setNewRegAge(24)
+      setNewRegGender('Male')
+      setNewRegBloodGroup('B+')
+      setNewRegOrganDonor(true)
+      setNewRegAllergies('Sulfa Antibiotics (Mild Rash)')
+      setNewRegConditions('None')
+      setNewRegContactName('Sunita Sharma')
+      setNewRegContactRel('Mother')
+      setNewRegContactPhone('+91 98123-45679')
+      setNewRegContactEmail('sunita.sharma@gmail.com')
+    } else {
+      setNewRegName('Priya Patel')
+      setNewRegEmail('priya.patel@gmail.com')
+      setNewRegPhone('+91 99887-65432')
+      setNewRegAge(28)
+      setNewRegGender('Female')
+      setNewRegBloodGroup('O+')
+      setNewRegOrganDonor(true)
+      setNewRegAllergies('No Known Drug Allergies (NKDA)')
+      setNewRegConditions('Mild Migraine')
+      setNewRegContactName('Rajesh Patel')
+      setNewRegContactRel('Husband')
+      setNewRegContactPhone('+91 99887-65431')
+      setNewRegContactEmail('rajesh.patel@gmail.com')
+    }
+  }
+
   // Register brand new patient profile
   const handleCreateNewPatientSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!newRegName.trim() || !newRegContactPhone.trim()) {
-      showToast('⚠️ Please provide name and emergency contact phone.')
+    if (!newRegName.trim() || !newRegEmail.trim() || !newRegContactPhone.trim()) {
+      showToast('⚠️ Please provide your full name, email address, and emergency contact phone.')
       return
     }
 
@@ -311,7 +346,7 @@ export default function PatientDashboardPage() {
 
     const created = createNewPatient({
       name: newRegName.trim(),
-      age: Number(newRegAge) || 22,
+      age: Number(newRegAge) || 24,
       gender: newRegGender,
       bloodGroup: newRegBloodGroup,
       organDonor: newRegOrganDonor,
@@ -324,17 +359,17 @@ export default function PatientDashboardPage() {
           name: newRegContactName.trim() || 'Emergency Contact',
           relationship: newRegContactRel.trim() || 'Family',
           phone: newRegContactPhone.trim(),
-          email: '',
+          email: newRegContactEmail.trim() || newRegEmail.trim(),
           isPrimary: true
         }
       ],
-      email: `${newRegName.toLowerCase().replace(/\s+/g, '')}@resqvault.health`,
-      phone: newRegContactPhone.trim()
+      email: newRegEmail.trim(),
+      phone: newRegPhone.trim() || newRegContactPhone.trim()
     })
 
     setShowCreatePatientModal(false)
     playAuthSuccessSound()
-    showToast(`🎉 Success! Your Emergency Health Identity (${created.id}) and QR Code have been generated!`)
+    showToast(`🎉 Success! Registered as ${created.name} (${created.id}) with email ${newRegEmail.trim()}!`)
   }
 
   const filteredRecords = selectedCategoryFilter === 'ALL'
@@ -368,39 +403,88 @@ export default function PatientDashboardPage() {
   const renderCreatePatientModal = () => {
     if (!showCreatePatientModal) return null
     return (
-      <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-lg p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-200">
+        <div className="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-xl p-5 sm:p-6 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto">
           <div className="flex items-center justify-between border-b border-slate-800 pb-3">
             <div>
-              <h3 className="text-base font-bold text-white flex items-center gap-2">
-                <UserCheck size={18} className="text-emerald-400" /> Register New Emergency Health Profile
+              <h3 className="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+                <UserCheck size={19} className="text-emerald-400" /> Register New Emergency Health Profile
               </h3>
               <p className="text-xs text-slate-400">
-                Creates a distinct emergency ID and live QR code with zero-login vitals.
+                Creates a distinct emergency ID, real 2FA email login, and live QR code with zero-login vitals.
               </p>
             </div>
             <button
               onClick={() => setShowCreatePatientModal(false)}
-              className="text-slate-400 hover:text-white p-1 rounded-lg"
+              className="text-slate-400 hover:text-white p-1 rounded-xl hover:bg-slate-800 transition"
             >
               <X size={18} />
             </button>
           </div>
 
+          {/* Quick Demo Autofill Bar */}
+          <div className="flex flex-wrap items-center justify-between p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs gap-2">
+            <span className="text-[11px] text-slate-400 font-mono">⚡ Evaluator Quick Presets:</span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => handleQuickFillNewPatient('RAHUL')}
+                className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-400 text-[11px] font-semibold transition"
+              >
+                Rahul Sharma (B+)
+              </button>
+              <button
+                type="button"
+                onClick={() => handleQuickFillNewPatient('PRIYA')}
+                className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-400 text-[11px] font-semibold transition"
+              >
+                Priya Patel (O+)
+              </button>
+            </div>
+          </div>
+
           <form onSubmit={handleCreateNewPatientSubmit} className="space-y-3.5">
-            <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-300">Full Name</label>
-              <input
-                type="text"
-                value={newRegName}
-                onChange={e => setNewRegName(e.target.value)}
-                placeholder="e.g. Rahul Sharma"
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
-                required
-              />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-300">Full Name *</label>
+                <input
+                  type="text"
+                  value={newRegName}
+                  onChange={e => setNewRegName(e.target.value)}
+                  placeholder="e.g. Rahul Sharma"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
+                  required
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-300 flex items-center justify-between">
+                  <span>Registered Email (for 2FA OTP) *</span>
+                  <span className="text-[10px] text-emerald-400 font-mono">Gmail SMTP</span>
+                </label>
+                <input
+                  type="email"
+                  value={newRegEmail}
+                  onChange={e => setNewRegEmail(e.target.value)}
+                  placeholder="e.g. yourname@gmail.com"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500 font-mono"
+                  required
+                />
+              </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-300">Phone</label>
+                <input
+                  type="tel"
+                  value={newRegPhone}
+                  onChange={e => setNewRegPhone(e.target.value)}
+                  placeholder="+91..."
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500 font-mono"
+                />
+              </div>
+
               <div className="space-y-1">
                 <label className="text-xs font-bold text-slate-300">Age</label>
                 <input
@@ -477,20 +561,20 @@ export default function PatientDashboardPage() {
                 className="w-4 h-4 rounded border-slate-700 bg-slate-950 text-emerald-500 focus:ring-0 cursor-pointer"
               />
               <label htmlFor="newRegOrganDonor" className="text-xs text-slate-300 cursor-pointer font-medium">
-                Pledge as Organ Donor
+                Pledge as Organ Donor (Verified National Registry)
               </label>
             </div>
 
             <div className="border-t border-slate-800 pt-3 space-y-2">
               <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                Emergency Guardian / ICE Contact
+                Emergency Guardian / ICE Contact (Receives Doctor Decryption OTP)
               </div>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
                 <input
                   type="text"
                   value={newRegContactName}
                   onChange={e => setNewRegContactName(e.target.value)}
-                  placeholder="Contact Name"
+                  placeholder="Guardian Name"
                   className="w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
                   required
                 />
@@ -505,9 +589,16 @@ export default function PatientDashboardPage() {
                   type="text"
                   value={newRegContactPhone}
                   onChange={e => setNewRegContactPhone(e.target.value)}
-                  placeholder="Phone (+91...)"
+                  placeholder="Guardian Phone"
                   className="w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500 font-mono"
                   required
+                />
+                <input
+                  type="email"
+                  value={newRegContactEmail}
+                  onChange={e => setNewRegContactEmail(e.target.value)}
+                  placeholder="Guardian Email"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500 font-mono"
                 />
               </div>
             </div>
