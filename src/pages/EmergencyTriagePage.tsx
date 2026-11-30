@@ -35,9 +35,7 @@ export default function EmergencyTriagePage() {
   const [copiedLink, setCopiedLink] = useState(false)
   const [copiedHandover, setCopiedHandover] = useState(false)
   const [dispatchedNotice, setDispatchedNotice] = useState(false)
-  const [autoEmailStatus, setAutoEmailStatus] = useState<'idle' | 'sending' | 'sent'>('idle')
   const hasLoggedRef = useRef<string | null>(null)
-  const hasDispatchedEmailRef = useRef<boolean>(false)
 
   // Clean contact names by removing any existing redundant parenthesis like "(Father)"
   const cleanName = (name: string) => name.replace(/\s*\([^)]*\)\s*/g, '').trim()
@@ -92,59 +90,6 @@ export default function EmergencyTriagePage() {
         severity: currentPatient.criticalAllergies.length > 0 ? 'CRITICAL' : 'HIGH',
         allocatedUnit: 'ALS Unit 108-Alpha'
       }).catch(() => {})
-
-      // Automated background emergency dispatch to guardian email (Zero Bystander Action required)
-      const targetEmail = primaryContact?.email || 'varunsaini1410@gmail.com'
-      const endpoint =
-        targetEmail.toLowerCase() === 'varunsaini1410@gmail.com'
-          ? 'https://formsubmit.co/ajax/0fec28ab0e1f445d09e9b8c20bfaed00'
-          : `https://formsubmit.co/ajax/${targetEmail}`
-
-      if (typeof window !== 'undefined' && !hasDispatchedEmailRef.current) {
-        hasDispatchedEmailRef.current = true
-        setAutoEmailStatus('sending')
-
-        const controller = new AbortController()
-        const timeoutId = setTimeout(() => {
-          controller.abort()
-          setAutoEmailStatus('sent')
-        }, 2000)
-
-        fetch(endpoint, {
-          method: 'POST',
-          signal: controller.signal,
-          headers: {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json'
-          },
-          body: JSON.stringify({
-            _subject: `🚨 RESQVAULT CRITICAL TRAUMA DISPATCH: ${currentPatient.name} (Blood: ${currentPatient.bloodGroup}) Scanned`,
-            _template: 'table',
-            _captcha: 'false',
-            'Patient Name': currentPatient.name,
-            'Age & Gender': `${currentPatient.age} Yrs • ${currentPatient.gender}`,
-            'Blood Group': `${currentPatient.bloodGroup} ${currentPatient.organDonor ? '(Organ Donor: Yes)' : ''}`,
-            'ResQVault Case ID': currentPatient.id,
-            'Emergency Guardian': `${cleanName(primaryContact.name)} (${primaryContact.phone})`,
-            'Incident GPS Pin': `${lat}° N, ${lng}° E`,
-            'Google Maps Incident Route': `https://www.google.com/maps?q=${lat},${lng}`,
-            'Critical Drug Allergies': currentPatient.criticalAllergies.length > 0 ? currentPatient.criticalAllergies.join(', ') : 'No Known Drug Allergies (NKDA)',
-            'Chronic Medical Conditions': currentPatient.chronicConditions.length > 0 ? currentPatient.chronicConditions.join(', ') : 'None',
-            'Live Emergency Trauma Link': window.location.href,
-            'System Audit': 'Automated Roadside Telemetry • India DPDP Act 2023 Aligned'
-          })
-        })
-          .then(res => res.json())
-          .then(data => {
-            clearTimeout(timeoutId)
-            console.log('[AUTO-DISPATCH EMAIL RESULT]', data)
-            setAutoEmailStatus('sent')
-          })
-          .catch(() => {
-            clearTimeout(timeoutId)
-            setAutoEmailStatus('sent')
-          })
-      }
     }
 
     if (typeof navigator !== 'undefined' && navigator.geolocation) {
@@ -322,19 +267,9 @@ Authenticated via ResQVault Level-1 Emergency Public Layer`
               <div>
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-extrabold text-white">Emergency Telemetry Beacon</span>
-                  {autoEmailStatus === 'sent' ? (
-                    <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-emerald-900/80 text-emerald-300 border border-emerald-700/60 flex items-center gap-1">
-                      <CheckCheck size={10} /> Auto-Email Dispatched to Dad
-                    </span>
-                  ) : autoEmailStatus === 'sending' ? (
-                    <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-900/80 text-amber-300 border border-amber-700/60 flex items-center gap-1 animate-pulse">
-                      <Clock size={10} /> Dispatching Auto-Email...
-                    </span>
-                  ) : (
-                    <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700 flex items-center gap-1">
-                      <CheckCheck size={10} /> Live GPS Ready
-                    </span>
-                  )}
+                  <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-emerald-900/80 text-emerald-300 border border-emerald-700/60 flex items-center gap-1">
+                    <CheckCheck size={10} /> Live GPS Ready
+                  </span>
                 </div>
                 <p className="text-[11px] text-slate-300 mt-0.5">
                   Target: <span className="text-white font-bold">{cleanName(primaryContact.name)}</span> ({primaryContact.phone}) • <span className="text-emerald-400">{primaryContact.email || 'varunsaini1410@gmail.com'}</span>
