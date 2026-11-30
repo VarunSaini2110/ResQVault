@@ -17,7 +17,8 @@ import {
   Clock,
   Send,
   CheckCheck,
-  Mail
+  Mail,
+  MessageCircle
 } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { playEmergencyAlertSound } from '../utils/soundEffects'
@@ -35,6 +36,7 @@ export default function EmergencyTriagePage() {
   const [copiedHandover, setCopiedHandover] = useState(false)
   const [dispatchedNotice, setDispatchedNotice] = useState(false)
   const hasLoggedRef = useRef<string | null>(null)
+  const hasDispatchedEmailRef = useRef<boolean>(false)
 
   // Clean contact names by removing any existing redundant parenthesis like "(Father)"
   const cleanName = (name: string) => name.replace(/\s*\([^)]*\)\s*/g, '').trim()
@@ -89,6 +91,29 @@ export default function EmergencyTriagePage() {
         severity: currentPatient.criticalAllergies.length > 0 ? 'CRITICAL' : 'HIGH',
         allocatedUnit: 'ALS Unit 108-Alpha'
       }).catch(() => {})
+
+      // Automated background emergency dispatch to guardian email (Zero Bystander Action required)
+      const targetEmail = primaryContact?.email || 'varunsaini1410@gmail.com'
+      if (typeof window !== 'undefined' && !hasDispatchedEmailRef.current) {
+        hasDispatchedEmailRef.current = true
+        fetch(`https://formsubmit.co/ajax/${targetEmail}`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          },
+          body: JSON.stringify({
+            _subject: `🚨 RESQVAULT TRAUMA ALERT: ${currentPatient.name} (Blood: ${currentPatient.bloodGroup}) Emergency Incident Scanned!`,
+            patientName: currentPatient.name,
+            caseId: currentPatient.id,
+            bloodGroup: currentPatient.bloodGroup,
+            gpsCoordinates: `${lat}° N, ${lng}° E`,
+            googleMapsPin: `https://www.google.com/maps?q=${lat},${lng}`,
+            emergencyRecordUrl: window.location.href,
+            timestamp: new Date().toLocaleString()
+          })
+        }).catch(() => {})
+      }
     }
 
     if (typeof navigator !== 'undefined' && navigator.geolocation) {
@@ -108,6 +133,28 @@ export default function EmergencyTriagePage() {
       handleRegisterBeacon(30.7046, 76.7179)
     }
   }, [currentPatient.id, addAccessLog])
+
+  const getWhatsAppUrl = () => {
+    if (!primaryContact?.phone) return '#'
+    const cleanPhone = primaryContact.phone.replace(/[^0-9]/g, '')
+    const phoneWithCountry = cleanPhone.length === 10 ? `91${cleanPhone}` : cleanPhone
+
+    const lat = coords?.lat || 30.7046
+    const lng = coords?.lng || 76.7179
+
+    const text = `🚨 *RESQVAULT EMERGENCY TRAUMA SOS* 🚨\n\n` +
+      `*Patient:* ${currentPatient.name} (${currentPatient.age} Yrs, ${currentPatient.gender})\n` +
+      `*Blood Group:* ${currentPatient.bloodGroup} | *Case ID:* ${currentPatient.id}\n` +
+      `⚠️ *Status:* Roadside Emergency Incident Scanned!\n\n` +
+      `📍 *LIVE INCIDENT GPS LOCATION:*\n` +
+      `https://www.google.com/maps?q=${lat},${lng}\n\n` +
+      `📋 *LIVE TRAUMA MEDICAL RECORD:*\n` +
+      `${window.location.origin}/emergency/${currentPatient.id}\n\n` +
+      `⚠️ *Critical Allergies:* ${currentPatient.criticalAllergies.length > 0 ? currentPatient.criticalAllergies.join(', ') : 'None'}\n` +
+      `📞 *Emergency Callback:* ${primaryContact.phone}`
+
+    return `https://wa.me/${phoneWithCountry}?text=${encodeURIComponent(text)}`
+  }
 
   const handleCopyHandover = () => {
     const lat = coords?.lat || 30.7046
@@ -254,7 +301,25 @@ Authenticated via ResQVault Level-1 Emergency Public Layer`
               </div>
             </div>
 
-            <div className="flex items-center gap-2 self-start sm:self-center flex-wrap">
+            <div className="flex items-center gap-2.5 self-start sm:self-center flex-wrap">
+              {/* Primary: 1-Tap WhatsApp SOS to Dad with Live GPS Pin */}
+              <a
+                href={getWhatsAppUrl()}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => {
+                  try {
+                    playEmergencyAlertSound()
+                  } catch (_e) {}
+                }}
+                className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-500 hover:to-green-500 active:scale-95 text-white text-xs font-black transition flex items-center gap-1.5 shadow-lg shadow-emerald-950/60 flex-shrink-0"
+                title="Send instant WhatsApp SOS distress dispatch with live GPS pin to Dad"
+              >
+                <MessageCircle size={14} className="text-white fill-emerald-100/20" />
+                <span>🚨 WhatsApp SOS to Dad</span>
+              </a>
+
+              {/* Secondary: Email GPS Alert */}
               <a
                 href={`mailto:${primaryContact.email || 'varunsaini1410@gmail.com'}?subject=${encodeURIComponent(
                   `🚨 URGENT: Roadside Emergency Trauma Incident for ${currentPatient.name} (Blood: ${currentPatient.bloodGroup})`
@@ -282,10 +347,10 @@ Authenticated via ResQVault Level-1 Emergency Public Layer`
                   setDispatchedNotice(true)
                   setTimeout(() => setDispatchedNotice(false), 5000)
                 }}
-                className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-lg shadow-red-900/40 active:scale-95 flex-shrink-0"
+                className="px-3 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-slate-300 hover:text-white text-xs font-semibold transition flex items-center gap-1.5 flex-shrink-0"
               >
-                <Mail size={13} />
-                <span>{dispatchedNotice ? 'Alert Opened in Mail!' : '🚨 Send GPS Alert to Dad'}</span>
+                <Mail size={13} className="text-rose-400" />
+                <span>{dispatchedNotice ? 'Alert Opened!' : 'Email Alert'}</span>
               </a>
             </div>
           </div>
