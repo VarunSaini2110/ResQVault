@@ -51,7 +51,7 @@ export default function LandingPage() {
       {/* Hero Section */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-20 space-y-16 w-full">
         {/* Main Title Block */}
-        <div className="text-center space-y-6 max-w-4xl mx-auto">
+        <div className="text-center space-y-6 max-w-4xl mx-auto resq-stagger-1">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-950/40 border border-red-500/30 text-red-300 text-xs font-semibold">
             <ShieldAlert size={14} className="text-red-400" />
             <span>Emergency Trauma Identity • DPDP Act 2023 Aligned</span>
@@ -76,7 +76,7 @@ export default function LandingPage() {
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
             <button
               onClick={() => handleSimulateScan(selectedCaseId)}
-              className="px-6 py-3 bg-red-600 hover:bg-red-500 text-white rounded-xl text-sm font-bold shadow-lg shadow-red-600/30 flex items-center gap-2 transition active:scale-95"
+              className="px-6 py-3 bg-red-600 hover:bg-red-500 text-white rounded-xl text-sm font-bold shadow-lg shadow-red-600/30 flex items-center gap-2 transition active:scale-95 resq-sos-pulse"
             >
               <QrCode size={16} />
               <span>Scan Emergency QR Badge →</span>
@@ -101,7 +101,7 @@ export default function LandingPage() {
         </div>
 
         {/* Live First Responder Simulator Card with Real ISO Scannable QR Code */}
-        <div className="bg-slate-900/80 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl relative overflow-hidden">
+        <div className="bg-slate-900/80 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl relative overflow-hidden resq-stagger-2">
           {/* Subtle glow */}
           <div className="absolute top-0 right-0 w-96 h-96 bg-red-600/5 rounded-full blur-3xl pointer-events-none" />
 
@@ -227,9 +227,9 @@ export default function LandingPage() {
         </div>
 
         {/* 3 Core Application Gateways */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 resq-stagger-3">
           {/* Gateway 1: Paramedic Trauma Triage */}
-          <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-6 flex flex-col justify-between space-y-6">
+          <div className="bg-slate-900/60 border border-slate-800 hover:border-red-500/40 rounded-2xl p-6 flex flex-col justify-between space-y-6 resq-card-hover">
             <div className="space-y-4">
               <div className="flex items-center justify-between border-b border-slate-800 pb-3">
                 <div className="flex items-center gap-2.5">
@@ -276,7 +276,7 @@ export default function LandingPage() {
           </div>
 
           {/* Gateway 2: Doctor Clinical Portal */}
-          <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-6 flex flex-col justify-between space-y-6">
+          <div className="bg-slate-900/60 border border-slate-800 hover:border-sky-500/40 rounded-2xl p-6 flex flex-col justify-between space-y-6 resq-card-hover">
             <div className="space-y-4">
               <div className="flex items-center justify-between border-b border-slate-800 pb-3">
                 <div className="flex items-center gap-2.5">
@@ -323,7 +323,7 @@ export default function LandingPage() {
           </div>
 
           {/* Gateway 3: Patient QR Card & Health Profile */}
-          <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-6 flex flex-col justify-between space-y-6">
+          <div className="bg-slate-900/60 border border-slate-800 hover:border-emerald-500/40 rounded-2xl p-6 flex flex-col justify-between space-y-6 resq-card-hover">
             <div className="space-y-4">
               <div className="flex items-center justify-between border-b border-slate-800 pb-3">
                 <div className="flex items-center gap-2.5">

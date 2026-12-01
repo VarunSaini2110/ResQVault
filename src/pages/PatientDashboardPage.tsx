@@ -988,7 +988,7 @@ export default function PatientDashboardPage() {
 
       {/* TAB CONTENT 1: Emergency Health Card */}
       {activeTab === 'CARD' && (
-        <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
+        <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-8 items-start resq-fade-up">
           {/* Printable Physical Card Layout */}
           <div className="space-y-4">
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
@@ -1436,7 +1436,7 @@ export default function PatientDashboardPage() {
           : { label: 'Optimal', color: 'text-emerald-400 bg-emerald-950/60 border-emerald-700/60' }
 
         return (
-        <div className="max-w-6xl mx-auto space-y-6">
+        <div className="max-w-6xl mx-auto space-y-6 resq-fade-up">
           {/* Live Clinical Insights Summary Strip */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-1.5">
@@ -1841,7 +1841,7 @@ export default function PatientDashboardPage() {
 
       {/* TAB CONTENT 3: Encrypted Records Vault */}
       {activeTab === 'RECORDS' && (
-        <div className="max-w-6xl mx-auto space-y-6">
+        <div className="max-w-6xl mx-auto space-y-6 resq-fade-up">
           <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
             <div className="flex items-center gap-2 overflow-x-auto pb-1">
               {['ALL', 'LAB_REPORT', 'SURGERY', 'PRESCRIPTION', 'DISCHARGE_SUMMARY'].map(cat => (
@@ -2093,7 +2093,7 @@ export default function PatientDashboardPage() {
           : allLogs.filter(l => l.verificationMethod === auditFilter)
 
         return (
-        <div className="max-w-6xl mx-auto space-y-6">
+        <div className="max-w-6xl mx-auto space-y-6 resq-fade-up">
           {/* Computed Audit Security Metrics Strip */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-1">

@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom'
 import { AppProvider } from './context/AppContext'
 import ResQNavbar from './components/ResQNavbar'
 import MobileBottomNav from './components/MobileBottomNav'
@@ -13,11 +13,12 @@ import EmergencySimulatorPage from './pages/EmergencySimulatorPage'
 import QRScannerPage from './pages/QRScannerPage'
 
 function LayoutWithNav() {
+  const location = useLocation()
   return (
     <div className="min-h-screen bg-[#090d16] flex flex-col">
       <ResQNavbar />
       <ToastNotification />
-      <main className="flex-1 pb-24 md:pb-6">
+      <main key={location.pathname} className="flex-1 pb-24 md:pb-6 resq-page-enter">
         <Outlet />
       </main>
       <MobileBottomNav />
