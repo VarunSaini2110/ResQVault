@@ -71,7 +71,7 @@ export default function EmergencyTriagePage() {
     return null
   }
 
-  const handleRegisterBeacon = (lat: number, lng: number) => {
+  const handleRegisterBeacon = (lat: number, lng: number, resolvedLoc?: string) => {
     setCoords({ lat, lng })
     createDispatchBeaconBackend({
       patientId: currentPatient.id,
@@ -80,6 +80,26 @@ export default function EmergencyTriagePage() {
       severity: currentPatient.criticalAllergies.length > 0 ? 'CRITICAL' : 'HIGH',
       allocatedUnit: 'ALS Unit 108-Alpha'
     }).catch(() => {})
+
+    // Deduplicate emergency scan audit logs per patient (15-min cooldown) to prevent refresh clutter
+    const auditKey = `resqvault_scan_audit_${currentPatient.id}`
+    const lastAudit = localStorage.getItem(auditKey)
+    const now = Date.now()
+    if (!lastAudit || now - Number(lastAudit) > 900000) {
+      localStorage.setItem(auditKey, String(now))
+      addAccessLog(
+        {
+          doctorName: 'Public Roadside QR Scan',
+          doctorLicense: 'TIER-1 • ZERO-LOGIN',
+          hospitalName: `${resolvedLoc || 'Roadside GPS Telemetry'} (${lat.toFixed(4)}°, ${lng.toFixed(4)}°)`,
+          timestamp: new Date().toLocaleString(),
+          purpose: 'Golden Hour Triage Vitals Resolved (Blood & ICE)',
+          verificationMethod: 'EMERGENCY_SCAN',
+          status: 'ACTIVE'
+        },
+        currentPatient.id
+      )
+    }
   }
 
   const detectLocation = async () => {
@@ -99,8 +119,9 @@ export default function EmergencyTriagePage() {
         setGpsAccuracy(acc)
         setLocationSource('GPS')
         const detailedLoc = await reverseGeocode(lat, lng)
-        setLocationName(detailedLoc || (acc <= 50 ? 'Live High-Precision Device GPS' : 'Live Device GPS Fix'))
-        handleRegisterBeacon(lat, lng)
+        const finalLabel = detailedLoc || (acc <= 50 ? 'Live High-Precision Device GPS' : 'Live Device GPS Fix')
+        setLocationName(finalLabel)
+        handleRegisterBeacon(lat, lng, finalLabel)
         return
       } catch (_geoErr) {
         // Browser geolocation blocked, waiting on permission, or timed out, resolve via real IP
@@ -118,7 +139,7 @@ export default function EmergencyTriagePage() {
           const city = data.city ? `${data.city}, ${data.region || 'Telangana'}` : 'Hyderabad, Telangana'
           setLocationSource('IP')
           setLocationName(city)
-          handleRegisterBeacon(lat, lng)
+          handleRegisterBeacon(lat, lng, city)
           return
         }
       }
@@ -132,9 +153,10 @@ export default function EmergencyTriagePage() {
         if (data2 && data2.latitude && data2.longitude) {
           const lat = Number(data2.latitude.toFixed(4))
           const lng = Number(data2.longitude.toFixed(4))
+          const city2 = data2.city ? `${data2.city}, Telangana` : 'Hyderabad, Telangana'
           setLocationSource('IP')
-          setLocationName(data2.city ? `${data2.city}, Telangana` : 'Hyderabad, Telangana')
-          handleRegisterBeacon(lat, lng)
+          setLocationName(city2)
+          handleRegisterBeacon(lat, lng, city2)
           return
         }
       }
@@ -143,7 +165,7 @@ export default function EmergencyTriagePage() {
     // 4. Default to Hyderabad
     setLocationSource('DEFAULT')
     setLocationName('Hyderabad, Telangana')
-    handleRegisterBeacon(HYDERABAD_DEFAULT.lat, HYDERABAD_DEFAULT.lng)
+    handleRegisterBeacon(HYDERABAD_DEFAULT.lat, HYDERABAD_DEFAULT.lng, 'Hyderabad, Telangana')
   }
 
   const refreshGeolocation = async () => {
@@ -211,25 +233,11 @@ export default function EmergencyTriagePage() {
       try {
         playEmergencyAlertSound()
       } catch (_e) {}
-
-      // 1. Log emergency scan access
-      addAccessLog(
-        {
-          doctorName: 'EMT First Responder (Unit 108)',
-          doctorLicense: 'PB-EMT-4410',
-          hospitalName: 'Trauma Emergency Dispatch',
-          timestamp: new Date().toLocaleString(),
-          purpose: 'Trauma Golden Hour Vitals Resolution',
-          verificationMethod: 'EMERGENCY_SCAN',
-          status: 'ACTIVE'
-        },
-        currentPatient.id
-      )
     }
 
-    // 2. Fetch live real-time location
+    // 2. Fetch live real-time location (also records geo-tagged Tier-1 scan audit)
     detectLocation()
-  }, [currentPatient.id, addAccessLog])
+  }, [currentPatient.id])
 
   const getWhatsAppUrl = () => {
     if (!primaryContact?.phone) return '#'

@@ -12,7 +12,9 @@ import {
   Activity,
   Camera,
   Smartphone,
-  ExternalLink
+  ExternalLink,
+  ShieldCheck,
+  Lock
 } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { QRCodeCanvas } from '../components/QRCodeCanvas'
@@ -161,9 +163,10 @@ export default function LandingPage() {
                 <Link
                   to="/scanner"
                   className="px-4 py-3 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors active:scale-95"
+                  title="Open camera scanner to read physical QR cards or helmet decals"
                 >
                   <Camera size={14} className="text-red-400" />
-                  <span>Use Device Webcam</span>
+                  <span>Live Camera QR Scanner</span>
                 </Link>
 
                 <Link
@@ -428,7 +431,7 @@ export default function LandingPage() {
                 </div>
                 <div className="flex items-start gap-2.5">
                   <CheckCircle2 size={15} className="text-emerald-400 flex-shrink-0 mt-0.5" />
-                  <span>Zero-login triage: Blood O+, Penicillin allergies, organ donor in &lt;2s</span>
+                  <span>Zero-login triage: Blood A+, Penicillin allergies, organ donor in &lt;2s</span>
                 </div>
                 <div className="flex items-start gap-2.5">
                   <CheckCircle2 size={15} className="text-emerald-400 flex-shrink-0 mt-0.5" />
@@ -439,6 +442,69 @@ export default function LandingPage() {
                   <span>Native browser GPS immediately alerts designated family guardians</span>
                 </div>
               </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Healthcare Standards & Regulatory Domain Compliance */}
+        <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-6 sm:p-8 space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-4">
+            <div>
+              <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+                <ShieldCheck size={14} /> Regulatory & Clinical Standards Alignment
+              </span>
+              <h2 className="text-xl font-bold text-white mt-1">
+                Healthcare Domain Compliance
+              </h2>
+            </div>
+            <Link
+              to="/architecture"
+              className="text-xs font-semibold text-sky-400 hover:text-sky-300 flex items-center gap-1 transition"
+            >
+              <span>Inspect Security Architecture</span>
+              <ArrowRight size={13} />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-emerald-400">India DPDP Act 2023</span>
+                <Lock size={14} className="text-emerald-400" />
+              </div>
+              <p className="text-[11px] text-slate-400 leading-relaxed">
+                Compliant with <strong>§4 Data Minimization</strong> (public Tier-1 exposes only vital triage fields) &amp; <strong>§6 Consent</strong> via 8-digit OTP and immutable access logs.
+              </p>
+            </div>
+
+            <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-sky-400">ABDM / NHA Architecture</span>
+                <ShieldCheck size={14} className="text-sky-400" />
+              </div>
+              <p className="text-[11px] text-slate-400 leading-relaxed">
+                Aligned with the <strong>Ayushman Bharat Digital Mission (NHA)</strong> consent artifact pattern and NMC/MCI verified physician credential gating.
+              </p>
+            </div>
+
+            <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-indigo-400">HL7 FHIR R4 Standard</span>
+                <Activity size={14} className="text-indigo-400" />
+              </div>
+              <p className="text-[11px] text-slate-400 leading-relaxed">
+                Patient profiles, allergy intolerances, and clinical observations export directly as interoperable <strong>HL7 FHIR R4</strong> JSON bundles.
+              </p>
+            </div>
+
+            <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-red-400">WHO Trauma &amp; WCAG AAA</span>
+                <ShieldAlert size={14} className="text-red-400" />
+              </div>
+              <p className="text-[11px] text-slate-400 leading-relaxed">
+                Integrates <strong>Glasgow Coma Scale (GCS)</strong>, SBAR EMT handover, WHO ATC allergy safety rules, and high-contrast outdoor legibility.
+              </p>
             </div>
           </div>
         </div>

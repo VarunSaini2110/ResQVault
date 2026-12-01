@@ -87,31 +87,31 @@ export const INITIAL_PATIENT: PatientProfile = {
   accessLogs: [
     {
       id: 'log-1',
-      doctorName: 'Dr. Sameer Gupta',
+      doctorName: 'Dr. Sameer Gupta, MD',
       doctorLicense: 'MCI-2018-8842',
-      hospitalName: 'Apollo Hospital Emergency Unit',
-      timestamp: '2026-10-25 14:15:22',
-      purpose: 'Acute Emergency Triage Assessment',
+      hospitalName: 'Apollo Super Speciality Hospital',
+      timestamp: '2026-11-30 14:15:22',
+      purpose: 'Acute URI Prescription & Penicillin Allergy Check',
       verificationMethod: 'PATIENT_OTP',
       status: 'GRANTED'
     },
     {
       id: 'log-2',
-      doctorName: 'EMT Unit 108 (Paramedic Team)',
-      doctorLicense: 'PB-EMT-4410',
-      hospitalName: 'Civil Hospital Trauma Response',
-      timestamp: '2026-10-24 22:40:05',
-      purpose: 'Roadside Trauma Triage QR Scan',
+      doctorName: 'Public Roadside QR Scan',
+      doctorLicense: 'TIER-1 • ZERO-LOGIN',
+      hospitalName: 'Hyderabad, Telangana • GPS Verified',
+      timestamp: '2026-11-28 19:40:05',
+      purpose: 'Golden Hour Triage ID Check (Blood A+ & ICE)',
       verificationMethod: 'EMERGENCY_SCAN',
       status: 'EXPIRED'
     }
   ],
   vitalsHistory: [
-    { date: 'Oct 1', systolic: 120, diastolic: 80, glucose: 110, heartRate: 72 },
-    { date: 'Oct 7', systolic: 118, diastolic: 78, glucose: 125, heartRate: 75 },
-    { date: 'Oct 14', systolic: 122, diastolic: 82, glucose: 105, heartRate: 70 },
-    { date: 'Oct 21', systolic: 119, diastolic: 79, glucose: 115, heartRate: 74 },
-    { date: 'Oct 25', systolic: 121, diastolic: 80, glucose: 108, heartRate: 71 }
+    { date: 'Nov 18', systolic: 120, diastolic: 80, glucose: 108, heartRate: 72 },
+    { date: 'Nov 22', systolic: 118, diastolic: 78, glucose: 114, heartRate: 74 },
+    { date: 'Nov 26', systolic: 122, diastolic: 81, glucose: 102, heartRate: 70 },
+    { date: 'Nov 29', systolic: 119, diastolic: 79, glucose: 106, heartRate: 73 },
+    { date: 'Dec 01', systolic: 118, diastolic: 78, glucose: 99, heartRate: 71 }
   ]
 }
 

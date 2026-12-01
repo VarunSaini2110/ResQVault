@@ -57,19 +57,38 @@ h1, h2, h3, h4, h5, h6 {
   background: #334155;
 }
 
-/* Print styles for physical card */
+/* Print styles for physical emergency card, helmet decal & lockscreen */
 @media print {
+  @page {
+    size: auto;
+    margin: 12mm;
+  }
+  html, body {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  body * {
+    visibility: hidden !important;
+  }
   header, nav, button, .no-print {
     display: none !important;
   }
-  body {
-    background: white !important;
-    color: black !important;
+  #printable-card, #printable-card * {
+    visibility: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
   #printable-card {
+    position: fixed !important;
+    top: 28px !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    width: min(460px, 92vw) !important;
+    margin: 0 !important;
     box-shadow: none !important;
-    border: 2px solid #000 !important;
-    background: #fff !important;
-    color: #000 !important;
+    page-break-inside: avoid !important;
   }
 }

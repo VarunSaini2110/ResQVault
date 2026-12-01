@@ -153,6 +153,13 @@ export default function PatientDashboardPage() {
   const [invertContrast, setInvertContrast] = useState(false)
   const [zoomLevel, setZoomLevel] = useState(1)
 
+  // Audit filter & live vitals check-in state
+  const [auditFilter, setAuditFilter] = useState<'ALL' | 'PATIENT_OTP' | 'EMERGENCY_SCAN'>('ALL')
+  const [newSysBp, setNewSysBp] = useState(120)
+  const [newDiaBp, setNewDiaBp] = useState(80)
+  const [newGlucose, setNewGlucose] = useState(102)
+  const [newHeartRate, setNewHeartRate] = useState(72)
+
   // SOS Test Simulation
   const [sosSent, setSosSent] = useState(false)
 
@@ -171,6 +178,25 @@ export default function PatientDashboardPage() {
       emergencyContacts: contacts
     })
     showToast('✅ Emergency profile vitals saved successfully!')
+  }
+
+  // Log real-time patient vitals check-in into vitalsHistory
+  const handleLogVitalsCheckin = (e: React.FormEvent) => {
+    e.preventDefault()
+    const todayLabel = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+    const currentHistory = patient.vitalsHistory || []
+    const entry = {
+      date: todayLabel,
+      systolic: Number(newSysBp) || 120,
+      diastolic: Number(newDiaBp) || 80,
+      glucose: Number(newGlucose) || 100,
+      heartRate: Number(newHeartRate) || 72
+    }
+    updatePatientVitals({
+      vitalsHistory: [...currentHistory, entry]
+    })
+    playAuthSuccessSound()
+    showToast('✅ Vitals reading logged and longitudinal chart updated!')
   }
 
   const handleAddAllergy = (e: React.FormEvent) => {
@@ -374,20 +400,22 @@ export default function PatientDashboardPage() {
       : 'https://res-q-vault.vercel.app'
   const triageUrl = `${baseUrl}/emergency/${patient.id}`
 
-  // Card theme styling helper with high-contrast safety modes
+  const isPrintWhite = cardTheme === 'PRINT_WHITE'
+
+  // Card theme styling helper with high-contrast safety modes (used across Wallet, Sticker & Lockscreen)
   const getCardThemeClasses = () => {
     switch (cardTheme) {
       case 'HAZARD_YELLOW':
-        return 'bg-gradient-to-br from-amber-950 via-slate-900 to-yellow-950 border-amber-400 shadow-xl shadow-amber-500/10'
+        return 'bg-gradient-to-br from-amber-950 via-slate-900 to-yellow-950 border-amber-400 shadow-xl shadow-amber-500/10 text-white'
       case 'PRINT_WHITE':
-        return 'bg-slate-900 border-2 border-slate-300 shadow-2xl'
+        return 'bg-white border-2 border-slate-900 shadow-2xl text-slate-900'
       case 'CRIMSON':
-        return 'bg-gradient-to-br from-red-950 via-slate-900 to-red-900 border-red-500/60 shadow-xl shadow-red-500/10'
+        return 'bg-gradient-to-br from-red-950 via-slate-900 to-red-900 border-red-500/70 shadow-xl shadow-red-500/10 text-white'
       case 'COBALT':
-        return 'bg-gradient-to-br from-indigo-950 via-slate-900 to-blue-900 border-indigo-500/60 shadow-xl shadow-indigo-500/10'
+        return 'bg-gradient-to-br from-indigo-950 via-slate-900 to-blue-900 border-indigo-500/70 shadow-xl shadow-indigo-500/10 text-white'
       case 'OBSIDIAN':
       default:
-        return 'bg-gradient-to-br from-slate-900 via-slate-900 to-slate-950 border-slate-700/80 shadow-2xl'
+        return 'bg-gradient-to-br from-slate-900 via-slate-900 to-slate-950 border-slate-700/80 shadow-2xl text-white'
     }
   }
 
@@ -880,15 +908,6 @@ export default function PatientDashboardPage() {
           </div>
 
           <button
-            onClick={() => setShowCreatePatientModal(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/40 rounded-xl text-xs font-semibold transition"
-            title="Register a family dependent or generate a new emergency QR card"
-          >
-            <Plus size={13} />
-            <span>+ Add Family Member / New ID</span>
-          </button>
-
-          <button
             onClick={() => {
               setInputOtp('')
               setIsOtpSent(false)
@@ -1059,49 +1078,51 @@ export default function PatientDashboardPage() {
                 className={`border rounded-2xl p-6 shadow-xl space-y-5 transition-all ${getCardThemeClasses()}`}
               >
                 {/* Card Top Brand */}
-                <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div className={`flex items-center justify-between border-b pb-3 ${isPrintWhite ? 'border-slate-200' : 'border-slate-800/80'}`}>
                   <div className="flex items-center gap-2.5">
                     <div className="w-8 h-8 rounded-xl bg-red-600 flex items-center justify-center text-white font-black text-sm shadow-md">
                       +
                     </div>
                     <div>
-                      <span className="text-[10px] font-mono font-bold tracking-widest uppercase text-red-400 block">
+                      <span className={`text-[10px] font-mono font-bold tracking-widest uppercase block ${isPrintWhite ? 'text-red-600' : 'text-red-400'}`}>
                         Emergency Health Identity
                       </span>
-                      <h3 className="text-sm font-extrabold text-white">ResQVault Universal Smart Card</h3>
+                      <h3 className={`text-sm font-extrabold ${isPrintWhite ? 'text-slate-900' : 'text-white'}`}>ResQVault Universal Smart Card</h3>
                     </div>
                   </div>
                   <div className="text-right">
-                    <span className="text-xs font-mono font-bold text-slate-400 bg-slate-950/60 px-2 py-1 rounded-lg border border-slate-800 block">
+                    <span className={`text-xs font-mono font-bold px-2 py-1 rounded-lg border block ${isPrintWhite ? 'text-slate-900 bg-slate-100 border-slate-300' : 'text-slate-300 bg-slate-950/60 border-slate-800'}`}>
                       {patient.id}
                     </span>
-                    <span className="text-[9px] font-mono text-slate-500 block mt-0.5">ABHA: {abhaId}</span>
+                    <span className={`text-[9px] font-mono block mt-0.5 ${isPrintWhite ? 'text-slate-500' : 'text-slate-400'}`}>ABHA: {abhaId}</span>
                   </div>
                 </div>
 
                 {/* Card Body with QR Code and Key Vitals */}
                 <div className="grid grid-cols-3 gap-4 items-center">
                   <div className="col-span-1 flex flex-col items-center justify-center">
-                    <QRCodeCanvas value={triageUrl} size={110} />
-                    <span className="text-[9px] font-mono text-slate-400 mt-1 uppercase font-bold">
+                    <div className={`p-1.5 bg-white rounded-xl ${isPrintWhite ? 'border border-slate-300' : 'shadow-md'}`}>
+                      <QRCodeCanvas value={triageUrl} size={106} />
+                    </div>
+                    <span className={`text-[9px] font-mono mt-1 uppercase font-bold ${isPrintWhite ? 'text-slate-600' : 'text-slate-400'}`}>
                       Scan in Emergency
                     </span>
                   </div>
 
                   <div className="col-span-2 space-y-2 text-xs">
                     <div>
-                      <span className="text-[10px] text-slate-400 block uppercase font-semibold">Full Name</span>
-                      <h4 className="text-base font-bold text-white">{patient.name}</h4>
+                      <span className={`text-[10px] block uppercase font-semibold ${isPrintWhite ? 'text-slate-500' : 'text-slate-400'}`}>Full Name</span>
+                      <h4 className={`text-base font-bold ${isPrintWhite ? 'text-slate-900' : 'text-white'}`}>{patient.name}</h4>
                     </div>
 
                     <div className="grid grid-cols-2 gap-2">
                       <div>
-                        <span className="text-[10px] text-slate-400 block uppercase font-semibold">Blood Group</span>
-                        <span className="text-xl font-black text-red-400">{patient.bloodGroup}</span>
+                        <span className={`text-[10px] block uppercase font-semibold ${isPrintWhite ? 'text-slate-500' : 'text-slate-400'}`}>Blood Group</span>
+                        <span className={`text-xl font-black ${isPrintWhite ? 'text-red-600' : 'text-red-400'}`}>{patient.bloodGroup}</span>
                       </div>
                       <div>
-                        <span className="text-[10px] text-slate-400 block uppercase font-semibold">Organ Donor</span>
-                        <span className="text-xs font-bold text-emerald-400">
+                        <span className={`text-[10px] block uppercase font-semibold ${isPrintWhite ? 'text-slate-500' : 'text-slate-400'}`}>Organ Donor</span>
+                        <span className={`text-xs font-bold ${isPrintWhite ? 'text-emerald-700' : 'text-emerald-400'}`}>
                           {patient.organDonor ? 'YES (Pledged)' : 'NO'}
                         </span>
                       </div>
@@ -1109,8 +1130,8 @@ export default function PatientDashboardPage() {
 
                     {primaryContact && (
                       <div>
-                        <span className="text-[10px] text-slate-400 block uppercase font-semibold">Primary ICE Contact</span>
-                        <span className="font-semibold text-slate-200">
+                        <span className={`text-[10px] block uppercase font-semibold ${isPrintWhite ? 'text-slate-500' : 'text-slate-400'}`}>Primary ICE Contact</span>
+                        <span className={`font-semibold ${isPrintWhite ? 'text-slate-900' : 'text-slate-200'}`}>
                           {primaryContact.name} ({primaryContact.phone})
                         </span>
                       </div>
@@ -1120,8 +1141,8 @@ export default function PatientDashboardPage() {
 
                 {/* Lethal Allergy Alert Banner on Card */}
                 {patient.criticalAllergies.length > 0 && (
-                  <div className="p-2.5 rounded-2xl bg-red-950/60 border border-red-500/40 text-[11px] text-red-200 flex items-center gap-2">
-                    <AlertTriangle size={15} className="text-red-400 flex-shrink-0" />
+                  <div className={`p-2.5 rounded-2xl border text-[11px] flex items-center gap-2 ${isPrintWhite ? 'bg-red-50 border-red-300 text-red-800' : 'bg-red-950/60 border-red-500/40 text-red-200'}`}>
+                    <AlertTriangle size={15} className={`${isPrintWhite ? 'text-red-600' : 'text-red-400'} flex-shrink-0`} />
                     <span className="truncate">
                       <strong>Lethal Allergy Alert:</strong> {patient.criticalAllergies[0]}
                     </span>
@@ -1129,7 +1150,7 @@ export default function PatientDashboardPage() {
                 )}
 
                 {/* Card Footer Microtext */}
-                <div className="flex items-center justify-between text-[9px] text-slate-500 font-mono border-t border-slate-800/80 pt-2">
+                <div className={`flex items-center justify-between text-[9px] font-mono border-t pt-2 ${isPrintWhite ? 'text-slate-600 border-slate-200' : 'text-slate-500 border-slate-800/80'}`}>
                   <span>Zero-Login Emergency Protocol</span>
                   <span>ABDM Aligned • NHA Verified</span>
                 </div>
@@ -1140,38 +1161,42 @@ export default function PatientDashboardPage() {
             {cardFormat === 'STICKER' && (
               <div
                 id="printable-card"
-                className="bg-slate-900 border-4 border-yellow-500/80 rounded-3xl p-6 shadow-2xl relative text-center space-y-4"
+                className={`border-4 rounded-3xl p-6 shadow-2xl relative text-center space-y-4 transition-all ${
+                  cardTheme === 'OBSIDIAN'
+                    ? 'bg-slate-900 border-yellow-500/80 text-white'
+                    : getCardThemeClasses()
+                }`}
               >
                 <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-600 text-white text-[10px] font-black uppercase tracking-widest shadow-md">
                   <ShieldCheck size={14} /> Motorcycle Emergency Decal
                 </div>
 
                 <div className="flex flex-col items-center justify-center space-y-2">
-                  <div className="p-3 bg-white rounded-2xl shadow-xl inline-block border-2 border-slate-800">
+                  <div className={`p-3 bg-white rounded-2xl shadow-xl inline-block border-2 ${isPrintWhite ? 'border-slate-300' : 'border-slate-800'}`}>
                     <QRCodeCanvas value={triageUrl} size={130} />
                   </div>
-                  <span className="text-xs font-mono font-black text-yellow-400 tracking-wider">
+                  <span className={`text-xs font-mono font-black tracking-wider ${isPrintWhite ? 'text-red-600' : 'text-yellow-400'}`}>
                     SCAN IN ACCIDENT / TRAUMA
                   </span>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 bg-slate-950 p-3 rounded-2xl border border-slate-800 text-xs">
+                <div className={`grid grid-cols-2 gap-2 p-3 rounded-2xl border text-xs ${isPrintWhite ? 'bg-slate-100 border-slate-300' : 'bg-slate-950/80 border-slate-800'}`}>
                   <div>
-                    <span className="text-[10px] text-slate-400 block font-semibold">BLOOD GROUP</span>
-                    <span className="text-2xl font-black text-red-400">{patient.bloodGroup}</span>
+                    <span className={`text-[10px] block font-semibold ${isPrintWhite ? 'text-slate-600' : 'text-slate-400'}`}>BLOOD GROUP</span>
+                    <span className={`text-2xl font-black ${isPrintWhite ? 'text-red-600' : 'text-red-400'}`}>{patient.bloodGroup}</span>
                   </div>
                   <div>
-                    <span className="text-[10px] text-slate-400 block font-semibold">ORGAN DONOR</span>
-                    <span className="text-xs font-bold text-emerald-400 mt-1 block">
+                    <span className={`text-[10px] block font-semibold ${isPrintWhite ? 'text-slate-600' : 'text-slate-400'}`}>ORGAN DONOR</span>
+                    <span className={`text-xs font-bold mt-1 block ${isPrintWhite ? 'text-emerald-700' : 'text-emerald-400'}`}>
                       {patient.organDonor ? 'YES (PLEDGED)' : 'STANDARD'}
                     </span>
                   </div>
                 </div>
 
-                <p className="text-[11px] text-slate-300 font-medium">
-                  Patient: <strong className="text-white">{patient.name}</strong> • ICE: {primaryContact?.phone}
+                <p className={`text-[11px] font-medium ${isPrintWhite ? 'text-slate-700' : 'text-slate-300'}`}>
+                  Patient: <strong className={isPrintWhite ? 'text-slate-950' : 'text-white'}>{patient.name}</strong> • ICE: {primaryContact?.phone || patient.phone}
                 </p>
-                <p className="text-[9px] text-slate-500 uppercase font-mono">
+                <p className={`text-[9px] uppercase font-mono ${isPrintWhite ? 'text-slate-500' : 'text-slate-400'}`}>
                   Affix to helmet rear shell or vehicle fuel tank
                 </p>
               </div>
@@ -1181,30 +1206,30 @@ export default function PatientDashboardPage() {
             {cardFormat === 'LOCKSCREEN' && (
               <div
                 id="printable-card"
-                className="bg-slate-950 border-4 border-slate-800 rounded-3xl p-6 shadow-2xl max-w-xs mx-auto text-center space-y-4 relative overflow-hidden"
+                className={`border-4 rounded-3xl p-6 shadow-2xl max-w-xs mx-auto text-center space-y-4 relative overflow-hidden transition-all ${getCardThemeClasses()}`}
               >
                 <div className="space-y-0.5">
-                  <span className="text-[10px] font-mono text-slate-400">Lockscreen Emergency ICE</span>
-                  <div className="text-3xl font-black text-white font-mono">09:41</div>
-                  <span className="text-[11px] text-slate-400">Monday, Roadside SOS Active</span>
+                  <span className={`text-[10px] font-mono ${isPrintWhite ? 'text-slate-500' : 'text-slate-400'}`}>Lockscreen Emergency ICE</span>
+                  <div className={`text-3xl font-black font-mono ${isPrintWhite ? 'text-slate-900' : 'text-white'}`}>09:41</div>
+                  <span className={`text-[11px] ${isPrintWhite ? 'text-slate-600' : 'text-slate-400'}`}>Monday, Roadside SOS Active</span>
                 </div>
 
-                <div className="p-3 bg-white rounded-2xl shadow-xl inline-block">
+                <div className={`p-3 bg-white rounded-2xl shadow-xl inline-block ${isPrintWhite ? 'border border-slate-300' : ''}`}>
                   <QRCodeCanvas value={triageUrl} size={120} />
                 </div>
 
                 <div className="space-y-1 text-xs">
-                  <h4 className="text-sm font-bold text-white">{patient.name}</h4>
-                  <div className="inline-block px-2.5 py-0.5 rounded-full bg-red-600/20 text-red-400 border border-red-500/40 font-black">
+                  <h4 className={`text-sm font-bold ${isPrintWhite ? 'text-slate-900' : 'text-white'}`}>{patient.name}</h4>
+                  <div className={`inline-block px-2.5 py-0.5 rounded-full border font-black ${isPrintWhite ? 'bg-red-50 text-red-600 border-red-300' : 'bg-red-600/20 text-red-400 border-red-500/40'}`}>
                     Blood Group {patient.bloodGroup}
                   </div>
                   {patient.criticalAllergies.length > 0 && (
-                    <p className="text-[10px] text-red-300 font-semibold pt-1">
+                    <p className={`text-[10px] font-semibold pt-1 ${isPrintWhite ? 'text-red-700' : 'text-red-300'}`}>
                       ⚠️ Allergy: {patient.criticalAllergies[0]}
                     </p>
                   )}
-                  <p className="text-[11px] text-slate-400 pt-1">
-                    Emergency Call: <strong>{primaryContact?.phone}</strong>
+                  <p className={`text-[11px] pt-1 ${isPrintWhite ? 'text-slate-700' : 'text-slate-300'}`}>
+                    Emergency Call: <strong>{primaryContact?.phone || patient.phone}</strong>
                   </p>
                 </div>
               </div>
@@ -1239,22 +1264,13 @@ export default function PatientDashboardPage() {
           {/* Right Column: Live Emergency Details & QR Builder */}
           <div className="space-y-5">
             <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-4">
-              <div className="flex items-start justify-between">
-                <div>
-                  <h3 className="text-sm font-bold uppercase tracking-wider text-white flex items-center gap-2">
-                    <CreditCard size={16} className="text-emerald-400" /> Live Emergency QR Builder
-                  </h3>
-                  <p className="text-xs text-slate-400 mt-1">
-                    Fill in or edit your details below. Changes update your live card & QR code instantly.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowCreatePatientModal(true)}
-                  className="px-2.5 py-1 bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 rounded-lg text-xs font-semibold flex items-center gap-1 whitespace-nowrap"
-                >
-                  <Plus size={12} /> New Person
-                </button>
+              <div>
+                <h3 className="text-sm font-bold uppercase tracking-wider text-white flex items-center gap-2">
+                  <CreditCard size={16} className="text-emerald-400" /> Live Emergency QR Builder
+                </h3>
+                <p className="text-xs text-slate-400 mt-1">
+                  Fill in or edit your details below. Changes update your live card & QR code instantly.
+                </p>
               </div>
 
               <form onSubmit={handleSaveCardDetails} className="space-y-3.5">
@@ -1395,36 +1411,126 @@ export default function PatientDashboardPage() {
       )}
 
       {/* TAB CONTENT 2: Vitals & Health Trends with Recharts */}
-      {activeTab === 'VITALS' && (
-        <div className="max-w-6xl mx-auto space-y-6">
-          {/* Vitals History Trend Chart */}
-          {patient.vitalsHistory && (
-            <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h3 className="text-base font-bold text-white flex items-center gap-2">
-                    <Activity size={18} className="text-indigo-400" /> Longitudinal Health & Glycemic Monitoring
-                  </h3>
-                  <p className="text-xs text-slate-400">
-                    Real-time systolic/diastolic blood pressure and fasting blood glucose trends.
-                  </p>
-                </div>
-                <div className="flex items-center gap-3 text-xs font-semibold">
-                  <span className="flex items-center gap-1.5 text-indigo-400">
-                    <span className="w-3 h-0.5 bg-indigo-400" /> Blood Glucose (mg/dL)
-                  </span>
-                  <span className="flex items-center gap-1.5 text-rose-400">
-                    <span className="w-3 h-0.5 bg-rose-400" /> Systolic BP (mmHg)
-                  </span>
-                </div>
-              </div>
+      {activeTab === 'VITALS' && (() => {
+        const vitalsList = patient.vitalsHistory || []
+        const latestVitals = vitalsList[vitalsList.length - 1]
+        const prevVitals = vitalsList.length > 1 ? vitalsList[vitalsList.length - 2] : null
+        const avgHr = vitalsList.length > 0
+          ? Math.round(vitalsList.reduce((acc, v) => acc + v.heartRate, 0) / vitalsList.length)
+          : 0
+        const bpDelta = latestVitals && prevVitals ? latestVitals.systolic - prevVitals.systolic : 0
+        const bpStatus = !latestVitals
+          ? { label: 'No Data', color: 'text-slate-400 bg-slate-800 border-slate-700' }
+          : latestVitals.systolic >= 140 || latestVitals.diastolic >= 90
+          ? { label: 'High BP Alert', color: 'text-red-400 bg-red-950/60 border-red-700/60' }
+          : latestVitals.systolic >= 125
+          ? { label: 'Elevated', color: 'text-amber-400 bg-amber-950/60 border-amber-700/60' }
+          : { label: 'Normal Range', color: 'text-emerald-400 bg-emerald-950/60 border-emerald-700/60' }
 
-              <div className="h-64 w-full pt-4">
+        const glucoseStatus = !latestVitals
+          ? { label: 'No Data', color: 'text-slate-400 bg-slate-800 border-slate-700' }
+          : latestVitals.glucose >= 126
+          ? { label: 'Hyperglycemic', color: 'text-red-400 bg-red-950/60 border-red-700/60' }
+          : latestVitals.glucose >= 100
+          ? { label: 'Monitor Fasting', color: 'text-amber-400 bg-amber-950/60 border-amber-700/60' }
+          : { label: 'Optimal', color: 'text-emerald-400 bg-emerald-950/60 border-emerald-700/60' }
+
+        return (
+        <div className="max-w-6xl mx-auto space-y-6">
+          {/* Live Clinical Insights Summary Strip */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Latest Blood Pressure</span>
+                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${bpStatus.color}`}>{bpStatus.label}</span>
+              </div>
+              <div className="text-2xl font-black text-white font-mono">
+                {latestVitals ? `${latestVitals.systolic}/${latestVitals.diastolic}` : '--/--'}{' '}
+                <span className="text-xs font-normal text-slate-400">mmHg</span>
+              </div>
+              <span className="text-[11px] text-slate-500 block">
+                {prevVitals ? `${bpDelta >= 0 ? `+${bpDelta}` : bpDelta} mmHg vs prior reading` : latestVitals ? `Recorded ${latestVitals.date}` : 'Log first reading below'}
+              </span>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Blood Glucose</span>
+                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${glucoseStatus.color}`}>{glucoseStatus.label}</span>
+              </div>
+              <div className="text-2xl font-black text-indigo-300 font-mono">
+                {latestVitals ? latestVitals.glucose : '--'}{' '}
+                <span className="text-xs font-normal text-slate-400">mg/dL</span>
+              </div>
+              <span className="text-[11px] text-slate-500 block">
+                Target fasting reference: 70–99 mg/dL
+              </span>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Resting Heart Rate</span>
+                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-950/60 text-emerald-400 border border-emerald-700/50">
+                  Avg {avgHr || '--'} bpm
+                </span>
+              </div>
+              <div className="text-2xl font-black text-emerald-300 font-mono">
+                {latestVitals ? latestVitals.heartRate : '--'}{' '}
+                <span className="text-xs font-normal text-slate-400">bpm</span>
+              </div>
+              <span className="text-[11px] text-slate-500 block">
+                Baseline sinus rhythm telemetry
+              </span>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Allergy / Risk Flags</span>
+                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-red-950/60 text-red-400 border border-red-700/50">
+                  {patient.criticalAllergies.length} Active
+                </span>
+              </div>
+              <div className="text-2xl font-black text-white font-mono">
+                {vitalsList.length}{' '}
+                <span className="text-xs font-normal text-slate-400">check-ins</span>
+              </div>
+              <span className="text-[11px] text-slate-500 block">
+                {patient.chronicConditions.length} chronic condition(s) tracked
+              </span>
+            </div>
+          </div>
+
+          {/* Vitals History Trend Chart + Real-Time Check-In Form */}
+          <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 className="text-base font-bold text-white flex items-center gap-2">
+                  <Activity size={18} className="text-indigo-400" /> Longitudinal Health &amp; Glycemic Monitoring
+                </h3>
+                <p className="text-xs text-slate-400">
+                  Live systolic blood pressure, fasting blood glucose, and resting pulse telemetry.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-3 text-xs font-semibold">
+                <span className="flex items-center gap-1.5 text-indigo-400">
+                  <span className="w-3 h-0.5 bg-indigo-400" /> Glucose (mg/dL)
+                </span>
+                <span className="flex items-center gap-1.5 text-rose-400">
+                  <span className="w-3 h-0.5 bg-rose-400" /> Systolic BP (mmHg)
+                </span>
+                <span className="flex items-center gap-1.5 text-emerald-400">
+                  <span className="w-3 h-0.5 bg-emerald-400" /> Heart Rate (bpm)
+                </span>
+              </div>
+            </div>
+
+            {vitalsList.length > 0 ? (
+              <div className="h-64 w-full pt-2">
                 <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={patient.vitalsHistory}>
+                  <LineChart data={vitalsList}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
                     <XAxis dataKey="date" stroke="#64748b" fontSize={11} />
-                    <YAxis stroke="#64748b" fontSize={11} domain={[60, 160]} />
+                    <YAxis stroke="#64748b" fontSize={11} domain={[55, 175]} />
                     <Tooltip
                       contentStyle={{
                         backgroundColor: '#0f172a',
@@ -1436,6 +1542,7 @@ export default function PatientDashboardPage() {
                     <Line
                       type="monotone"
                       dataKey="glucose"
+                      name="Glucose (mg/dL)"
                       stroke="#818cf8"
                       strokeWidth={2.5}
                       dot={{ r: 4, fill: '#818cf8' }}
@@ -1443,15 +1550,86 @@ export default function PatientDashboardPage() {
                     <Line
                       type="monotone"
                       dataKey="systolic"
+                      name="Systolic BP (mmHg)"
                       stroke="#fb7185"
                       strokeWidth={2.5}
                       dot={{ r: 4, fill: '#fb7185' }}
                     />
+                    <Line
+                      type="monotone"
+                      dataKey="heartRate"
+                      name="Heart Rate (bpm)"
+                      stroke="#34d399"
+                      strokeWidth={2}
+                      dot={{ r: 3, fill: '#34d399' }}
+                    />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
-            </div>
-          )}
+            ) : (
+              <div className="p-8 rounded-2xl bg-slate-950/70 border border-slate-800 text-center text-xs text-slate-400">
+                No longitudinal readings logged for <strong className="text-white">{patient.name}</strong> yet. Record your first check-in below to generate clinical trends.
+              </div>
+            )}
+
+            {/* Record Real-Time Vitals Check-In */}
+            <form onSubmit={handleLogVitalsCheckin} className="pt-4 border-t border-slate-800 grid grid-cols-2 sm:grid-cols-5 gap-3 items-end">
+              <div>
+                <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">Systolic (mmHg)</label>
+                <input
+                  type="number"
+                  min={60}
+                  max={250}
+                  value={newSysBp}
+                  onChange={e => setNewSysBp(Number(e.target.value))}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-rose-500"
+                  required
+                />
+              </div>
+              <div>
+                <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">Diastolic (mmHg)</label>
+                <input
+                  type="number"
+                  min={40}
+                  max={150}
+                  value={newDiaBp}
+                  onChange={e => setNewDiaBp(Number(e.target.value))}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-rose-500"
+                  required
+                />
+              </div>
+              <div>
+                <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">Glucose (mg/dL)</label>
+                <input
+                  type="number"
+                  min={40}
+                  max={450}
+                  value={newGlucose}
+                  onChange={e => setNewGlucose(Number(e.target.value))}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-indigo-500"
+                  required
+                />
+              </div>
+              <div>
+                <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">Heart Rate (BPM)</label>
+                <input
+                  type="number"
+                  min={35}
+                  max={220}
+                  value={newHeartRate}
+                  onChange={e => setNewHeartRate(Number(e.target.value))}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-emerald-500"
+                  required
+                />
+              </div>
+              <button
+                type="submit"
+                className="col-span-2 sm:col-span-1 py-2 px-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold shadow-md shadow-indigo-600/30 transition active:scale-95"
+              >
+                + Log Vitals Reading
+              </button>
+            </form>
+          </div>
 
           {/* Vitals & Allergies Management Grid */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
@@ -1658,7 +1836,8 @@ export default function PatientDashboardPage() {
             </div>
           </div>
         </div>
-      )}
+        )
+      })()}
 
       {/* TAB CONTENT 3: Encrypted Records Vault */}
       {activeTab === 'RECORDS' && (
@@ -1904,8 +2083,48 @@ export default function PatientDashboardPage() {
       )}
 
       {/* TAB CONTENT 4: Access Audit Logs */}
-      {activeTab === 'AUDIT' && (
+      {activeTab === 'AUDIT' && (() => {
+        const allLogs = patient.accessLogs || []
+        const doctorOtpCount = allLogs.filter(l => l.verificationMethod === 'PATIENT_OTP').length
+        const emergencyScanCount = allLogs.filter(l => l.verificationMethod === 'EMERGENCY_SCAN').length
+        const latestLog = allLogs[0]
+        const filteredLogs = auditFilter === 'ALL'
+          ? allLogs
+          : allLogs.filter(l => l.verificationMethod === auditFilter)
+
+        return (
         <div className="max-w-6xl mx-auto space-y-6">
+          {/* Computed Audit Security Metrics Strip */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-1">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Verified Events</span>
+              <div className="text-2xl font-black text-white font-mono">{allLogs.length}</div>
+              <span className="text-[11px] text-slate-500 block">Immutable audit trail entries</span>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-1">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Physician 2FA Unlocks</span>
+              <div className="text-2xl font-black text-emerald-400 font-mono">{doctorOtpCount}</div>
+              <span className="text-[11px] text-slate-500 block">8-digit OTP consented sessions</span>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-1">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Roadside QR Scans</span>
+              <div className="text-2xl font-black text-red-400 font-mono">{emergencyScanCount}</div>
+              <span className="text-[11px] text-slate-500 block">Tier-1 public emergency resolves</span>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-1">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Most Recent Activity</span>
+              <div className="text-sm font-bold text-white truncate mt-1">
+                {latestLog ? latestLog.doctorName : 'No events recorded'}
+              </div>
+              <span className="text-[11px] font-mono text-slate-400 block truncate">
+                {latestLog ? latestLog.timestamp : 'Awaiting first scan / OTP'}
+              </span>
+            </div>
+          </div>
+
           {/* Live Supabase Cloud PostgreSQL Sync Status Indicator */}
           <div className="p-4 rounded-2xl bg-gradient-to-r from-emerald-950/50 via-slate-900 to-slate-950 border border-emerald-500/40 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
             <div className="flex items-center gap-3">
@@ -1920,7 +2139,7 @@ export default function PatientDashboardPage() {
                   </span>
                 </div>
                 <span className="text-[11px] font-mono text-slate-300 block mt-0.5">
-                  Host: hwialigkrcttupuwwptq.supabase.co • Tables: access_logs, patients, dispatch_beacons
+                  PostgreSQL Ledger • Patient ID: {patient.id} • DPDP §6 Immutable Consent Audit
                 </span>
               </div>
             </div>
@@ -1930,13 +2149,13 @@ export default function PatientDashboardPage() {
           </div>
 
           <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-4">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
               <div>
                 <h3 className="text-sm font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
-                  <Clock size={16} className="text-indigo-400" /> Security & Access Audit Trail
+                  <Clock size={16} className="text-indigo-400" /> Security &amp; Access Audit Trail
                 </h3>
                 <p className="text-xs text-slate-400 mt-1">
-                  Every emergency QR scan and physician decryption request is immutably logged with timestamp, license identity, and verification mode.
+                  Every emergency QR scan and physician 2FA decryption request is logged with license identity, clinical purpose, location, and timestamp.
                 </p>
               </div>
 
@@ -1949,55 +2168,88 @@ export default function PatientDashboardPage() {
               </button>
             </div>
 
+            {/* Filter Pills */}
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              {[
+                { key: 'ALL', label: `All Events (${allLogs.length})` },
+                { key: 'PATIENT_OTP', label: `Physician 2FA OTP (${doctorOtpCount})` },
+                { key: 'EMERGENCY_SCAN', label: `Roadside QR Scans (${emergencyScanCount})` }
+              ].map(tab => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => setAuditFilter(tab.key as any)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition ${
+                    auditFilter === tab.key
+                      ? 'bg-indigo-600 text-white shadow-md'
+                      : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
                   <tr className="border-b border-slate-800 text-slate-400 uppercase text-[10px] tracking-wider font-bold">
                     <th className="py-3 px-3">Accessor / Entity</th>
-                    <th className="py-3 px-3">License / Reg ID</th>
-                    <th className="py-3 px-3">Hospital / Location</th>
+                    <th className="py-3 px-3">License / Tier</th>
+                    <th className="py-3 px-3">Hospital / GPS Location</th>
+                    <th className="py-3 px-3">Clinical Scope / Purpose</th>
                     <th className="py-3 px-3">Timestamp</th>
-                    <th className="py-3 px-3">Verification Mode</th>
+                    <th className="py-3 px-3">Mode</th>
                     <th className="py-3 px-3">Status</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/60 font-medium">
-                  {patient.accessLogs.map(log => (
-                    <tr key={log.id} className="hover:bg-slate-950/40">
-                      <td className="py-3 px-3 font-bold text-white">{log.doctorName}</td>
-                      <td className="py-3 px-3 font-mono text-indigo-300 font-bold">{log.doctorLicense}</td>
-                      <td className="py-3 px-3 text-slate-400">{log.hospitalName}</td>
-                      <td className="py-3 px-3 font-mono text-slate-400">{log.timestamp}</td>
-                      <td className="py-3 px-3">
-                        <span
-                          className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
-                            log.verificationMethod === 'PATIENT_OTP'
-                              ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30'
-                              : 'bg-red-500/10 text-red-400 border border-red-500/30'
-                          }`}
-                        >
-                          {log.verificationMethod}
-                        </span>
-                      </td>
-                      <td className="py-3 px-3">
-                        <span
-                          className={`font-bold text-[11px] ${
-                            log.status === 'GRANTED' || log.status === 'ACTIVE'
-                              ? 'text-emerald-400'
-                              : 'text-slate-500'
-                          }`}
-                        >
-                          ● {log.status}
-                        </span>
+                  {filteredLogs.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} className="py-8 text-center text-slate-400">
+                        No audit events match this filter yet.
                       </td>
                     </tr>
-                  ))}
+                  ) : (
+                    filteredLogs.map(log => (
+                      <tr key={log.id} className="hover:bg-slate-950/40">
+                        <td className="py-3 px-3 font-bold text-white">{log.doctorName}</td>
+                        <td className="py-3 px-3 font-mono text-indigo-300 font-bold">{log.doctorLicense}</td>
+                        <td className="py-3 px-3 text-slate-300">{log.hospitalName}</td>
+                        <td className="py-3 px-3 text-slate-400 max-w-xs">{log.purpose}</td>
+                        <td className="py-3 px-3 font-mono text-slate-400 whitespace-nowrap">{log.timestamp}</td>
+                        <td className="py-3 px-3">
+                          <span
+                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap ${
+                              log.verificationMethod === 'PATIENT_OTP'
+                                ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30'
+                                : 'bg-red-500/10 text-red-400 border border-red-500/30'
+                            }`}
+                          >
+                            {log.verificationMethod}
+                          </span>
+                        </td>
+                        <td className="py-3 px-3 whitespace-nowrap">
+                          <span
+                            className={`font-bold text-[11px] ${
+                              log.status === 'GRANTED' || log.status === 'ACTIVE'
+                                ? 'text-emerald-400'
+                                : 'text-slate-500'
+                            }`}
+                          >
+                            ● {log.status}
+                          </span>
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
           </div>
         </div>
-      )}
+        )
+      })()}
       {/* Registration Modal: Create New Person Profile */}
       {renderCreatePatientModal()}
       {/* Category-Smart Diagnostic Scan & Clinical Prescription Viewer */}
