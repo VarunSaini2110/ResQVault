@@ -26,26 +26,90 @@ export type { User } from '@supabase/supabase-js'
 /**
  * Real-time Supabase Cloud PostgreSQL Sync helpers
  */
+function mapCloudPatientRow(row: any, allContacts: any[] = [], allLogs: any[] = []) {
+  const pid = row.id
+  const matchedContacts = allContacts
+    .filter((c: any) => c.patient_id && c.patient_id.toUpperCase() === pid.toUpperCase())
+    .map((c: any) => ({
+      id: String(c.id),
+      name: c.name || 'Guardian',
+      relationship: c.relationship || 'Family',
+      phone: c.phone || '',
+      email: c.email || '',
+      isPrimary: Boolean(c.is_primary)
+    }))
+
+  const matchedLogs = allLogs
+    .filter((l: any) => l.patient_id && l.patient_id.toUpperCase() === pid.toUpperCase())
+    .map((l: any) => ({
+      id: String(l.id || `log-${Date.now()}`),
+      doctorName: l.doctor_name || 'Physician',
+      doctorLicense: l.doctor_license || 'NMC',
+      hospitalName: l.hospital_name || 'Hospital',
+      timestamp: l.timestamp ? new Date(l.timestamp).toLocaleString() : new Date().toLocaleString(),
+      purpose: l.purpose || 'Verification',
+      verificationMethod: l.verification_method === 'EMERGENCY_SCAN' ? 'EMERGENCY_SCAN' : 'PATIENT_OTP',
+      status: l.status || 'GRANTED'
+    }))
+
+  return {
+    id: row.id,
+    name: row.name,
+    age: row.age || 25,
+    gender: row.gender || 'Other',
+    bloodGroup: row.blood_group || 'O+',
+    organDonor: Boolean(row.organ_donor),
+    email: row.email || '',
+    phone: row.phone || '',
+    criticalAllergies: row.critical_allergies || [],
+    chronicConditions: row.chronic_conditions || [],
+    currentMedications: row.current_medications || [],
+    emergencyContacts: matchedContacts,
+    medicalRecords: [],
+    accessLogs: matchedLogs
+  }
+}
+
 export async function syncPatientToSupabase(patient: any) {
   if (!isSupabaseConfigured()) return null
   try {
-    const { data, error } = await supabase.from('patients').upsert({
-      id: patient.id,
-      name: patient.name,
-      age: patient.age,
-      gender: patient.gender,
-      blood_group: patient.bloodGroup,
-      organ_donor: patient.organDonor,
-      email: patient.email || '',
-      phone: patient.phone || '',
-      critical_allergies: patient.criticalAllergies || [],
-      chronic_conditions: patient.chronicConditions || [],
-      current_medications: patient.currentMedications || []
-    })
+    const payload: Record<string, any> = {
+      id: patient.id
+    }
+    if (patient.name !== undefined) payload.name = patient.name
+    if (patient.age !== undefined) payload.age = patient.age
+    if (patient.gender !== undefined) payload.gender = patient.gender
+    if (patient.bloodGroup !== undefined) payload.blood_group = patient.bloodGroup
+    if (patient.organDonor !== undefined) payload.organ_donor = patient.organDonor
+    if (patient.email !== undefined) payload.email = patient.email || ''
+    if (patient.phone !== undefined) payload.phone = patient.phone || ''
+    if (patient.criticalAllergies !== undefined) payload.critical_allergies = patient.criticalAllergies || []
+    if (patient.chronicConditions !== undefined) payload.chronic_conditions = patient.chronicConditions || []
+    if (patient.currentMedications !== undefined) payload.current_medications = patient.currentMedications || []
+
+    const { data, error } = await supabase.from('patients').upsert(payload)
     if (error) {
       console.warn('Supabase patient upsert notice:', error.message)
       return null
     }
+
+    // Best-effort sync of emergency contacts if provided
+    if (Array.isArray(patient.emergencyContacts) && patient.emergencyContacts.length > 0) {
+      try {
+        await supabase.from('emergency_contacts').delete().eq('patient_id', patient.id)
+        await supabase.from('emergency_contacts').insert(
+          patient.emergencyContacts.map((c: any) => ({
+            patient_id: patient.id,
+            name: c.name || 'Guardian',
+            relationship: c.relationship || 'Family',
+            phone: c.phone || '',
+            email: c.email || '',
+            is_primary: Boolean(c.isPrimary)
+          }))
+        )
+      } catch (_ecErr) {}
+    }
+
     return data
   } catch (err) {
     console.warn('Supabase sync skipped (offline or network error):', err)
@@ -95,21 +159,36 @@ export async function fetchSupabaseAuditLogs(patientId: string) {
 export async function fetchSupabasePatients(): Promise<any[] | null> {
   if (!isSupabaseConfigured()) return null
   try {
-    const { data, error } = await supabase.from('patients').select('*')
+    const [{ data, error }, contactsRes, logsRes] = await Promise.all([
+      supabase.from('patients').select('*').order('created_at', { ascending: false }),
+      supabase.from('emergency_contacts').select('*'),
+      supabase.from('access_logs').select('*').order('timestamp', { ascending: false })
+    ])
     if (error || !data || data.length === 0) return null
-    return data.map((row: any) => ({
-      id: row.id,
-      name: row.name,
-      age: row.age,
-      gender: row.gender,
-      bloodGroup: row.blood_group,
-      organDonor: Boolean(row.organ_donor),
-      email: row.email || '',
-      phone: row.phone || '',
-      criticalAllergies: row.critical_allergies || [],
-      chronicConditions: row.chronic_conditions || [],
-      currentMedications: row.current_medications || []
-    }))
+    const allContacts = contactsRes?.data || []
+    const allLogs = logsRes?.data || []
+    return data.map((row: any) => mapCloudPatientRow(row, allContacts, allLogs))
+  } catch (_e) {
+    return null
+  }
+}
+
+export async function findSupabasePatientByEmail(email: string): Promise<any | null> {
+  if (!isSupabaseConfigured() || !email.trim()) return null
+  try {
+    const { data, error } = await supabase
+      .from('patients')
+      .select('*')
+      .ilike('email', email.trim())
+      .order('created_at', { ascending: false })
+      .limit(1)
+    if (error || !data || data.length === 0) return null
+    const row = data[0]
+    const [contactsRes, logsRes] = await Promise.all([
+      supabase.from('emergency_contacts').select('*').eq('patient_id', row.id),
+      supabase.from('access_logs').select('*').eq('patient_id', row.id).order('timestamp', { ascending: false })
+    ])
+    return mapCloudPatientRow(row, contactsRes?.data || [], logsRes?.data || [])
   } catch (_e) {
     return null
   }

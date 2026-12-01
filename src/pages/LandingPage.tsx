@@ -122,7 +122,7 @@ export default function LandingPage() {
                   Select Demo Trauma Victim:
                 </span>
                 <div className="flex flex-wrap items-center gap-2 justify-center lg:justify-start">
-                  {allPatients.map(p => (
+                  {allPatients.slice(0, 2).map(p => (
                     <button
                       key={p.id}
                       onClick={() => setSelectedCaseId(p.id)}

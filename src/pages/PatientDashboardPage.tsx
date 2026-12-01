@@ -56,7 +56,6 @@ export default function PatientDashboardPage() {
     updatePatientVitals,
     addMedicalRecord,
     isPatientAuthenticated,
-    loginPatient,
     logoutPatient,
     sendRealEmailOtp,
     verifyRealEmailOtp,
@@ -68,32 +67,52 @@ export default function PatientDashboardPage() {
   const [inputOtp, setInputOtp] = useState('')
   const [isOtpSent, setIsOtpSent] = useState(false)
   const [loginError, setLoginError] = useState('')
+  const [notRegisteredEmail, setNotRegisteredEmail] = useState('')
   const [isSendingLoginOtp, setIsSendingLoginOtp] = useState(false)
+  const [isVerifyingLoginOtp, setIsVerifyingLoginOtp] = useState(false)
   const [loginSuccessNotice, setLoginSuccessNotice] = useState('')
   const [activeTab, setActiveTab] = useState<'CARD' | 'VITALS' | 'RECORDS' | 'AUDIT'>('CARD')
   const [cardTheme, setCardTheme] = useState<'OBSIDIAN' | 'CRIMSON' | 'COBALT' | 'HAZARD_YELLOW' | 'PRINT_WHITE'>('OBSIDIAN')
   const [cardFormat, setCardFormat] = useState<'WALLET' | 'STICKER' | 'LOCKSCREEN'>('WALLET')
 
-  const primaryContact = patient.emergencyContacts.find(c => c.isPrimary) || patient.emergencyContacts[0]
+  const patientContacts = patient.emergencyContacts || []
+  const primaryContact = patientContacts.find(c => c.isPrimary) || patientContacts[0]
 
   // Live Card Editor local state
   const [editName, setEditName] = useState(patient.name)
   const [editBloodGroup, setEditBloodGroup] = useState(patient.bloodGroup)
   const [editOrganDonor, setEditOrganDonor] = useState(patient.organDonor)
-  const [editAllergies, setEditAllergies] = useState(patient.criticalAllergies.join(', '))
+  const [editAllergies, setEditAllergies] = useState((patient.criticalAllergies || []).join(', '))
   const [editContactName, setEditContactName] = useState(primaryContact?.name || '')
   const [editContactRel, setEditContactRel] = useState(primaryContact?.relationship || 'Family')
   const [editContactPhone, setEditContactPhone] = useState(primaryContact?.phone || '')
 
-  // Sync editor when patient changes
+  // Vitals edit states
+  const [bloodGroup, setBloodGroup] = useState(patient.bloodGroup)
+  const [organDonor, setOrganDonor] = useState(patient.organDonor)
+  const [newAllergy, setNewAllergy] = useState('')
+  const [newCondition, setNewCondition] = useState('')
+
+  // Emergency contact modal/state
+  const [contacts, setContacts] = useState<EmergencyContact[]>(patientContacts)
+  const [newContactName, setNewContactName] = useState('')
+  const [newContactPhone, setNewContactPhone] = useState('')
+  const [newContactRel, setNewContactRel] = useState('')
+
+  // Sync editor & vitals state whenever active patient changes
   useEffect(() => {
+    const nextContacts = patient.emergencyContacts || []
+    const nextPrimary = nextContacts.find(c => c.isPrimary) || nextContacts[0]
     setEditName(patient.name)
     setEditBloodGroup(patient.bloodGroup)
     setEditOrganDonor(patient.organDonor)
-    setEditAllergies(patient.criticalAllergies.join(', '))
-    setEditContactName(primaryContact?.name || '')
-    setEditContactRel(primaryContact?.relationship || 'Family')
-    setEditContactPhone(primaryContact?.phone || '')
+    setEditAllergies((patient.criticalAllergies || []).join(', '))
+    setEditContactName(nextPrimary?.name || '')
+    setEditContactRel(nextPrimary?.relationship || 'Family')
+    setEditContactPhone(nextPrimary?.phone || '')
+    setBloodGroup(patient.bloodGroup)
+    setOrganDonor(patient.organDonor)
+    setContacts(nextContacts)
   }, [patient.id])
 
   // New Patient Registration Modal State
@@ -119,18 +138,6 @@ export default function PatientDashboardPage() {
     : patient.id === 'RQV-7719'
     ? '91-7719-2234-8891'
     : `91-${patient.id.replace('RQV-', '')}-4412-8821`
-
-  // Vitals edit states
-  const [bloodGroup, setBloodGroup] = useState(patient.bloodGroup)
-  const [organDonor, setOrganDonor] = useState(patient.organDonor)
-  const [newAllergy, setNewAllergy] = useState('')
-  const [newCondition, setNewCondition] = useState('')
-
-  // Emergency contact modal/state
-  const [contacts, setContacts] = useState<EmergencyContact[]>(patient.emergencyContacts)
-  const [newContactName, setNewContactName] = useState('')
-  const [newContactPhone, setNewContactPhone] = useState('')
-  const [newContactRel, setNewContactRel] = useState('')
 
   // Upload Record modal
   const [showUploadModal, setShowUploadModal] = useState(false)
@@ -300,36 +307,20 @@ export default function PatientDashboardPage() {
     showToast('✅ Your Emergency QR Card has been updated in real-time!')
   }
 
-  const handleQuickFillNewPatient = (preset: 'RAHUL' | 'PRIYA') => {
-    if (preset === 'RAHUL') {
-      setNewRegName('Rahul Sharma')
-      setNewRegEmail('rahul.sharma@gmail.com')
-      setNewRegPhone('+91 98123-45678')
-      setNewRegAge(24)
-      setNewRegGender('Male')
-      setNewRegBloodGroup('B+')
-      setNewRegOrganDonor(true)
-      setNewRegAllergies('Sulfa Antibiotics (Mild Rash)')
-      setNewRegConditions('None')
-      setNewRegContactName('Sunita Sharma')
-      setNewRegContactRel('Mother')
-      setNewRegContactPhone('+91 98123-45679')
-      setNewRegContactEmail('sunita.sharma@gmail.com')
-    } else {
-      setNewRegName('Priya Patel')
-      setNewRegEmail('priya.patel@gmail.com')
-      setNewRegPhone('+91 99887-65432')
-      setNewRegAge(28)
-      setNewRegGender('Female')
-      setNewRegBloodGroup('O+')
-      setNewRegOrganDonor(true)
-      setNewRegAllergies('No Known Drug Allergies (NKDA)')
-      setNewRegConditions('Mild Migraine')
-      setNewRegContactName('Rajesh Patel')
-      setNewRegContactRel('Husband')
-      setNewRegContactPhone('+91 99887-65431')
-      setNewRegContactEmail('rajesh.patel@gmail.com')
-    }
+  const handleQuickFillNewPatient = () => {
+    setNewRegName('Rahul Sharma')
+    setNewRegEmail('rahul.sharma@gmail.com')
+    setNewRegPhone('+91 98123-45678')
+    setNewRegAge(24)
+    setNewRegGender('Male')
+    setNewRegBloodGroup('B+')
+    setNewRegOrganDonor(true)
+    setNewRegAllergies('Sulfa Antibiotics (Mild Rash)')
+    setNewRegConditions('None')
+    setNewRegContactName('Sunita Sharma')
+    setNewRegContactRel('Mother')
+    setNewRegContactPhone('+91 98123-45679')
+    setNewRegContactEmail('sunita.sharma@gmail.com')
   }
 
   // Register brand new patient profile
@@ -425,23 +416,14 @@ export default function PatientDashboardPage() {
 
           {/* Quick Demo Autofill Bar */}
           <div className="flex flex-wrap items-center justify-between p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs gap-2">
-            <span className="text-[11px] text-slate-400 font-mono">⚡ Evaluator Quick Presets:</span>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => handleQuickFillNewPatient('RAHUL')}
-                className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-400 text-[11px] font-semibold transition"
-              >
-                Rahul Sharma (B+)
-              </button>
-              <button
-                type="button"
-                onClick={() => handleQuickFillNewPatient('PRIYA')}
-                className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-400 text-[11px] font-semibold transition"
-              >
-                Priya Patel (O+)
-              </button>
-            </div>
+            <span className="text-[11px] text-slate-400 font-mono">⚡ Sample Autofill:</span>
+            <button
+              type="button"
+              onClick={handleQuickFillNewPatient}
+              className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-400 text-[11px] font-semibold transition"
+            >
+              Rahul Sharma (B+)
+            </button>
           </div>
 
           <form onSubmit={handleCreateNewPatientSubmit} className="space-y-3.5">
@@ -631,6 +613,7 @@ export default function PatientDashboardPage() {
     const handleSendOtp = async () => {
       if (!inputAbha.trim()) return
       setLoginError('')
+      setNotRegisteredEmail('')
       setLoginSuccessNotice('')
       setIsSendingLoginOtp(true)
       const res = await sendRealEmailOtp(inputAbha.trim())
@@ -647,21 +630,30 @@ export default function PatientDashboardPage() {
       e.preventDefault()
       if (!inputAbha.trim()) return
       setLoginError('')
+      setNotRegisteredEmail('')
 
-      if (isOtpSent) {
-        if (!inputOtp.trim()) {
-          setLoginError('Please enter the 8-digit code received in your email.')
-          return
-        }
-        const res = await verifyRealEmailOtp(inputAbha.trim(), inputOtp.trim())
-        if (res.success) {
-          playAuthSuccessSound()
-        } else {
-          setLoginError(res.error || 'Invalid or expired OTP code.')
-        }
-      } else {
+      if (!isOtpSent) {
+        await handleSendOtp()
+        return
+      }
+
+      if (!inputOtp.trim()) {
+        setLoginError('Please enter the 8-digit code received in your email.')
+        return
+      }
+      setIsVerifyingLoginOtp(true)
+      const res = await verifyRealEmailOtp(inputAbha.trim(), inputOtp.trim())
+      setIsVerifyingLoginOtp(false)
+      if (res.success) {
+        setInputOtp('')
+        setIsOtpSent(false)
+        setLoginSuccessNotice('')
         playAuthSuccessSound()
-        loginPatient(inputAbha.trim())
+      } else {
+        setLoginError(res.error || 'Invalid or expired OTP code.')
+        if (res.notRegistered) {
+          setNotRegisteredEmail(inputAbha.trim())
+        }
       }
     }
 
@@ -723,8 +715,20 @@ export default function PatientDashboardPage() {
             )}
 
             {loginError && (
-              <div className="p-3 rounded-xl bg-red-950/60 border border-red-800 text-red-300 text-xs">
-                {loginError}
+              <div className="p-3 rounded-xl bg-red-950/60 border border-red-800 text-red-300 text-xs space-y-2">
+                <div>{loginError}</div>
+                {notRegisteredEmail && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNewRegEmail(notRegisteredEmail)
+                      setShowCreatePatientModal(true)
+                    }}
+                    className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-[11px] font-bold transition"
+                  >
+                    + Register New Profile for {notRegisteredEmail} →
+                  </button>
+                )}
               </div>
             )}
 
@@ -765,11 +769,19 @@ export default function PatientDashboardPage() {
 
             <button
               type="submit"
-              disabled={isOtpSent && !inputOtp.trim()}
+              disabled={(isOtpSent && !inputOtp.trim()) || isSendingLoginOtp || isVerifyingLoginOtp}
               className="w-full py-3.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 disabled:opacity-40 text-white rounded-xl text-xs font-bold shadow-lg shadow-emerald-600/30 flex items-center justify-center gap-2 transition active:scale-95"
             >
               <UserCheck size={16} />
-              <span>Sign In to Sovereign Health Profile</span>
+              <span>
+                {isVerifyingLoginOtp
+                  ? 'Verifying 8-Digit Code...'
+                  : isSendingLoginOtp
+                  ? 'Dispatching OTP...'
+                  : isOtpSent
+                  ? 'Sign In to Sovereign Health Profile'
+                  : 'Send 8-Digit Verification Code →'}
+              </span>
             </button>
 
             {/* Subtle Demo Quick-Fill for Evaluator */}
@@ -780,6 +792,8 @@ export default function PatientDashboardPage() {
                   setInputAbha('varun2319.be23@chitkara.edu.in')
                   setInputOtp('482910')
                   setIsOtpSent(true)
+                  setLoginError('')
+                  setNotRegisteredEmail('')
                   setLoginSuccessNotice('💡 Evaluator quick-demo fill applied (Test Key: 482910)')
                 }}
                 className="hover:text-emerald-400 underline transition text-left"
@@ -875,7 +889,14 @@ export default function PatientDashboardPage() {
           </button>
 
           <button
-            onClick={logoutPatient}
+            onClick={() => {
+              setInputOtp('')
+              setIsOtpSent(false)
+              setLoginError('')
+              setLoginSuccessNotice('')
+              setNotRegisteredEmail('')
+              logoutPatient()
+            }}
             className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-950 hover:bg-red-950/40 text-slate-400 hover:text-red-300 border border-slate-800 hover:border-red-500/40 rounded-xl text-xs font-semibold transition"
             title="Sign out of sovereign vault"
           >

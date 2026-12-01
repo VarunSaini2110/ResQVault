@@ -43,7 +43,7 @@ export default function EmergencySimulatorPage() {
         'Paramedic points a standard mobile camera at the physical QR code. Zero apps or logins required. The web browser renders the public triage payload instantly in 1.4 seconds.',
       actionTitle: 'Immediate Triage Vitals Revealed',
       actionDetail:
-        'Blood Group O+ displayed in high-contrast red badge. Critical Allergy Warning: Severe Penicillin & Beta-Lactam Anaphylaxis risk.',
+        'Blood Group A+ displayed in high-contrast red badge. Critical Allergy Warning: Severe Penicillin & Beta-Lactam Anaphylaxis risk.',
       metricLabel: 'Access Time',
       metricValue: '1.4 Seconds (vs 35 mins standard)'
     },

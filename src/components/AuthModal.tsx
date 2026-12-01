@@ -21,7 +21,6 @@ export default function AuthModal() {
     authModalTab,
     closeAuthModal,
     loginDoctor,
-    loginPatient,
     sendRealEmailOtp,
     verifyRealEmailOtp
   } = useApp()
@@ -87,22 +86,25 @@ export default function AuthModal() {
       return
     }
 
-    if (isPatientOtpSent) {
-      if (!patientOtp.trim()) {
-        setErrorMsg('Please enter the 8-digit OTP received in your email.')
-        return
-      }
-      setIsVerifyingOtp(true)
-      const res = await verifyRealEmailOtp(patientIdInput.trim(), patientOtp.trim())
-      setIsVerifyingOtp(false)
-      if (res.success) {
-        playAuthSuccessSound()
-      } else {
-        setErrorMsg(res.error || 'Invalid or expired OTP code.')
-      }
-    } else {
+    if (!isPatientOtpSent) {
+      await handleSendPatientEmailOtp()
+      return
+    }
+
+    if (!patientOtp.trim()) {
+      setErrorMsg('Please enter the 8-digit OTP received in your email.')
+      return
+    }
+    setIsVerifyingOtp(true)
+    const res = await verifyRealEmailOtp(patientIdInput.trim(), patientOtp.trim())
+    setIsVerifyingOtp(false)
+    if (res.success) {
+      setPatientOtp('')
+      setIsPatientOtpSent(false)
+      setOtpSuccessMsg('')
       playAuthSuccessSound()
-      loginPatient(patientIdInput.trim())
+    } else {
+      setErrorMsg(res.error || 'Invalid or expired OTP code.')
     }
   }
 

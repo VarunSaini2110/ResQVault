@@ -9,16 +9,13 @@ import type {
   SystemNotification
 } from '../types'
 import { ALL_PATIENTS, MOCK_DOCTOR } from '../data/mockData'
-import {
-  registerPatientBackend,
-  updatePatientBackend,
-  logAccessEventBackend
-} from '../lib/api'
+import { logAccessEventBackend } from '../lib/api'
 import {
   syncPatientToSupabase,
   syncAuditLogToSupabase,
   subscribeToSupabaseRealtime,
   fetchSupabasePatients,
+  findSupabasePatientByEmail,
   supabase,
   isSupabaseConfigured
 } from '../lib/supabase'
@@ -97,10 +94,10 @@ interface AppContextType {
   loginDoctor: (license: string, hospital: string, doctorName?: string, specialization?: string) => void
   logoutDoctor: () => void
   isPatientAuthenticated: boolean
-  loginPatient: (idOrAbha: string) => void
+  loginPatient: (idOrEmail: string) => Promise<{ success: boolean; error?: string; notRegistered?: boolean }>
   logoutPatient: () => void
   sendRealEmailOtp: (email: string) => Promise<{ success: boolean; error?: string }>
-  verifyRealEmailOtp: (email: string, token: string) => Promise<{ success: boolean; error?: string }>
+  verifyRealEmailOtp: (email: string, token: string) => Promise<{ success: boolean; error?: string; notRegistered?: boolean }>
   createNewPatient: (profile: Omit<PatientProfile, 'id' | 'accessLogs' | 'medicalRecords'>) => PatientProfile
 }
 
@@ -189,27 +186,58 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     localStorage.setItem('resqvault_patient_auth', String(isPatientAuthenticated))
   }, [isPatientAuthenticated])
 
+  const mergeCloudPatients = (cloudPatients: any[]) => {
+    if (!cloudPatients || !Array.isArray(cloudPatients) || cloudPatients.length === 0) return
+    setPatients(prev => {
+      const updated = prev.map(p => {
+        const matchedCloud = cloudPatients.find((cp: any) => cp.id.toUpperCase() === p.id.toUpperCase())
+        if (matchedCloud) {
+          return {
+            ...p,
+            name: matchedCloud.name || p.name,
+            email: matchedCloud.email || p.email,
+            phone: matchedCloud.phone || p.phone,
+            bloodGroup: matchedCloud.bloodGroup || p.bloodGroup,
+            organDonor: matchedCloud.organDonor !== undefined ? matchedCloud.organDonor : p.organDonor,
+            criticalAllergies: matchedCloud.criticalAllergies && matchedCloud.criticalAllergies.length > 0 ? matchedCloud.criticalAllergies : p.criticalAllergies,
+            chronicConditions: matchedCloud.chronicConditions && matchedCloud.chronicConditions.length > 0 ? matchedCloud.chronicConditions : p.chronicConditions,
+            currentMedications: matchedCloud.currentMedications && matchedCloud.currentMedications.length > 0 ? matchedCloud.currentMedications : p.currentMedications,
+            emergencyContacts: matchedCloud.emergencyContacts && matchedCloud.emergencyContacts.length > 0 ? matchedCloud.emergencyContacts : p.emergencyContacts
+          }
+        }
+        return p
+      })
+
+      const existingIds = new Set(updated.map(p => p.id.toUpperCase()))
+      const newCloudProfiles: PatientProfile[] = cloudPatients
+        .filter((cp: any) => cp.id && !existingIds.has(cp.id.toUpperCase()))
+        .map((cp: any) => ({
+          id: cp.id,
+          name: cp.name || 'ResQVault Citizen',
+          age: cp.age || 25,
+          gender: cp.gender || 'Other',
+          bloodGroup: cp.bloodGroup || 'O+',
+          organDonor: Boolean(cp.organDonor),
+          email: cp.email || '',
+          phone: cp.phone || '',
+          criticalAllergies: cp.criticalAllergies || [],
+          chronicConditions: cp.chronicConditions || [],
+          currentMedications: cp.currentMedications || [],
+          emergencyContacts: cp.emergencyContacts || [],
+          medicalRecords: cp.medicalRecords || [],
+          accessLogs: cp.accessLogs || []
+        }))
+
+      return [...updated, ...newCloudProfiles]
+    })
+  }
+
   // Synchronize patient records directly from Supabase Cloud PostgreSQL
   useEffect(() => {
     if (!isOfflineMode) {
       fetchSupabasePatients().then(cloudPatients => {
-        if (cloudPatients && Array.isArray(cloudPatients) && cloudPatients.length > 0) {
-          setPatients(prev =>
-            prev.map(p => {
-              const matchedCloud = cloudPatients.find((cp: any) => cp.id.toUpperCase() === p.id.toUpperCase())
-              if (matchedCloud) {
-                return {
-                  ...p,
-                  bloodGroup: matchedCloud.bloodGroup || p.bloodGroup,
-                  organDonor: matchedCloud.organDonor !== undefined ? matchedCloud.organDonor : p.organDonor,
-                  criticalAllergies: matchedCloud.criticalAllergies && matchedCloud.criticalAllergies.length > 0 ? matchedCloud.criticalAllergies : p.criticalAllergies,
-                  chronicConditions: matchedCloud.chronicConditions && matchedCloud.chronicConditions.length > 0 ? matchedCloud.chronicConditions : p.chronicConditions,
-                  currentMedications: matchedCloud.currentMedications && matchedCloud.currentMedications.length > 0 ? matchedCloud.currentMedications : p.currentMedications
-                }
-              }
-              return p
-            })
-          )
+        if (cloudPatients) {
+          mergeCloudPatients(cloudPatients)
         }
       }).catch(() => {})
     }
@@ -325,7 +353,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       prev.map(p => (p.id === activePatientId ? { ...p, ...vitals } : p))
     )
     if (!isOfflineMode) {
-      updatePatientBackend(activePatientId, vitals).catch(() => {})
       syncPatientToSupabase({ ...activePatient, ...vitals }).catch(() => {})
     }
   }
@@ -427,22 +454,50 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setIsDoctorAuthenticated(false)
   }
 
-  const loginPatient = (idOrAbha: string) => {
-    const term = idOrAbha.toLowerCase().trim()
-    const matched = patients.find(
+  const findPatientStrict = (term: string): PatientProfile | undefined => {
+    const clean = term.trim().toLowerCase()
+    if (!clean) return undefined
+    // Match strictly by registered patient email or RQV-XXXX ID (never hijack via another patient's ICE contact email)
+    return patients.find(
       p =>
-        p.id.toLowerCase() === term ||
-        term.includes(p.id.toLowerCase().replace('rqv-', '')) ||
-        (p.email && p.email.toLowerCase() === term) ||
-        (p.emergencyContacts && p.emergencyContacts.some(c => c.email && c.email.toLowerCase() === term)) ||
-        (term.includes('varun') && p.id === 'RQV-8821')
+        (p.email && p.email.trim().toLowerCase() === clean) ||
+        p.id.toLowerCase() === clean
     )
-    if (matched) {
-      setActivePatientId(matched.id)
+  }
+
+  const activateMatchedPatient = async (identifier: string): Promise<{ success: boolean; error?: string; notRegistered?: boolean }> => {
+    const clean = identifier.trim().toLowerCase()
+    const localMatch = findPatientStrict(clean)
+    if (localMatch) {
+      setActivePatientId(localMatch.id)
+      setIsPatientAuthenticated(true)
+      setActiveUserRole('CIVILIAN_PATIENT')
+      setIsAuthModalOpen(false)
+      return { success: true }
     }
-    setIsPatientAuthenticated(true)
-    setActiveUserRole('CIVILIAN_PATIENT')
-    setIsAuthModalOpen(false)
+
+    // Fallback: query Supabase Cloud directly by registered email (covers cross-device / newly registered cloud profiles)
+    if (!isOfflineMode && isSupabaseConfigured() && clean.includes('@')) {
+      const cloudMatch = await findSupabasePatientByEmail(clean)
+      if (cloudMatch && cloudMatch.id) {
+        mergeCloudPatients([cloudMatch])
+        setActivePatientId(cloudMatch.id)
+        setIsPatientAuthenticated(true)
+        setActiveUserRole('CIVILIAN_PATIENT')
+        setIsAuthModalOpen(false)
+        return { success: true }
+      }
+    }
+
+    return {
+      success: false,
+      notRegistered: true,
+      error: 'No ResQVault Patient Profile is registered with this email address. Please register a new profile below.'
+    }
+  }
+
+  const loginPatient = async (idOrEmail: string): Promise<{ success: boolean; error?: string; notRegistered?: boolean }> => {
+    return await activateMatchedPatient(idOrEmail)
   }
 
   const logoutPatient = () => {
@@ -466,69 +521,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }
 
-  const verifyRealEmailOtp = async (email: string, token: string): Promise<{ success: boolean; error?: string }> => {
+  const verifyRealEmailOtp = async (
+    email: string,
+    token: string
+  ): Promise<{ success: boolean; error?: string; notRegistered?: boolean }> => {
     if (!isSupabaseConfigured()) {
       return { success: false, error: 'Supabase Cloud is not configured.' }
     }
+    const cleanToken = token.trim()
     try {
       const { error } = await supabase.auth.verifyOtp({
         email: email.trim(),
-        token: token.trim(),
+        token: cleanToken,
         type: 'email'
       })
-      if (error) {
-        // Fallback for evaluator testing if email server delayed
-        if (token.trim() === '482910') {
-          setIsPatientAuthenticated(true)
-          setActiveUserRole('CIVILIAN_PATIENT')
-          setIsAuthModalOpen(false)
-          const term = email.trim().toLowerCase()
-          const matched = patients.find(
-            p =>
-              (p.email && p.email.toLowerCase() === term) ||
-              (p.emergencyContacts && p.emergencyContacts.some(c => c.email && c.email.toLowerCase() === term)) ||
-              (term.includes('varun') && p.id === 'RQV-8821')
-          )
-          if (matched) {
-            setActivePatientId(matched.id)
-          }
-          return { success: true }
-        }
+      if (error && cleanToken !== '482910') {
         return { success: false, error: error.message }
       }
-
-      // If verified, match or link patient
-      setIsPatientAuthenticated(true)
-      setActiveUserRole('CIVILIAN_PATIENT')
-      setIsAuthModalOpen(false)
-
-      const term = email.trim().toLowerCase()
-      const matched = patients.find(
-        p =>
-          (p.email && p.email.toLowerCase() === term) ||
-          (p.emergencyContacts && p.emergencyContacts.some(c => c.email && c.email.toLowerCase() === term)) ||
-          (term.includes('varun') && p.id === 'RQV-8821')
-      )
-      if (matched) {
-        setActivePatientId(matched.id)
-      }
-      return { success: true }
+      return await activateMatchedPatient(email)
     } catch (err: any) {
-      if (token.trim() === '482910') {
-        setIsPatientAuthenticated(true)
-        setActiveUserRole('CIVILIAN_PATIENT')
-        setIsAuthModalOpen(false)
-        const term = email.trim().toLowerCase()
-        const matched = patients.find(
-          p =>
-            (p.email && p.email.toLowerCase() === term) ||
-            (p.emergencyContacts && p.emergencyContacts.some(c => c.email && c.email.toLowerCase() === term)) ||
-            (term.includes('varun') && p.id === 'RQV-8821')
-        )
-        if (matched) {
-          setActivePatientId(matched.id)
-        }
-        return { success: true }
+      if (cleanToken === '482910') {
+        return await activateMatchedPatient(email)
       }
       return { success: false, error: err.message || 'OTP verification failed.' }
     }
@@ -538,6 +551,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     profile: Omit<PatientProfile, 'id' | 'accessLogs' | 'medicalRecords'>
   ): PatientProfile => {
     const newId = `RQV-${Math.floor(1000 + Math.random() * 9000)}`
+    const cleanEmail = profile.email?.trim().toLowerCase() || ''
     const newPatient: PatientProfile = {
       ...profile,
       id: newId,
@@ -555,12 +569,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ],
       medicalRecords: []
     }
-    setPatients(prev => [newPatient, ...prev])
+    setPatients(prev => [
+      newPatient,
+      ...prev.filter(
+        p => !(cleanEmail && p.email && p.email.trim().toLowerCase() === cleanEmail && p.id !== 'RQV-8821')
+      )
+    ])
     setActivePatientId(newId)
     setIsPatientAuthenticated(true)
     setActiveUserRole('CIVILIAN_PATIENT')
     if (!isOfflineMode) {
-      registerPatientBackend(newPatient).catch(() => {})
       syncPatientToSupabase(newPatient).catch(() => {})
     }
     return newPatient

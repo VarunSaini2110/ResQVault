@@ -349,8 +349,8 @@ export default function QRScannerPage() {
             <span className="text-[11px] text-slate-500">Instant test without webcam</span>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            {allPatients.map(p => (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {allPatients.slice(0, 2).map(p => (
               <button
                 key={p.id}
                 onClick={() => handleSimulateScan(p.id)}

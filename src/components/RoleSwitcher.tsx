@@ -67,9 +67,9 @@ export const RoleSwitcher: React.FC = () => {
     },
     {
       role: 'CIVILIAN_PATIENT',
-      name: 'Varun Saini',
+      name: patient.name,
       title: 'Patient',
-      identifier: 'ABHA-91-8821',
+      identifier: patient.id,
       organization: 'National Health Authority (ABDM)',
       icon: <UserCheck size={14} className="text-emerald-400" />,
       color: 'border-emerald-500/50 text-emerald-300',

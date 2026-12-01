@@ -168,9 +168,18 @@ export default function DoctorPortalPage() {
     setDetectedConflict(null)
   }, [prescribedDrugInput, recordNotes, recordTitle, currentPatient])
 
-  const handleLookup = (id: string) => {
-    const trimmed = id.trim().toUpperCase()
-    setActiveCaseId(trimmed)
+  const handleLookup = (query: string) => {
+    const clean = query.trim().toLowerCase()
+    if (!clean) return
+    const matched = allPatients.find(
+      p =>
+        p.id.toLowerCase() === clean ||
+        p.name.toLowerCase().includes(clean) ||
+        (p.email && p.email.toLowerCase() === clean)
+    )
+    const targetId = matched ? matched.id : query.trim().toUpperCase()
+    setActiveCaseId(targetId)
+    setSearchQuery(targetId)
     setIsConsentVerified(false)
     setIsOtpRequested(false)
     setEnteredOtp('')
@@ -182,7 +191,10 @@ export default function DoctorPortalPage() {
   const handleRequestOtp = async () => {
     setIsOtpRequested(true)
     setOtpError('')
-    const targetEmail = currentPatient.emergencyContacts?.[0]?.email || 'varunsaini1410@gmail.com'
+    const targetEmail =
+      currentPatient.emergencyContacts?.[0]?.email ||
+      currentPatient.email ||
+      'varunsaini1410@gmail.com'
     const resp = await requestOtpFromBackend(currentPatient.id, targetEmail)
     if (resp && resp.simulatedOtp) {
       setGeneratedOtp(resp.simulatedOtp)
@@ -202,7 +214,10 @@ export default function DoctorPortalPage() {
 
   const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault()
-    const targetEmail = currentPatient.emergencyContacts?.[0]?.email || 'varunsaini1410@gmail.com'
+    const targetEmail =
+      currentPatient.emergencyContacts?.[0]?.email ||
+      currentPatient.email ||
+      'varunsaini1410@gmail.com'
     const verifyResp = await verifyOtpWithBackend({
       patientId: currentPatient.id,
       otpCode: enteredOtp.trim(),
@@ -335,7 +350,7 @@ export default function DoctorPortalPage() {
             <span className="text-[11px] text-slate-400 block font-semibold">
               Select or Quick-Fill a Licensed Practitioner:
             </span>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => {
@@ -364,21 +379,6 @@ export default function DoctorPortalPage() {
                 <span className="font-bold text-white text-xs block group-hover:text-emerald-300">Dr. Varun Saini</span>
                 <span className="text-[10px] text-slate-400 block font-mono">NMC-2023-9910</span>
                 <span className="text-[10px] text-slate-500 block truncate">AIIMS Trauma</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setInputDoctorName('Dr. Neha Varma, MS')
-                  setInputLicense('DMC-2019-4512')
-                  setInputHospital('Fortis Healthcare, Mohali')
-                  setInputSpecialization('General & Trauma Surgery')
-                }}
-                className="px-2.5 py-2 rounded-xl bg-slate-950 hover:bg-slate-800/90 border border-slate-800 hover:border-purple-500/50 text-left transition group"
-              >
-                <span className="font-bold text-white text-xs block group-hover:text-purple-300">Dr. Neha Varma</span>
-                <span className="text-[10px] text-slate-400 block font-mono">DMC-2019-4512</span>
-                <span className="text-[10px] text-slate-500 block truncate">Fortis Mohali</span>
               </button>
             </div>
           </div>
@@ -526,13 +526,19 @@ export default function DoctorPortalPage() {
             </h2>
 
             <div className="space-y-2">
-              <label className="text-xs text-slate-400">Search by ResQVault Patient ID</label>
+              <label className="text-xs text-slate-400">Search by Patient ID, Name, or Email</label>
               <div className="flex gap-2">
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={e => setSearchQuery(e.target.value)}
-                  placeholder="e.g. RQV-8821"
+                  onKeyDown={e => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault()
+                      handleLookup(searchQuery)
+                    }
+                  }}
+                  placeholder="e.g. RQV-8821, Varun, or email"
                   className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500 font-mono"
                 />
                 <button
@@ -545,11 +551,11 @@ export default function DoctorPortalPage() {
               </div>
             </div>
 
-            {/* Quick Presets */}
+            {/* Quick Presets (Max 2 demo quick-fill profiles) */}
             <div className="space-y-1.5 pt-1">
               <span className="text-[11px] text-slate-400 block font-medium">Quick Preset Patient Profiles:</span>
               <div className="flex flex-wrap gap-1.5">
-                {allPatients.map(p => (
+                {allPatients.slice(0, 2).map(p => (
                   <button
                     key={p.id}
                     onClick={() => {
