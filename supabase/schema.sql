@@ -146,27 +146,27 @@ USING (true);
 -- Seed Data: 3 Standard Multi-Patient Test Personas
 -- ======================================================================================
 
--- Patient 1: Varun Saini (College Capstone Lead)
+-- Patient 1: Varun Saini
 INSERT INTO patients (id, name, age, gender, blood_group, organ_donor, abha_id, critical_allergies, chronic_conditions, current_medications, email, phone)
 VALUES (
     'RQV-8821',
     'Varun Saini',
     21,
     'Male',
-    'O+',
+    'A+',
     TRUE,
     '91-8821-4910-3329',
-    ARRAY['Penicillin (Severe Anaphylaxis)', 'Amoxicillin / Beta-Lactams'],
-    ARRAY['Type-1 Diabetes Mellitus (Insulin Dependent)', 'Mild Asthma'],
-    ARRAY['Insulin Glargine 20u QHS', 'Albuterol Inhaler PRN'],
-    'varunsaini@resqvault.health',
-    '+91 98765-43210'
+    ARRAY['Penicillin & Beta-Lactam Antibiotics (Severe Anaphylaxis Risk)', 'Dust & Pollen Seasonal Allergy'],
+    ARRAY['Mild Exercise-Induced Asthma'],
+    ARRAY['Albuterol Inhaler - as needed'],
+    'varun2319.be23@chitkara.edu.in',
+    '+91 87085 62470'
 );
 
 INSERT INTO emergency_contacts (patient_id, name, relationship, phone, email, is_primary)
 VALUES 
-    ('RQV-8821', 'Rajesh Saini', 'Father', '+91 98140-55219', 'rajesh.saini@gmail.com', TRUE),
-    ('RQV-8821', 'Sunita Saini', 'Mother', '+91 98140-55220', 'sunita.saini@gmail.com', FALSE);
+    ('RQV-8821', 'Dad', 'Father', '+91 87085 62470', 'varunsaini1410@gmail.com', TRUE),
+    ('RQV-8821', 'Utkarsh Rohilla', 'Emergency Contact / Peer', '+91 94781 19397', 'utkarsh2313.be23@chitkara.edu.in', FALSE);
 
 INSERT INTO medical_records (id, patient_id, title, category, record_date, doctor_name, hospital_name, notes, is_encrypted)
 VALUES 
