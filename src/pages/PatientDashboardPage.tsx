@@ -34,6 +34,7 @@ import {
   Mail
 } from 'lucide-react'
 import { SAMPLE_CT_SCAN_SVG, SAMPLE_SURGERY_LAPAROSCOPY_SVG } from '../utils/medicalScans'
+import { readMedicalScanFile } from '../utils/fileUpload'
 import {
   LineChart,
   Line,
@@ -268,16 +269,19 @@ export default function PatientDashboardPage() {
         ? SAMPLE_SURGERY_LAPAROSCOPY_SVG
         : undefined)
 
-    addMedicalRecord({
-      title: uploadTitle.trim(),
-      category: uploadCategory,
-      date: new Date().toISOString().split('T')[0],
-      doctorName: uploadDoctor.trim() || 'Consultant Physician',
-      hospitalName: uploadHospital.trim() || 'General Hospital',
-      notes: uploadNotes.trim() || 'Uploaded by patient into encrypted ResQVault archive.',
-      fileUrl: finalFileUrl,
-      isEncrypted: true
-    })
+    addMedicalRecord(
+      {
+        title: uploadTitle.trim(),
+        category: uploadCategory,
+        date: new Date().toISOString().split('T')[0],
+        doctorName: uploadDoctor.trim() || 'Consultant Physician',
+        hospitalName: uploadHospital.trim() || 'General Hospital',
+        notes: uploadNotes.trim() || 'Uploaded by patient into encrypted ResQVault archive.',
+        fileUrl: finalFileUrl,
+        isEncrypted: true
+      },
+      patient.id
+    )
 
     setShowUploadModal(false)
     setUploadTitle('')
@@ -2008,11 +2012,17 @@ export default function PatientDashboardPage() {
 
                     {patientScanFileUrl ? (
                       <div className="flex items-center gap-3 p-2 bg-indigo-950/30 border border-indigo-500/30 rounded-xl">
-                        <img
-                          src={patientScanFileUrl}
-                          alt="Scan thumbnail"
-                          className="w-12 h-12 object-cover rounded-lg border border-indigo-500/50 bg-black"
-                        />
+                        {patientScanFileUrl.startsWith('data:application/pdf') ? (
+                          <div className="w-12 h-12 rounded-lg border border-indigo-500/50 bg-slate-900 flex items-center justify-center text-indigo-400 text-[10px] font-mono font-bold">
+                            PDF
+                          </div>
+                        ) : (
+                          <img
+                            src={patientScanFileUrl}
+                            alt="Scan thumbnail"
+                            className="w-12 h-12 object-cover rounded-lg border border-indigo-500/50 bg-black"
+                          />
+                        )}
                         <div className="min-w-0 flex-1">
                           <p className="text-xs font-bold text-white truncate">{patientScanFileName || 'Diagnostic Scan Attached'}</p>
                           <p className="text-[10px] text-emerald-400 flex items-center gap-1">
@@ -2029,17 +2039,17 @@ export default function PatientDashboardPage() {
                             type="file"
                             accept="image/*,application/pdf"
                             className="hidden"
-                            onChange={e => {
+                            onChange={async e => {
                               const file = e.target.files?.[0]
-                              if (file) {
+                              if (!file) return
+                              const res = await readMedicalScanFile(file)
+                              if (res.error) {
+                                showToast(`⚠️ ${res.error}`)
+                                return
+                              }
+                              if (res.dataUrl) {
                                 setPatientScanFileName(file.name)
-                                const reader = new FileReader()
-                                reader.onload = ev => {
-                                  if (ev.target?.result) {
-                                    setPatientScanFileUrl(ev.target.result as string)
-                                  }
-                                }
-                                reader.readAsDataURL(file)
+                                setPatientScanFileUrl(res.dataUrl)
                               }
                             }}
                           />
@@ -2371,7 +2381,13 @@ export default function PatientDashboardPage() {
                         ? SAMPLE_SURGERY_LAPAROSCOPY_SVG
                         : SAMPLE_CT_SCAN_SVG
 
-                    return (
+                    return scanSrc.startsWith('data:application/pdf') ? (
+                      <iframe
+                        src={scanSrc}
+                        title="Medical PDF Document"
+                        className="w-full h-80 rounded-xl border border-slate-800 bg-white"
+                      />
+                    ) : (
                       <div
                         className="transition-all duration-300 flex items-center justify-center w-full"
                         style={{

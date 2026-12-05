@@ -26,7 +26,14 @@ export type { User } from '@supabase/supabase-js'
 /**
  * Real-time Supabase Cloud PostgreSQL Sync helpers
  */
-function mapCloudPatientRow(row: any, allContacts: any[] = [], allLogs: any[] = []) {
+const cpid = (v: any) => String(v || '').toUpperCase()
+
+function mapCloudPatientRow(
+  row: any,
+  allContacts: any[] = [],
+  allLogs: any[] = [],
+  allRecords: any[] = []
+) {
   const pid = row.id
   const matchedContacts = allContacts
     .filter((c: any) => c.patient_id && c.patient_id.toUpperCase() === pid.toUpperCase())
@@ -52,6 +59,20 @@ function mapCloudPatientRow(row: any, allContacts: any[] = [], allLogs: any[] = 
       status: l.status || 'GRANTED'
     }))
 
+  const matchedRecords = allRecords
+    .filter((r: any) => r.patient_id && cpid(r.patient_id) === cpid(pid))
+    .map((r: any) => ({
+      id: String(r.id),
+      title: r.title || 'Clinical Record',
+      category: r.category || 'PRESCRIPTION',
+      date: r.date || r.record_date || new Date().toISOString().split('T')[0],
+      doctorName: r.doctor_name || 'Attending Physician',
+      hospitalName: r.hospital_name || 'Hospital',
+      notes: r.notes || '',
+      fileUrl: r.file_url || undefined,
+      isEncrypted: r.is_encrypted !== undefined ? Boolean(r.is_encrypted) : true
+    }))
+
   return {
     id: row.id,
     name: row.name,
@@ -65,7 +86,7 @@ function mapCloudPatientRow(row: any, allContacts: any[] = [], allLogs: any[] = 
     chronicConditions: row.chronic_conditions || [],
     currentMedications: row.current_medications || [],
     emergencyContacts: matchedContacts,
-    medicalRecords: [],
+    medicalRecords: matchedRecords,
     accessLogs: matchedLogs
   }
 }
@@ -98,7 +119,8 @@ export async function syncPatientToSupabase(patient: any) {
       try {
         await supabase.from('emergency_contacts').delete().eq('patient_id', patient.id)
         await supabase.from('emergency_contacts').insert(
-          patient.emergencyContacts.map((c: any) => ({
+          patient.emergencyContacts.map((c: any, idx: number) => ({
+            id: c.id || `ec-${patient.id}-${Date.now()}-${idx}`,
             patient_id: patient.id,
             name: c.name || 'Guardian',
             relationship: c.relationship || 'Family',
@@ -113,6 +135,32 @@ export async function syncPatientToSupabase(patient: any) {
     return data
   } catch (err) {
     console.warn('Supabase sync skipped (offline or network error):', err)
+    return null
+  }
+}
+
+export async function syncMedicalRecordToSupabase(patientId: string, record: any) {
+  if (!isSupabaseConfigured()) return null
+  try {
+    const { data, error } = await supabase.from('medical_records').upsert({
+      id: record.id,
+      patient_id: patientId,
+      title: record.title,
+      category: record.category || 'PRESCRIPTION',
+      date: record.date || new Date().toISOString().split('T')[0],
+      doctor_name: record.doctorName || 'Attending Physician',
+      hospital_name: record.hospitalName || 'Hospital',
+      notes: record.notes || '',
+      file_url: record.fileUrl || null,
+      is_encrypted: record.isEncrypted !== undefined ? Boolean(record.isEncrypted) : true
+    })
+    if (error) {
+      console.warn('Supabase medical record upsert notice:', error.message)
+      return null
+    }
+    return data
+  } catch (err) {
+    console.warn('Supabase medical record sync skipped:', err)
     return null
   }
 }
@@ -159,15 +207,17 @@ export async function fetchSupabaseAuditLogs(patientId: string) {
 export async function fetchSupabasePatients(): Promise<any[] | null> {
   if (!isSupabaseConfigured()) return null
   try {
-    const [{ data, error }, contactsRes, logsRes] = await Promise.all([
+    const [{ data, error }, contactsRes, logsRes, recordsRes] = await Promise.all([
       supabase.from('patients').select('*').order('created_at', { ascending: false }),
       supabase.from('emergency_contacts').select('*'),
-      supabase.from('access_logs').select('*').order('timestamp', { ascending: false })
+      supabase.from('access_logs').select('*').order('timestamp', { ascending: false }),
+      supabase.from('medical_records').select('*').order('date', { ascending: false })
     ])
     if (error || !data || data.length === 0) return null
     const allContacts = contactsRes?.data || []
     const allLogs = logsRes?.data || []
-    return data.map((row: any) => mapCloudPatientRow(row, allContacts, allLogs))
+    const allRecords = recordsRes?.data || []
+    return data.map((row: any) => mapCloudPatientRow(row, allContacts, allLogs, allRecords))
   } catch (_e) {
     return null
   }
@@ -184,11 +234,12 @@ export async function findSupabasePatientByEmail(email: string): Promise<any | n
       .limit(1)
     if (error || !data || data.length === 0) return null
     const row = data[0]
-    const [contactsRes, logsRes] = await Promise.all([
+    const [contactsRes, logsRes, recordsRes] = await Promise.all([
       supabase.from('emergency_contacts').select('*').eq('patient_id', row.id),
-      supabase.from('access_logs').select('*').eq('patient_id', row.id).order('timestamp', { ascending: false })
+      supabase.from('access_logs').select('*').eq('patient_id', row.id).order('timestamp', { ascending: false }),
+      supabase.from('medical_records').select('*').eq('patient_id', row.id).order('date', { ascending: false })
     ])
-    return mapCloudPatientRow(row, contactsRes?.data || [], logsRes?.data || [])
+    return mapCloudPatientRow(row, contactsRes?.data || [], logsRes?.data || [], recordsRes?.data || [])
   } catch (_e) {
     return null
   }
@@ -196,12 +247,13 @@ export async function findSupabasePatientByEmail(email: string): Promise<any | n
 
 /**
  * Real-time channel listener for cloud PostgreSQL changes.
- * Listens for inserts in `access_logs`, `patients`, and `dispatch_beacons`.
+ * Listens for inserts in `access_logs`, `patients`, `dispatch_beacons`, and `medical_records`.
  */
 export function subscribeToSupabaseRealtime(
   onAccessLogInsert?: (log: any) => void,
   onPatientUpdate?: (patient: any) => void,
-  onBeaconInsert?: (beacon: any) => void
+  onBeaconInsert?: (beacon: any) => void,
+  onMedicalRecordInsert?: (record: any) => void
 ) {
   if (!isSupabaseConfigured()) return () => {}
 
@@ -230,6 +282,14 @@ export function subscribeToSupabaseRealtime(
         payload => {
           console.log('[Supabase Realtime] New dispatch beacon:', payload.new)
           onBeaconInsert?.(payload.new)
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'medical_records' },
+        payload => {
+          console.log('[Supabase Realtime] New medical record:', payload.new)
+          onMedicalRecordInsert?.(payload.new)
         }
       )
       .subscribe(status => {

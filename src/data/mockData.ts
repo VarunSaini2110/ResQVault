@@ -23,8 +23,8 @@ export const INITIAL_PATIENT: PatientProfile = {
   emergencyContacts: [
     {
       id: 'c1',
-      name: 'Dad',
-      relationship: 'Father',
+      name: 'Big Bro',
+      relationship: 'Brother',
       phone: '+91 87085 62470',
       email: 'varunsaini1410@gmail.com',
       isPrimary: true

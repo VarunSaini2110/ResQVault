@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import {
   Stethoscope,
@@ -41,6 +41,11 @@ export default function AuthModal() {
   const [isVerifyingOtp, setIsVerifyingOtp] = useState(false)
   const [otpSuccessMsg, setOtpSuccessMsg] = useState('')
   const [errorMsg, setErrorMsg] = useState('')
+
+  useEffect(() => {
+    setActiveTab(authModalTab)
+    setErrorMsg('')
+  }, [authModalTab, isAuthModalOpen])
 
   if (!isAuthModalOpen) return null
 

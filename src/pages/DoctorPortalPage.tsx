@@ -31,6 +31,7 @@ import type { MedicalRecord } from '../types'
 import { playAuthSuccessSound } from '../utils/soundEffects'
 import { requestOtpFromBackend, verifyOtpWithBackend } from '../lib/api'
 import { SAMPLE_CT_SCAN_SVG, SAMPLE_SURGERY_LAPAROSCOPY_SVG } from '../utils/medicalScans'
+import { readMedicalScanFile } from '../utils/fileUpload'
 
 interface DrugConflict {
   drug: string
@@ -78,6 +79,7 @@ export default function DoctorPortalPage() {
   const [prescribedDrugInput, setPrescribedDrugInput] = useState('')
   const [scanFileUrl, setScanFileUrl] = useState<string>('')
   const [scanFileName, setScanFileName] = useState<string>('')
+  const [uploadError, setUploadError] = useState<string>('')
   const [detectedConflict, setDetectedConflict] = useState<DrugConflict | null>(null)
 
   // Clinical Calculator Tool Tab
@@ -257,7 +259,7 @@ export default function DoctorPortalPage() {
 
   const handleSaveConsultation = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!recordTitle.trim() || !recordNotes.trim()) return
+    if (!recordTitle.trim()) return
 
     if (detectedConflict && detectedConflict.severity === 'LETHAL') {
       const confirmOverride = confirm(
@@ -266,22 +268,26 @@ export default function DoctorPortalPage() {
       if (!confirmOverride) return
     }
 
+    const safeNotes = recordNotes.trim() || 'Clinical evaluation & diagnostic scan recorded in emergency ward.'
     const fullNotes = prescribedDrugInput.trim()
-      ? `Rx Prescribed: ${prescribedDrugInput.trim()}\nClinical Notes: ${recordNotes.trim()}`
-      : recordNotes.trim()
+      ? `Rx Prescribed: ${prescribedDrugInput.trim()}\nClinical Notes: ${safeNotes}`
+      : safeNotes
 
     const finalScanUrl = scanFileUrl || (recordCategory === 'LAB_REPORT' ? SAMPLE_CT_SCAN_SVG : recordCategory === 'SURGERY' ? SAMPLE_SURGERY_LAPAROSCOPY_SVG : undefined)
 
-    addMedicalRecord({
-      title: recordTitle.trim(),
-      category: recordCategory,
-      date: new Date().toISOString().split('T')[0],
-      doctorName: doctor.name,
-      hospitalName: doctor.hospital,
-      notes: fullNotes,
-      fileUrl: finalScanUrl,
-      isEncrypted: true
-    })
+    addMedicalRecord(
+      {
+        title: recordTitle.trim(),
+        category: recordCategory,
+        date: new Date().toISOString().split('T')[0],
+        doctorName: doctor.name,
+        hospitalName: doctor.hospital,
+        notes: fullNotes,
+        fileUrl: finalScanUrl,
+        isEncrypted: true
+      },
+      currentPatient.id
+    )
 
     setShowAddModal(false)
     setRecordTitle('')
@@ -289,6 +295,7 @@ export default function DoctorPortalPage() {
     setPrescribedDrugInput('')
     setScanFileUrl('')
     setScanFileName('')
+    setUploadError('')
     setDetectedConflict(null)
   }
 
@@ -551,9 +558,11 @@ export default function DoctorPortalPage() {
               </div>
             </div>
 
-            {/* Quick Presets (Max 2 demo quick-fill profiles) */}
+            {/* ER Patient Selector */}
             <div className="space-y-1.5 pt-1">
-              <span className="text-[11px] text-slate-400 block font-medium">Quick Preset Patient Profiles:</span>
+              <span className="text-[11px] text-slate-300 block font-semibold">
+                ER Admitted / Registered Patients (Select Case):
+              </span>
               <div className="flex flex-wrap gap-1.5">
                 {allPatients.slice(0, 2).map(p => (
                   <button
@@ -572,6 +581,9 @@ export default function DoctorPortalPage() {
                   </button>
                 ))}
               </div>
+              <p className="text-[10px] text-slate-500 leading-snug">
+                Doctors can search & consult any registered patient arriving in the ER (unlike Patient Profile, which stays locked to 1 user).
+              </p>
             </div>
           </div>
 
@@ -748,11 +760,11 @@ export default function DoctorPortalPage() {
               {/* Patient Records List */}
               <div className="space-y-4">
                 <h3 className="text-sm font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
-                  <FileText size={16} className="text-indigo-400" /> Patient Medical History ({currentPatient.medicalRecords.length} Records)
+                  <FileText size={16} className="text-indigo-400" /> Patient Medical History ({(currentPatient.medicalRecords || []).length} Records)
                 </h3>
 
                 <div className="space-y-3">
-                  {currentPatient.medicalRecords.map(rec => (
+                  {(currentPatient.medicalRecords || []).map(rec => (
                     <div
                       key={rec.id}
                       className="p-5 rounded-2xl bg-slate-900/90 border border-slate-800 hover:border-slate-700 transition space-y-2.5 shadow-lg"
@@ -913,11 +925,17 @@ export default function DoctorPortalPage() {
 
                 {scanFileUrl ? (
                   <div className="flex items-center gap-3 p-2 bg-indigo-950/30 border border-indigo-500/30 rounded-xl">
-                    <img
-                      src={scanFileUrl}
-                      alt="Scan thumbnail"
-                      className="w-12 h-12 object-cover rounded-lg border border-indigo-500/50 bg-black"
-                    />
+                    {scanFileUrl.startsWith('data:application/pdf') ? (
+                      <div className="w-12 h-12 rounded-lg border border-indigo-500/50 bg-slate-900 flex items-center justify-center text-indigo-400 text-[10px] font-mono font-bold">
+                        PDF
+                      </div>
+                    ) : (
+                      <img
+                        src={scanFileUrl}
+                        alt="Scan thumbnail"
+                        className="w-12 h-12 object-cover rounded-lg border border-indigo-500/50 bg-black"
+                      />
+                    )}
                     <div className="min-w-0 flex-1">
                       <p className="text-xs font-bold text-white truncate">{scanFileName || 'Attached Diagnostic Scan'}</p>
                       <p className="text-[10px] text-emerald-400 flex items-center gap-1">
@@ -934,17 +952,18 @@ export default function DoctorPortalPage() {
                         type="file"
                         accept="image/*,application/pdf"
                         className="hidden"
-                        onChange={e => {
+                        onChange={async e => {
                           const file = e.target.files?.[0]
-                          if (file) {
+                          if (!file) return
+                          setUploadError('')
+                          const res = await readMedicalScanFile(file)
+                          if (res.error) {
+                            setUploadError(res.error)
+                            return
+                          }
+                          if (res.dataUrl) {
                             setScanFileName(file.name)
-                            const reader = new FileReader()
-                            reader.onload = ev => {
-                              if (ev.target?.result) {
-                                setScanFileUrl(ev.target.result as string)
-                              }
-                            }
-                            reader.readAsDataURL(file)
+                            setScanFileUrl(res.dataUrl)
                           }
                         }}
                       />
@@ -953,6 +972,7 @@ export default function DoctorPortalPage() {
                     <button
                       type="button"
                       onClick={() => {
+                        setUploadError('')
                         setScanFileUrl(SAMPLE_CT_SCAN_SVG)
                         setScanFileName('Abdominal_CT_Pelvis_Trauma_Scan.dcm')
                       }}
@@ -962,6 +982,9 @@ export default function DoctorPortalPage() {
                       <span>⚡ Attach Sample CT Scan</span>
                     </button>
                   </div>
+                )}
+                {uploadError && (
+                  <p className="text-[11px] text-red-400 font-medium">{uploadError}</p>
                 )}
               </div>
 
@@ -1201,7 +1224,13 @@ export default function DoctorPortalPage() {
                         ? SAMPLE_SURGERY_LAPAROSCOPY_SVG
                         : SAMPLE_CT_SCAN_SVG
 
-                    return (
+                    return scanSrc.startsWith('data:application/pdf') ? (
+                      <iframe
+                        src={scanSrc}
+                        title="Medical PDF Document"
+                        className="w-full h-80 rounded-xl border border-slate-800 bg-white"
+                      />
+                    ) : (
                       <div
                         className="transition-all duration-300 flex items-center justify-center w-full"
                         style={{

@@ -432,7 +432,7 @@ Authenticated via ResQVault Level-1 Emergency Public Layer`
                 }}
                 className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 shadow-lg shadow-emerald-950/60 border border-emerald-500/80"
                 style={{ backgroundColor: '#059669', color: '#ffffff' }}
-                title="Send instant WhatsApp SOS distress dispatch with live GPS pin to Dad"
+                title="Send instant WhatsApp SOS distress dispatch with live GPS pin to Big Bro"
               >
                 <MessageCircle size={16} className="text-white" />
                 <span>WhatsApp SOS</span>

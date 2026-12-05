@@ -13,6 +13,7 @@ import { logAccessEventBackend } from '../lib/api'
 import {
   syncPatientToSupabase,
   syncAuditLogToSupabase,
+  syncMedicalRecordToSupabase,
   subscribeToSupabaseRealtime,
   fetchSupabasePatients,
   findSupabasePatientByEmail,
@@ -65,7 +66,7 @@ interface AppContextType {
   getPatientById: (id: string) => PatientProfile
   doctor: DoctorProfile
   updatePatientVitals: (vitals: Partial<PatientProfile>) => void
-  addMedicalRecord: (record: Omit<MedicalRecord, 'id'>) => void
+  addMedicalRecord: (record: Omit<MedicalRecord, 'id'>, targetPatientId?: string) => void
   addAccessLog: (log: Omit<AccessLog, 'id'>, targetPatientId?: string) => void
   currentRole: UserRole | 'PATIENT' | 'PARAMEDIC' | 'DOCTOR'
   setCurrentRole: (role: any) => void
@@ -96,6 +97,7 @@ interface AppContextType {
   isPatientAuthenticated: boolean
   loginPatient: (idOrEmail: string) => Promise<{ success: boolean; error?: string; notRegistered?: boolean }>
   logoutPatient: () => void
+  logoutAll: () => void
   sendRealEmailOtp: (email: string) => Promise<{ success: boolean; error?: string }>
   verifyRealEmailOtp: (email: string, token: string) => Promise<{ success: boolean; error?: string; notRegistered?: boolean }>
   createNewPatient: (profile: Omit<PatientProfile, 'id' | 'accessLogs' | 'medicalRecords'>) => PatientProfile
@@ -109,9 +111,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       localStorage.removeItem('resqvault_patients')
       localStorage.removeItem('resqvault_patients_v2')
       localStorage.removeItem('resqvault_patients_v3')
-    } catch (_e) {}
-    const saved = localStorage.getItem('resqvault_patients_v4')
-    return saved ? JSON.parse(saved) : ALL_PATIENTS
+      localStorage.removeItem('resqvault_patients_v4')
+      // Purge persistent auth flags so reopening the site never stays silently logged in
+      localStorage.removeItem('resqvault_doctor_auth')
+      localStorage.removeItem('resqvault_patient_auth')
+      const saved = localStorage.getItem('resqvault_patients_v5')
+      return saved ? JSON.parse(saved) : ALL_PATIENTS
+    } catch (_e) {
+      return ALL_PATIENTS
+    }
   })
 
   const [activePatientId, setActivePatientId] = useState<string>(() => {
@@ -120,14 +128,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   })
 
   const [doctor, setDoctor] = useState<DoctorProfile>(() => {
-    const saved = localStorage.getItem('resqvault_active_doctor')
-    return saved ? JSON.parse(saved) : MOCK_DOCTOR
+    try {
+      const saved = sessionStorage.getItem('resqvault_active_doctor')
+      return saved ? JSON.parse(saved) : MOCK_DOCTOR
+    } catch (_e) {
+      return MOCK_DOCTOR
+    }
   })
 
   const [usersList] = useState<UserAccount[]>(DEFAULT_USERS)
   const [activeUserRole, setActiveUserRole] = useState<UserRole>(() => {
-    const saved = localStorage.getItem('resqvault_user_role')
-    return (saved as UserRole) || 'CIVILIAN_PATIENT'
+    const saved = sessionStorage.getItem('resqvault_user_role')
+    return (saved as UserRole) || 'FIRST_RESPONDER_PARAMEDIC'
   })
 
   const [notifications, setNotifications] = useState<SystemNotification[]>(() => {
@@ -144,18 +156,33 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return localStorage.getItem('resqvault_offline_mode') === 'true'
   })
 
-  // Auth States
+  // Auth States (Session-scoped so closing/reopening site requires fresh login)
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false)
   const [authModalTab, setAuthModalTab] = useState<'DOCTOR' | 'PATIENT'>('DOCTOR')
   const [isDoctorAuthenticated, setIsDoctorAuthenticated] = useState<boolean>(() => {
-    return localStorage.getItem('resqvault_doctor_auth') === 'true'
+    return sessionStorage.getItem('resqvault_doctor_auth') === 'true'
   })
   const [isPatientAuthenticated, setIsPatientAuthenticated] = useState<boolean>(() => {
-    return localStorage.getItem('resqvault_patient_auth') === 'true'
+    return sessionStorage.getItem('resqvault_patient_auth') === 'true'
   })
 
   useEffect(() => {
-    localStorage.setItem('resqvault_patients_v4', JSON.stringify(patients))
+    try {
+      localStorage.setItem('resqvault_patients_v5', JSON.stringify(patients))
+    } catch (_quotaErr) {
+      // Fallback: strip bulky uploaded data URLs before persisting to avoid crashing React on QuotaExceededError
+      try {
+        const compactPatients = patients.map(p => ({
+          ...p,
+          medicalRecords: (p.medicalRecords || []).map(r =>
+            r.fileUrl && r.fileUrl.length > 180000
+              ? { ...r, fileUrl: undefined }
+              : r
+          )
+        }))
+        localStorage.setItem('resqvault_patients_v5', JSON.stringify(compactPatients))
+      } catch (_ignored) {}
+    }
   }, [patients])
 
   useEffect(() => {
@@ -163,11 +190,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [activePatientId])
 
   useEffect(() => {
-    localStorage.setItem('resqvault_user_role', activeUserRole)
+    sessionStorage.setItem('resqvault_user_role', activeUserRole)
   }, [activeUserRole])
 
   useEffect(() => {
-    localStorage.setItem('resqvault_notifications_v3', JSON.stringify(notifications))
+    try {
+      localStorage.setItem('resqvault_notifications_v3', JSON.stringify(notifications))
+    } catch (_e) {}
   }, [notifications])
 
   useEffect(() => {
@@ -175,15 +204,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [isOfflineMode])
 
   useEffect(() => {
-    localStorage.setItem('resqvault_doctor_auth', String(isDoctorAuthenticated))
+    sessionStorage.setItem('resqvault_doctor_auth', String(isDoctorAuthenticated))
   }, [isDoctorAuthenticated])
 
   useEffect(() => {
-    localStorage.setItem('resqvault_active_doctor', JSON.stringify(doctor))
+    sessionStorage.setItem('resqvault_active_doctor', JSON.stringify(doctor))
   }, [doctor])
 
   useEffect(() => {
-    localStorage.setItem('resqvault_patient_auth', String(isPatientAuthenticated))
+    sessionStorage.setItem('resqvault_patient_auth', String(isPatientAuthenticated))
   }, [isPatientAuthenticated])
 
   const mergeCloudPatients = (cloudPatients: any[]) => {
@@ -192,6 +221,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const updated = prev.map(p => {
         const matchedCloud = cloudPatients.find((cp: any) => cp.id.toUpperCase() === p.id.toUpperCase())
         if (matchedCloud) {
+          const existingRecordIds = new Set((p.medicalRecords || []).map(r => r.id))
+          const newCloudRecords = (matchedCloud.medicalRecords || []).filter(
+            (cr: MedicalRecord) => cr.id && !existingRecordIds.has(cr.id)
+          )
+          const existingLogIds = new Set((p.accessLogs || []).map(l => l.id))
+          const newCloudLogs = (matchedCloud.accessLogs || []).filter(
+            (cl: AccessLog) => cl.id && !existingLogIds.has(cl.id)
+          )
           return {
             ...p,
             name: matchedCloud.name || p.name,
@@ -202,7 +239,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             criticalAllergies: matchedCloud.criticalAllergies && matchedCloud.criticalAllergies.length > 0 ? matchedCloud.criticalAllergies : p.criticalAllergies,
             chronicConditions: matchedCloud.chronicConditions && matchedCloud.chronicConditions.length > 0 ? matchedCloud.chronicConditions : p.chronicConditions,
             currentMedications: matchedCloud.currentMedications && matchedCloud.currentMedications.length > 0 ? matchedCloud.currentMedications : p.currentMedications,
-            emergencyContacts: matchedCloud.emergencyContacts && matchedCloud.emergencyContacts.length > 0 ? matchedCloud.emergencyContacts : p.emergencyContacts
+            emergencyContacts: matchedCloud.emergencyContacts && matchedCloud.emergencyContacts.length > 0 ? matchedCloud.emergencyContacts : p.emergencyContacts,
+            medicalRecords: [...newCloudRecords, ...(p.medicalRecords || [])],
+            accessLogs: [...newCloudLogs, ...(p.accessLogs || [])]
           }
         }
         return p
@@ -283,6 +322,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             coordinates: { lat: Number(beacon.latitude), lng: Number(beacon.longitude) }
           }
         })
+      },
+      newRecord => {
+        if (!newRecord || !newRecord.patient_id) return
+        const mappedRecord: MedicalRecord = {
+          id: String(newRecord.id || `rec-${Date.now()}`),
+          title: newRecord.title || 'Clinical Record',
+          category: newRecord.category || 'PRESCRIPTION',
+          date: newRecord.date || newRecord.record_date || new Date().toISOString().split('T')[0],
+          doctorName: newRecord.doctor_name || 'Attending Physician',
+          hospitalName: newRecord.hospital_name || 'Hospital',
+          notes: newRecord.notes || '',
+          fileUrl: newRecord.file_url || undefined,
+          isEncrypted: newRecord.is_encrypted !== undefined ? Boolean(newRecord.is_encrypted) : true
+        }
+        setPatients(prev =>
+          prev.map(p => {
+            if (p.id.toUpperCase() !== String(newRecord.patient_id).toUpperCase()) return p
+            const alreadyExists = (p.medicalRecords || []).some(r => r.id === mappedRecord.id)
+            if (alreadyExists) return p
+            return { ...p, medicalRecords: [mappedRecord, ...(p.medicalRecords || [])] }
+          })
+        )
       }
     )
 
@@ -357,18 +418,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }
 
-  const addMedicalRecord = (record: Omit<MedicalRecord, 'id'>) => {
+  const addMedicalRecord = (record: Omit<MedicalRecord, 'id'>, targetPatientId?: string) => {
+    const targetId = targetPatientId || activePatientId
     const newRecord: MedicalRecord = {
       ...record,
-      id: `rec-${Date.now()}`
+      id: `rec-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
     }
     setPatients(prev =>
       prev.map(p =>
-        p.id === activePatientId
-          ? { ...p, medicalRecords: [newRecord, ...p.medicalRecords] }
+        p.id.toUpperCase() === targetId.toUpperCase()
+          ? { ...p, medicalRecords: [newRecord, ...(p.medicalRecords || [])] }
           : p
       )
     )
+    if (!isOfflineMode) {
+      syncMedicalRecordToSupabase(targetId, newRecord).catch(() => {})
+    }
   }
 
   const addAccessLog = (log: Omit<AccessLog, 'id'>, targetPatientId?: string) => {
@@ -452,6 +517,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const logoutDoctor = () => {
     setIsDoctorAuthenticated(false)
+    sessionStorage.removeItem('resqvault_doctor_auth')
+    localStorage.removeItem('resqvault_doctor_auth')
+    if (activeUserRole === 'TRAUMA_DOCTOR') {
+      setActiveUserRole('FIRST_RESPONDER_PARAMEDIC')
+      sessionStorage.removeItem('resqvault_user_role')
+    }
+    if (isSupabaseConfigured()) {
+      supabase.auth.signOut().catch(() => {})
+    }
   }
 
   const findPatientStrict = (term: string): PatientProfile | undefined => {
@@ -502,6 +576,30 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const logoutPatient = () => {
     setIsPatientAuthenticated(false)
+    sessionStorage.removeItem('resqvault_patient_auth')
+    localStorage.removeItem('resqvault_patient_auth')
+    if (activeUserRole === 'CIVILIAN_PATIENT') {
+      setActiveUserRole('FIRST_RESPONDER_PARAMEDIC')
+      sessionStorage.removeItem('resqvault_user_role')
+    }
+    if (isSupabaseConfigured()) {
+      supabase.auth.signOut().catch(() => {})
+    }
+  }
+
+  const logoutAll = () => {
+    setIsDoctorAuthenticated(false)
+    setIsPatientAuthenticated(false)
+    setActiveUserRole('FIRST_RESPONDER_PARAMEDIC')
+    sessionStorage.removeItem('resqvault_doctor_auth')
+    sessionStorage.removeItem('resqvault_patient_auth')
+    sessionStorage.removeItem('resqvault_user_role')
+    localStorage.removeItem('resqvault_doctor_auth')
+    localStorage.removeItem('resqvault_patient_auth')
+    localStorage.removeItem('resqvault_user_role')
+    if (isSupabaseConfigured()) {
+      supabase.auth.signOut().catch(() => {})
+    }
   }
 
   const sendRealEmailOtp = async (email: string): Promise<{ success: boolean; error?: string }> => {
@@ -619,6 +717,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         isPatientAuthenticated,
         loginPatient,
         logoutPatient,
+        logoutAll,
         sendRealEmailOtp,
         verifyRealEmailOtp,
         createNewPatient

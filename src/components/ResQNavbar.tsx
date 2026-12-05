@@ -19,8 +19,7 @@ export default function ResQNavbar() {
     doctor,
     isPatientAuthenticated,
     isDoctorAuthenticated,
-    logoutPatient,
-    logoutDoctor,
+    logoutAll,
     openAuthModal
   } = useApp()
 
@@ -118,8 +117,8 @@ export default function ResQNavbar() {
                 <span className="truncate max-w-[110px] sm:max-w-[150px]">{patient.name}</span>
               </Link>
               <button
-                onClick={logoutPatient}
-                title="Log out of health profile"
+                onClick={logoutAll}
+                title="Log out completely"
                 className="p-2 text-slate-400 hover:text-red-400 rounded-xl hover:bg-slate-900 border border-transparent hover:border-slate-800 transition active:scale-95"
               >
                 <LogOut size={15} />
@@ -135,8 +134,8 @@ export default function ResQNavbar() {
                 <span className="truncate max-w-[110px] sm:max-w-[150px]">{doctor.name}</span>
               </Link>
               <button
-                onClick={logoutDoctor}
-                title="Log out of clinician portal"
+                onClick={logoutAll}
+                title="Log out completely"
                 className="p-2 text-slate-400 hover:text-red-400 rounded-xl hover:bg-slate-900 border border-transparent hover:border-slate-800 transition active:scale-95"
               >
                 <LogOut size={15} />
