@@ -957,12 +957,12 @@ def build_report():
         ("src/pages/PatientDashboardPage.tsx", "Layer 2 Private Patient Vault, Vitals Graphs, QR Studio & Access Audit Log"),
         ("src/pages/DoctorPortalPage.tsx", "MCI Login, Express ER Intake, CDSS Checker, GCS & Prescription/Scan Viewer"),
         ("src/utils/", "cardImageGenerator.ts, fhirExport.ts, soundEffects.ts, fileUpload.ts"),
-        ("supabase/schema.sql", "5 Normalized PostgreSQL Tables with Row-Level Security Policies")
+        ("supabase/schema.sql", "5 Normalized PostgreSQL Tables + RLS Policies")
     ]
     for r_idx, (c_path, c_desc) in enumerate(code_rows):
         c0, c1 = t_code.cell(r_idx, 0), t_code.cell(r_idx, 1)
-        c0.width = Inches(2.5)
-        c1.width = Inches(4.0)
+        c0.width = Inches(2.4)
+        c1.width = Inches(4.1)
         c0.text = c_path
         c1.text = c_desc
         if r_idx == 0:
@@ -971,12 +971,12 @@ def build_report():
         for col_idx, cell in enumerate((c0, c1)):
             p_cell = cell.paragraphs[0]
             p_cell.alignment = WD_ALIGN_PARAGRAPH.LEFT
-            p_cell.paragraph_format.space_before = Pt(3)
-            p_cell.paragraph_format.space_after = Pt(3)
-            p_cell.paragraph_format.line_spacing = 1.25
+            p_cell.paragraph_format.space_before = Pt(2)
+            p_cell.paragraph_format.space_after = Pt(2)
+            p_cell.paragraph_format.line_spacing = 1.15
             for run in p_cell.runs:
                 run.font.name = 'Times New Roman'
-                run.font.size = Pt(11)
+                run.font.size = Pt(10.5)
                 if r_idx == 0 or col_idx == 0:
                     run.bold = True
             set_cell_border(cell,
@@ -986,12 +986,14 @@ def build_report():
                 right={'sz': 4, 'val': 'single', 'color': 'CBD5E1'}
             )
 
-    # Final universal sweep: enforce Times New Roman on every paragraph and table cell run
+    # Final universal sweep: enforce Times New Roman & prevent table row mid-word page splits
     for p in doc.paragraphs:
         for run in p.runs:
             run.font.name = 'Times New Roman'
     for tbl in doc.tables:
         for row in tbl.rows:
+            trPr = row._tr.get_or_add_trPr()
+            trPr.append(parse_xml(r'<w:cantSplit %s/>' % nsdecls('w')))
             for cell in row.cells:
                 for p in cell.paragraphs:
                     for run in p.runs:
