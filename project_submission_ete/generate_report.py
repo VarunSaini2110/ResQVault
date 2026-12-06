@@ -65,7 +65,7 @@ def build_report():
     r_foot_num.font.color.rgb = RGBColor(15, 23, 42)
     add_field_page(r_foot_num)
 
-    # Global normal style
+    # Global normal style (Exact Chitkara Spec: 12pt Times New Roman, 1.5 line spacing)
     normal_style = doc.styles['Normal']
     normal_style.font.name = 'Times New Roman'
     normal_style.font.size = Pt(12)
@@ -78,7 +78,7 @@ def build_report():
         if align is not None:
             p.alignment = align
         else:
-            # Only justify if continuous long prose (no manual short lines)
+            # Justify body prose per academic report standard
             p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY if (len(text) > 130 and not text.endswith(':')) else WD_ALIGN_PARAGRAPH.LEFT
         p.paragraph_format.space_after = Pt(space_after)
         p.paragraph_format.space_before = Pt(space_before)
@@ -93,65 +93,66 @@ def build_report():
 
     def add_bullet(text, bold_prefix=""):
         p = doc.add_paragraph()
-        p.alignment = WD_ALIGN_PARAGRAPH.LEFT  # NEVER JUSTIFY BULLETS!
-        p.paragraph_format.left_indent = Inches(0.3)
+        p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+        p.paragraph_format.left_indent = Inches(0.35)
         p.paragraph_format.first_line_indent = Inches(-0.2)
-        p.paragraph_format.space_before = Pt(1)
-        p.paragraph_format.space_after = Pt(3)
-        p.paragraph_format.line_spacing = 1.35
+        p.paragraph_format.space_before = Pt(2)
+        p.paragraph_format.space_after = Pt(4)
+        p.paragraph_format.line_spacing = 1.5
         
         r_b = p.add_run("•  ")
         r_b.bold = True
         r_b.font.name = 'Times New Roman'
-        r_b.font.size = Pt(11.5)
-        r_b.font.color.rgb = RGBColor(30, 41, 59)
+        r_b.font.size = Pt(12)
+        r_b.font.color.rgb = RGBColor(15, 23, 42)
 
         if bold_prefix:
             r_pre = p.add_run(bold_prefix + " ")
             r_pre.bold = True
             r_pre.font.name = 'Times New Roman'
-            r_pre.font.size = Pt(11.5)
+            r_pre.font.size = Pt(12)
             r_pre.font.color.rgb = RGBColor(15, 23, 42)
 
         r_t = p.add_run(text)
         r_t.font.name = 'Times New Roman'
-        r_t.font.size = Pt(11.5)
-        r_t.font.color.rgb = RGBColor(51, 65, 85)
+        r_t.font.size = Pt(12)
+        r_t.font.color.rgb = RGBColor(15, 23, 42)
         return p
 
     def add_num_item(num_str, text, bold_prefix=""):
         p = doc.add_paragraph()
-        p.alignment = WD_ALIGN_PARAGRAPH.LEFT  # NEVER JUSTIFY LIST ITEMS!
-        p.paragraph_format.left_indent = Inches(0.35)
+        p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+        p.paragraph_format.left_indent = Inches(0.4)
         p.paragraph_format.first_line_indent = Inches(-0.25)
         p.paragraph_format.space_before = Pt(2)
         p.paragraph_format.space_after = Pt(4)
-        p.paragraph_format.line_spacing = 1.35
+        p.paragraph_format.line_spacing = 1.5
 
         r_num = p.add_run(num_str + "  ")
         r_num.bold = True
         r_num.font.name = 'Times New Roman'
-        r_num.font.size = Pt(11.5)
+        r_num.font.size = Pt(12)
         r_num.font.color.rgb = RGBColor(15, 23, 42)
 
         if bold_prefix:
             r_pre = p.add_run(bold_prefix + " ")
             r_pre.bold = True
             r_pre.font.name = 'Times New Roman'
-            r_pre.font.size = Pt(11.5)
+            r_pre.font.size = Pt(12)
             r_pre.font.color.rgb = RGBColor(15, 23, 42)
 
         r_t = p.add_run(text)
         r_t.font.name = 'Times New Roman'
-        r_t.font.size = Pt(11.5)
-        r_t.font.color.rgb = RGBColor(51, 65, 85)
+        r_t.font.size = Pt(12)
+        r_t.font.color.rgb = RGBColor(15, 23, 42)
         return p
 
-    def add_heading_1(text):
+    def add_heading_1(text, center=False):
         p = doc.add_paragraph()
-        p.alignment = WD_ALIGN_PARAGRAPH.LEFT
-        p.paragraph_format.space_before = Pt(18)
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER if center else WD_ALIGN_PARAGRAPH.LEFT
+        p.paragraph_format.space_before = Pt(14)
         p.paragraph_format.space_after = Pt(8)
+        p.paragraph_format.line_spacing = 1.5
         p.paragraph_format.keep_with_next = True
         run = p.add_run(text)
         run.bold = True
@@ -163,63 +164,79 @@ def build_report():
     def add_heading_2(text):
         p = doc.add_paragraph()
         p.alignment = WD_ALIGN_PARAGRAPH.LEFT
-        p.paragraph_format.space_before = Pt(14)
+        p.paragraph_format.space_before = Pt(12)
         p.paragraph_format.space_after = Pt(6)
+        p.paragraph_format.line_spacing = 1.5
         p.paragraph_format.keep_with_next = True
         run = p.add_run(text)
         run.bold = True
         run.font.name = 'Times New Roman'
         run.font.size = Pt(14)
-        run.font.color.rgb = RGBColor(30, 41, 59)
+        run.font.color.rgb = RGBColor(15, 23, 42)
         return p
 
-    def add_heading_3(text):
-        p = doc.add_paragraph()
-        p.alignment = WD_ALIGN_PARAGRAPH.LEFT
-        p.paragraph_format.space_before = Pt(10)
-        p.paragraph_format.space_after = Pt(4)
-        p.paragraph_format.keep_with_next = True
-        run = p.add_run(text)
-        run.bold = True
-        run.font.name = 'Times New Roman'
-        run.font.size = Pt(12.5)
-        run.font.color.rgb = RGBColor(51, 65, 85)
-        return p
+    def add_figure(img_path, caption_text, width_in=4.4):
+        if os.path.exists(img_path):
+            p_img = doc.add_paragraph()
+            p_img.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            p_img.paragraph_format.space_before = Pt(8)
+            p_img.paragraph_format.space_after = Pt(4)
+            p_img.paragraph_format.keep_with_next = True
+            p_img.add_run().add_picture(img_path, width=Inches(width_in))
+        p_cap = doc.add_paragraph()
+        p_cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p_cap.paragraph_format.space_before = Pt(2)
+        p_cap.paragraph_format.space_after = Pt(10)
+        p_cap.paragraph_format.line_spacing = 1.15
+        rc = p_cap.add_run(caption_text)
+        rc.italic = True
+        rc.bold = True
+        rc.font.name = 'Times New Roman'
+        rc.font.size = Pt(11)
+        rc.font.color.rgb = RGBColor(51, 65, 85)
 
     # ==========================================
-    # 1. COVER PAGE (Exact Chitkara Template)
+    # 1. COVER PAGE (Exact Chitkara Template — 100% Times New Roman)
     # ==========================================
     p_cov_top = doc.add_paragraph()
     p_cov_top.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p_cov_top.paragraph_format.space_after = Pt(4)
-    r1 = p_cov_top.add_run("PROJECT REPORT OF CO-OP Project at Industry (Module-1)\n")
+    p_cov_top.paragraph_format.space_after = Pt(6)
+    p_cov_top.paragraph_format.line_spacing = 1.5
+    r1 = p_cov_top.add_run("PROJECT REPORT OF CO-OP Project at Industry (Module-1)")
     r1.bold = True
-    r1.font.size = Pt(15)
+    r1.font.name = 'Times New Roman'
+    r1.font.size = Pt(12)
 
     p_cov_on = doc.add_paragraph()
     p_cov_on.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p_cov_on.paragraph_format.space_after = Pt(4)
-    r_on = p_cov_on.add_run("ON\n")
+    p_cov_on.paragraph_format.space_after = Pt(6)
+    p_cov_on.paragraph_format.line_spacing = 1.5
+    r_on = p_cov_on.add_run("ON")
     r_on.bold = True
-    r_on.font.size = Pt(14)
+    r_on.font.name = 'Times New Roman'
+    r_on.font.size = Pt(12)
 
     p_cov_title = doc.add_paragraph()
     p_cov_title.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p_cov_title.paragraph_format.space_after = Pt(12)
-    r_title = p_cov_title.add_run("ResQVault: Dual-Tier Emergency Health Identity and Trauma Medical Record Platform")
+    p_cov_title.paragraph_format.line_spacing = 1.5
+    r_title = p_cov_title.add_run("ResQVault: Two-Layer Emergency Health Identity and Trauma Medical Vault Platform")
     r_title.bold = True
-    r_title.font.size = Pt(18)
+    r_title.font.name = 'Times New Roman'
+    r_title.font.size = Pt(16)
     r_title.font.color.rgb = RGBColor(185, 28, 28)
 
     p_cov_sub = doc.add_paragraph()
     p_cov_sub.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p_cov_sub.paragraph_format.space_after = Pt(8)
+    p_cov_sub.paragraph_format.space_after = Pt(10)
+    p_cov_sub.paragraph_format.line_spacing = 1.5
     r_sub = p_cov_sub.add_run("submitted in partial fulfilment of the requirements for the award of degree of\n")
-    r_sub.italic = True
-    r_sub.font.size = Pt(11)
+    r_sub.font.name = 'Times New Roman'
+    r_sub.font.size = Pt(12)
     r_deg = p_cov_sub.add_run("BACHELOR OF ENGINEERING\nIn\nCOMPUTER SCIENCE AND ENGINEERING")
     r_deg.bold = True
-    r_deg.font.size = Pt(13)
+    r_deg.font.name = 'Times New Roman'
+    r_deg.font.size = Pt(12)
 
     # Submitted by & Supervised By Table
     t_auth = doc.add_table(rows=1, cols=2)
@@ -229,35 +246,42 @@ def build_report():
     cell_r.width = Inches(2.6)
 
     p_l = cell_l.paragraphs[0]
-    p_l.paragraph_format.line_spacing = 1.2
+    p_l.paragraph_format.line_spacing = 1.35
     p_l.paragraph_format.space_after = Pt(0)
     r = p_l.add_run("Submitted by:\n")
     r.bold = True
-    r.font.size = Pt(11)
-    p_l.add_run("Varun Saini (2310992319)\nRashmika Sharma (2310990863)\nUtkarsh Rohilla (2310992313)\nBhumika Chopra (2310991555)").font.size = Pt(11)
+    r.font.name = 'Times New Roman'
+    r.font.size = Pt(12)
+    r_l2 = p_l.add_run("Varun Saini (2310992319)\nRashmika Sharma (2310990863)\nUtkarsh Rohilla (2310992313)\nBhumika Chopra (2310991555)")
+    r_l2.font.name = 'Times New Roman'
+    r_l2.font.size = Pt(12)
 
     p_r = cell_r.paragraphs[0]
-    p_r.paragraph_format.line_spacing = 1.2
+    p_r.paragraph_format.line_spacing = 1.35
     p_r.paragraph_format.space_after = Pt(0)
     r = p_r.add_run("Supervised By:\n")
     r.bold = True
-    r.font.size = Pt(11)
-    p_r.add_run("Faculty Mentor\nMentor Code: CET1002509\nAssistant Professor\nDept. of CSE, CUIET").font.size = Pt(11)
+    r.font.name = 'Times New Roman'
+    r.font.size = Pt(12)
+    r_r2 = p_r.add_run("Faculty Mentor\nMentor Code: CET1002509\nAssistant Professor\nDept. of CSE, CUIET")
+    r_r2.font.name = 'Times New Roman'
+    r_r2.font.size = Pt(12)
 
     # University Logo
     p_logo = doc.add_paragraph()
     p_logo.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p_logo.paragraph_format.space_before = Pt(16)
-    p_logo.paragraph_format.space_after = Pt(12)
+    p_logo.paragraph_format.space_before = Pt(18)
+    p_logo.paragraph_format.space_after = Pt(14)
     if os.path.exists('project_submission_ete/chitkara_logo.png'):
         p_logo.add_run().add_picture('project_submission_ete/chitkara_logo.png', width=Inches(1.5))
 
     p_dept = doc.add_paragraph()
     p_dept.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p_dept.paragraph_format.line_spacing = 1.2
+    p_dept.paragraph_format.line_spacing = 1.35
     p_dept.paragraph_format.space_after = Pt(0)
     r = p_dept.add_run("DEPARTMENT OF COMPUTER SCIENCE AND ENGINEERING\nCHITKARA UNIVERSITY INSTITUTE OF ENGINEERING AND TECHNOLOGY\nCHITKARA UNIVERSITY, PUNJAB, INDIA\nDECEMBER 2026")
     r.bold = True
+    r.font.name = 'Times New Roman'
     r.font.size = Pt(12)
 
     doc.add_page_break()
@@ -265,7 +289,7 @@ def build_report():
     # ==========================================
     # 2. DECLARATION (Chitkara Official Format)
     # ==========================================
-    add_heading_1("DECLARATION")
+    add_heading_1("DECLARATION", center=True)
     add_p(
         'We, the undersigned candidates, hereby declare that the project report entitled "ResQVault: Dual-Tier Emergency Health Identity and Trauma Medical Record Platform", '
         'submitted in partial fulfilment of the requirements for the award of the degree of Bachelor of Engineering (Computer Science and Engineering) at the '
@@ -278,7 +302,7 @@ def build_report():
         'for the award of any degree or diploma. We take collective responsibility for the authenticity, accuracy, and originality of the work presented in this project report.'
     )
 
-    add_p("DETAILS AND SIGNATURES OF TEAM MEMBERS", bold=True, size=13, space_before=12, space_after=8, align=WD_ALIGN_PARAGRAPH.LEFT)
+    add_p("DETAILS AND SIGNATURES OF TEAM MEMBERS", bold=True, size=12, space_before=12, space_after=8, align=WD_ALIGN_PARAGRAPH.LEFT)
 
     t_dec = doc.add_table(rows=5, cols=4)
     t_dec.alignment = WD_TABLE_ALIGNMENT.CENTER
@@ -316,22 +340,24 @@ def build_report():
                 right={'sz': 4, 'val': 'single', 'color': 'CBD5E1'}
             )
 
-    add_p("Place: Chitkara University, Punjab\nDate: December 2026", bold=True, size=11, space_before=10, align=WD_ALIGN_PARAGRAPH.LEFT)
+    add_p("Place: Chitkara University, Punjab\nDate: December 2026", bold=True, size=12, space_before=10, align=WD_ALIGN_PARAGRAPH.LEFT)
+
+    doc.add_page_break()
 
     # ==========================================
     # 3. CERTIFICATION BY SUPERVISOR
     # ==========================================
-    add_heading_1("CERTIFICATION BY THE PROJECT SUPERVISOR")
+    add_heading_1("CERTIFICATION BY THE PROJECT SUPERVISOR", center=True)
     add_p(
         "This is to certify that the declaration made above by the candidates is correct to the best of my knowledge and belief. "
-        "The project entitled \"ResQVault: Dual-Tier Emergency Health Identity and Trauma Medical Record Platform\" has been successfully "
+        "The project entitled \"ResQVault: Two-Layer Emergency Health Identity and Trauma Medical Vault Platform\" has been successfully "
         "completed by the team under my supervision and guidance in partial fulfilment of the requirements for the award of Bachelor of Engineering "
         "(Computer Science and Engineering) at Chitkara University Institute of Engineering and Technology, Punjab, India."
     )
 
     p_sig = doc.add_paragraph()
     p_sig.paragraph_format.space_before = Pt(36)
-    p_sig.paragraph_format.line_spacing = 1.2
+    p_sig.paragraph_format.line_spacing = 1.5
     r_sig = p_sig.add_run(
         "____________________________________\n"
         "Faculty Mentor (Mentor Code: CET1002509)\n"
@@ -341,14 +367,15 @@ def build_report():
         "Chitkara University, Punjab, India\n"
     )
     r_sig.bold = True
-    r_sig.font.size = Pt(11)
+    r_sig.font.name = 'Times New Roman'
+    r_sig.font.size = Pt(12)
 
     doc.add_page_break()
 
     # ==========================================
     # 4. ACKNOWLEDGEMENT
     # ==========================================
-    add_heading_1("ACKNOWLEDGEMENT")
+    add_heading_1("ACKNOWLEDGEMENT", center=True)
     add_p(
         "We express our deepest gratitude and profound respect to our project supervisor, Faculty Mentor (Mentor Code: CET1002509), "
         "Department of Computer Science and Engineering, Chitkara University Institute of Engineering and Technology, for invaluable guidance, "
@@ -361,8 +388,8 @@ def build_report():
     )
     add_p(
         "We also acknowledge the critical insights gathered from emergency medical practitioners, trauma paramedics, and public health guidelines "
-        "published by the Ministry of Road Transport and Highways (MoRTH) and the National Health Authority (NHA) under the Ayushman Bharat Digital Mission (ABDM). "
-        "Their frontline experiences regarding the Golden Hour bottleneck deeply shaped our dual-tier architectural design."
+        "published by the Ministry of Road Transport and Highways (MoRTH) and India's Digital Personal Data Protection (DPDP) Act 2023. "
+        "Their frontline experiences regarding the Golden Hour bottleneck deeply shaped our two-layer architectural design."
     )
     add_p(
         "Finally, we extend our heartfelt gratitude to our parents, family members, and peers for their unconditional support, motivation, "
@@ -377,7 +404,7 @@ def build_report():
         "Bhumika Chopra (2310991555)\n"
         "Chitkara University, Punjab",
         bold=True,
-        size=11,
+        size=12,
         align=WD_ALIGN_PARAGRAPH.RIGHT
     )
 
@@ -386,9 +413,9 @@ def build_report():
     # ==========================================
     # 5. TABLE OF CONTENTS
     # ==========================================
-    add_heading_1("CONTENTS")
+    add_heading_1("CONTENTS", center=True)
     
-    t_toc = doc.add_table(rows=14, cols=3)
+    t_toc = doc.add_table(rows=15, cols=3)
     t_toc.alignment = WD_TABLE_ALIGNMENT.CENTER
     t_toc.cell(0, 0).width = Inches(0.9)
     t_toc.cell(0, 1).width = Inches(4.7)
@@ -396,19 +423,20 @@ def build_report():
 
     toc_data = [
         ("", "Title", "Page No."),
-        ("", "Declaration", "ii"),
-        ("", "Certification by the Project Supervisor", "iii"),
-        ("", "Acknowledgement", "iv"),
-        ("", "List of Figures and Tables", "v"),
-        ("", "Abstract", "vi"),
-        ("1", "Introduction", "1"),
-        ("2", "Methodology and System Architecture", "5"),
-        ("3", "Tools and Technologies", "10"),
-        ("4", "Implementation Details", "14"),
-        ("5", "Major Findings, Outcomes, and Experimental Results", "21"),
-        ("6", "Conclusion and Future Scope", "26"),
+        ("", "Declaration", "2"),
+        ("", "Certification by the Project Supervisor", "3"),
+        ("", "Acknowledgement", "4"),
+        ("", "Contents", "5"),
+        ("", "List of Figures and Tables", "6"),
+        ("", "Abstract", "7"),
+        ("1", "Introduction", "9"),
+        ("2", "Methodology and System Architecture", "12"),
+        ("3", "Tools and Technologies", "15"),
+        ("4", "Implementation Details", "17"),
+        ("5", "Major Findings, Outcomes, and Experimental Results", "25"),
+        ("6", "Conclusion and Future Scope", "27"),
         ("", "References", "29"),
-        ("", "Appendices", "31")
+        ("", "Appendices", "30")
     ]
 
     for row_idx, (c0, c1, c2) in enumerate(toc_data):
@@ -445,25 +473,20 @@ def build_report():
     # ==========================================
     # 6. LIST OF FIGURES AND TABLES (Clean 2-Column Table Format)
     # ==========================================
-    add_heading_1("LIST OF FIGURES AND TABLES")
+    add_heading_1("LIST OF FIGURES AND TABLES", center=True)
     
     add_heading_2("List of Figures")
-    t_figs = doc.add_table(rows=10, cols=2)
+    t_figs = doc.add_table(rows=5, cols=2)
     t_figs.alignment = WD_TABLE_ALIGNMENT.CENTER
     t_figs.cell(0, 0).width = Inches(5.5)
     t_figs.cell(0, 1).width = Inches(1.0)
 
     figures = [
-        ("Figure 1.1: The Trauma Golden Hour Critical Timeline and Mortality Distribution", "3"),
-        ("Figure 2.1: ResQVault Two-Layer Privacy & Emergency Architecture Diagram", "6"),
-        ("Figure 2.2: Layer 1 Public Zero-Login Emergency Card Flow", "8"),
-        ("Figure 2.3: Layer 2 Doctor Login and Patient 8-Digit Email OTP Unlock", "9"),
-        ("Figure 4.1: High-Contrast Roadside Emergency Card & Live SOS View", "15"),
-        ("Figure 4.2: Emergency Health Card & Printable QR Decal Studio", "16"),
-        ("Figure 4.3: Doctor Portal with Automatic Drug-Allergy & MRI Safety Checker", "18"),
-        ("Figure 4.4: Patient Health Vault, Vitals Trends & Doctor Access Audit Log", "19"),
-        ("Figure 5.1: Speed Comparison: ResQVault Instant QR (<2s) vs Hospital Desk (~35m)", "22"),
-        ("Figure 5.2: Longitudinal Vitals and Blood Sugar Trend Monitoring Graph", "24")
+        ("Figure 4.1: Layer 1 Public Emergency QR Card & Live WhatsApp SOS Screen", "18"),
+        ("Figure 4.2: Emergency Card & Printable Helmet / Wallet QR Decal Studio", "19"),
+        ("Figure 4.3: Private Patient Health Vault, Vitals Trends & Doctor Access Audit Log", "20"),
+        ("Figure 4.4: Doctor Portal Patient Lookup & 8-Digit Email OTP Consent Screen", "21"),
+        ("Figure 4.5: Automatic Drug-Allergy, MRI Pacemaker Check & GCS Tool (CDSS)", "22")
     ]
     for r_idx, (f_title, f_pg) in enumerate(figures):
         c0, c1 = t_figs.cell(r_idx, 0), t_figs.cell(r_idx, 1)
@@ -486,17 +509,15 @@ def build_report():
             )
 
     add_heading_2("List of Tables")
-    t_tabs = doc.add_table(rows=5, cols=2)
+    t_tabs = doc.add_table(rows=3, cols=2)
     t_tabs.alignment = WD_TABLE_ALIGNMENT.CENTER
     t_tabs.cell(0, 0).width = Inches(5.5)
     t_tabs.cell(0, 1).width = Inches(1.0)
 
     tables_list = [
-        ("Table 1.1: Comparative Analysis of Conventional Emergency Systems vs ResQVault", "4"),
-        ("Table 3.1: Technology Stack Specification and System Component Mapping", "11"),
-        ("Table 4.1: Clinical Decision Support System (CDSS) Lethal Contraindication Matrix", "17"),
-        ("Table 5.1: Emergency Access Latency and Triage Success Rate Under Variable Network States", "23"),
-        ("Table 5.2: Chitkara ETE COOP-1 Rubrics Alignment and Evaluation Matrix", "25")
+        ("Table 4.1: Clinical Decision Support System (CDSS) Safety Rules Matrix", "22"),
+        ("Table 5.1: Emergency Access Speed & Safety Comparison vs Hospital HMS", "26"),
+        ("Table B.1: Complete Source Code Module Structure", "31")
     ]
     for r_idx, (t_title, t_pg) in enumerate(tables_list):
         c0, c1 = t_tabs.cell(r_idx, 0), t_tabs.cell(r_idx, 1)
@@ -522,7 +543,7 @@ def build_report():
     # ==========================================
     # 7. ABSTRACT
     # ==========================================
-    add_heading_1("ABSTRACT")
+    add_heading_1("ABSTRACT", center=True)
     add_p(
         "Road traffic collisions constitute a leading cause of preventable mortality globally, with India alone recording over "
         "150,000 trauma fatalities annually. Clinical research demonstrates that survival outcomes hinge critically upon interventions delivered "
@@ -714,8 +735,9 @@ def build_report():
     add_bullet("Displays ABO/Rh factor in a 24x24 high-visibility red badge (#DC2626) alongside pledged organ donor status.", bold_prefix="Blood Group Banner:")
     add_bullet("Directly executes a tel: protocol hyperlink linking to the primary emergency guardian's phone number.", bold_prefix="1-Tap Guardian Call:")
     add_bullet("Renders known anaphylactic triggers (e.g., Penicillin, Sulfa) in high-contrast warning containers.", bold_prefix="Critical Allergy Red Flags:")
-    add_bullet("Acquires real-time hardware GPS coordinates with reverse geocoding to city and state (e.g., Hyderabad, Telangana), enabling 1-tap WhatsApp SOS dispatch with live Google Maps coordinate hyperlinks.", bold_prefix="Incident Location Telemetry:")
+    add_bullet("Acquires real-time hardware GPS coordinates with reverse geocoding to city and state, enabling 1-tap WhatsApp SOS dispatch with live Google Maps coordinate hyperlinks.", bold_prefix="Incident Location Telemetry:")
     add_bullet("Includes a 'Copy EMT Handover' button that compiles an SBAR (Situation, Background, Assessment, Recommendation) structured trauma slip directly to the device clipboard for rapid hospital desk intake.", bold_prefix="SBAR Handover Generator:")
+    add_figure("project_submission_ete/figures/shot_slide5_triage.png", "Figure 4.1: Layer 1 Public Emergency QR Card & Live WhatsApp SOS Screen", width_in=4.1)
 
     add_heading_2("4.2 Private Patient Health Vault & Printable QR Studio (/dashboard)")
     add_p("The patient dashboard gives each user private control over their medical identity and safety cards. Key features include:")
@@ -724,12 +746,15 @@ def build_report():
     add_bullet("Logs blood pressure, fasting sugar, and heart rate onto interactive Recharts graphs while calculating deltas and health alerts.", bold_prefix="Live Vitals Tracking & Trends:")
     add_bullet("Draws clean QR codes linked to /emergency/RQV-XXXX so physical cards never need reprinting when contacts or allergies change.", bold_prefix="Dynamic Vector QR Card:")
     add_bullet("Exports 1-click printable PNGs across 5 high-visibility color palettes in three sizes: (1) Wallet Card, (2) Helmet Sticker, and (3) Phone Lockscreen.", bold_prefix="Printable Card & Sticker Studio:")
+    add_figure("project_submission_ete/figures/shot_slide8_qr_studio.png", "Figure 4.2: Emergency Card & Printable Helmet / Wallet QR Decal Studio", width_in=4.1)
     add_bullet("Displays all uploaded doctor prescriptions (both digital ℞ slips and attached image/PDF files) alongside the permanent access audit log.", bold_prefix="Prescription Attachment Sync & Audit Log:")
+    add_figure("project_submission_ete/figures/shot_slide9_audit.png", "Figure 4.3: Private Patient Health Vault, Vitals Trends & Doctor Access Audit Log", width_in=4.1)
 
     add_heading_2("4.3 Doctor Portal, Multi-Patient ER Intake & Scan Viewer (/doctor)")
     add_p("Restricted to verified doctors, the Doctor Portal handles multi-patient emergency care:")
-    add_bullet("Doctors sign in with medical registration credentials (e.g., MCI-2018-8842), look up any registered patient, or add walk-in crash victims via '+ New ER Patient' without logging out.", bold_prefix="MCI Login, Patient Search & New ER Intake:")
+    add_bullet("Doctors sign in with medical registration credentials (e.g., MCI-2018-8842), look up any registered patient, or add walk-in crash victims via '+ New ER Patient' (Express 5-second intake or 1-Tap Admit Unknown) without logging out.", bold_prefix="MCI Login, Patient Search & Express ER Intake:")
     add_bullet("Dispatches an 8-digit Email OTP to the patient's or guardian's inbox, opening a timed 15-minute access window.", bold_prefix="2FA Email OTP Unlock:")
+    add_figure("project_submission_ete/figures/shot_slide6_doctor_otp.png", "Figure 4.4: Doctor Portal Patient Lookup & 8-Digit Email OTP Consent Screen", width_in=4.1)
     add_bullet("Doctors write digital ℞ prescriptions, optionally attach X-ray/lab scan images or PDFs right inside the same record, and preview any attachment with zoom and contrast-invert controls on both Doctor and Patient sides.", bold_prefix="Digital ℞ Slips, Attached Scans & Contrast Viewer:")
 
     add_heading_2("4.4 Automatic Medicine & MRI Safety Checker (CDSS)")
@@ -737,6 +762,7 @@ def build_report():
         "Built directly into the doctor's prescription form, our real-time Clinical Decision Support System checks every medicine or scan typed against "
         "the patient's allergies and implanted medical devices:"
     )
+    add_figure("project_submission_ete/figures/shot_slide7_cdss.png", "Figure 4.5: Automatic Drug-Allergy, MRI Pacemaker Check & GCS Tool (CDSS)", width_in=4.1)
 
     # CDSS Table
     t_cdss = doc.add_table(rows=5, cols=4)
@@ -898,13 +924,13 @@ def build_report():
     for r in refs:
         p = doc.add_paragraph()
         p.alignment = WD_ALIGN_PARAGRAPH.LEFT
-        p.paragraph_format.left_indent = Inches(0.3)
-        p.paragraph_format.first_line_indent = Inches(-0.3)
-        p.paragraph_format.space_after = Pt(4)
-        p.paragraph_format.line_spacing = 1.25
+        p.paragraph_format.left_indent = Inches(0.35)
+        p.paragraph_format.first_line_indent = Inches(-0.35)
+        p.paragraph_format.space_after = Pt(6)
+        p.paragraph_format.line_spacing = 1.5
         run = p.add_run(r)
         run.font.name = 'Times New Roman'
-        run.font.size = Pt(11)
+        run.font.size = Pt(12)
 
     doc.add_page_break()
 
@@ -914,38 +940,64 @@ def build_report():
     add_heading_1("APPENDICES")
     add_heading_2("Appendix A: ETE COOP-1 Rubrics Alignment Matrix")
     add_p("This project has been systematically designed and evaluated against the Chitkara University ETE External Evaluation Rubrics (Total: 60 Marks):")
-    add_bullet("Comprehensive problem formulation on trauma Golden Hour, deep technical command over dual-tier cryptographic models, and clear justification of zero-login public layers.", bold_prefix="Component 1: Presentation & Viva-Voce (20 Marks) —")
-    add_bullet("Full adherence to university report format, 16pt/14pt/12pt Times New Roman specifications, structured chapters, complete academic declarations, and verified empirical benchmarks.", bold_prefix="Component 2: File Work & Documentation (20 Marks) —")
-    add_bullet("100% functional, stable live prototype, roadside trauma QR scanner, CDSS drug & MRI safety checker, Doctor portal with attachment sync & new ER intake, and highway dead-zone offline resilience.", bold_prefix="Component 3: Demonstration & Artifact (20 Marks) —")
+    add_bullet("Comprehensive problem formulation on trauma Golden Hour, deep technical command over two-layer privacy architecture, and clear justification of zero-login emergency layers.", bold_prefix="Component 1: Presentation & Viva-Voce (20 Marks) —")
+    add_bullet("Full adherence to university report format (16pt/14pt/12pt Times New Roman, 1.5 line spacing), structured chapters, complete academic declarations, and embedded screenshots.", bold_prefix="Component 2: File Work & Documentation (20 Marks) —")
+    add_bullet("100% functional live prototype, roadside trauma QR scanner, CDSS drug & MRI safety checker, Express ER intake, attachment sync, and highway dead-zone offline resilience.", bold_prefix="Component 3: Demonstration & Artifact (20 Marks) —")
 
     add_heading_2("Appendix B: Source Code File Structure")
-    code_struct = (
-        "resqvault-platform/\n"
-        "├── src/\n"
-        "│   ├── components/         # ResQNavbar, AuthModal, ToastNotification, QRCodeCanvas\n"
-        "│   ├── context/            # AppContext.tsx (Global State, sessionStorage Auth, Cloud Sync)\n"
-        "│   ├── data/               # mockData.ts (Baseline Clinical Personas & Logs)\n"
-        "│   ├── lib/                # supabase.ts, api.ts (Cloud PostgreSQL, Realtime & 8-digit OTP)\n"
-        "│   ├── pages/              # LandingPage, EmergencyTriagePage, PatientDashboardPage,\n"
-        "│   │                       # DoctorPortalPage, EmergencySimulatorPage, QRScannerPage,\n"
-        "│   │                       # ArchitectureSecurityPage\n"
-        "│   ├── types/              # index.ts (TypeScript Clinical Domain Contracts)\n"
-        "│   └── utils/              # cardImageGenerator.ts, soundEffects.ts, fhirExport.ts, fileUpload.ts\n"
-        "├── supabase/\n"
-        "│   └── schema.sql          # 5 Normalized PostgreSQL Tables + RLS Policies\n"
-        "├── server/                 # Phase-1 Local Node.js + SQLite Prototype (server.cjs)\n"
-        "├── package.json            # React 18, TypeScript, Vite 8, Supabase, Recharts, Tailwind CSS 4\n"
-        "└── vite.config.ts          # Build Optimization & Code Splitting Configuration"
-    )
-    p_code = doc.add_paragraph()
-    p_code.alignment = WD_ALIGN_PARAGRAPH.LEFT
-    p_code.paragraph_format.left_indent = Inches(0.2)
-    p_code.paragraph_format.space_after = Pt(6)
-    p_code.paragraph_format.line_spacing = 1.15
-    r_code = p_code.add_run(code_struct)
-    r_code.font.name = 'Courier New'
-    r_code.font.size = Pt(9.5)
-    r_code.font.color.rgb = RGBColor(30, 41, 59)
+    t_code = doc.add_table(rows=10, cols=2)
+    t_code.alignment = WD_TABLE_ALIGNMENT.CENTER
+    code_rows = [
+        ("Module / File Path", "System Responsibility"),
+        ("src/components/", "ResQNavbar, AuthModal, NotificationCenter, QRCodeCanvas"),
+        ("src/context/AppContext.tsx", "Global State, sessionStorage Auth, Cloud Sync & Notification Alerts"),
+        ("src/lib/supabase.ts, api.ts", "Supabase Cloud PostgreSQL Client, Realtime Sync & 8-Digit OTP"),
+        ("src/pages/LandingPage.tsx", "Hero, Live QR Simulator & Patient Card Preview"),
+        ("src/pages/EmergencyTriagePage.tsx", "Layer 1 Zero-Login Emergency Card, Device GPS/Wi-Fi Lock & WhatsApp SOS"),
+        ("src/pages/PatientDashboardPage.tsx", "Layer 2 Private Patient Vault, Vitals Graphs, QR Studio & Access Audit Log"),
+        ("src/pages/DoctorPortalPage.tsx", "MCI Login, Express ER Intake, CDSS Checker, GCS & Prescription/Scan Viewer"),
+        ("src/utils/", "cardImageGenerator.ts, fhirExport.ts, soundEffects.ts, fileUpload.ts"),
+        ("supabase/schema.sql", "5 Normalized PostgreSQL Tables with Row-Level Security Policies")
+    ]
+    for r_idx, (c_path, c_desc) in enumerate(code_rows):
+        c0, c1 = t_code.cell(r_idx, 0), t_code.cell(r_idx, 1)
+        c0.width = Inches(2.5)
+        c1.width = Inches(4.0)
+        c0.text = c_path
+        c1.text = c_desc
+        if r_idx == 0:
+            set_cell_shading(c0, "E2E8F0")
+            set_cell_shading(c1, "E2E8F0")
+        for col_idx, cell in enumerate((c0, c1)):
+            p_cell = cell.paragraphs[0]
+            p_cell.alignment = WD_ALIGN_PARAGRAPH.LEFT
+            p_cell.paragraph_format.space_before = Pt(3)
+            p_cell.paragraph_format.space_after = Pt(3)
+            p_cell.paragraph_format.line_spacing = 1.25
+            for run in p_cell.runs:
+                run.font.name = 'Times New Roman'
+                run.font.size = Pt(11)
+                if r_idx == 0 or col_idx == 0:
+                    run.bold = True
+            set_cell_border(cell,
+                top={'sz': 4, 'val': 'single', 'color': 'CBD5E1'},
+                bottom={'sz': 4, 'val': 'single', 'color': 'CBD5E1'},
+                left={'sz': 4, 'val': 'single', 'color': 'CBD5E1'},
+                right={'sz': 4, 'val': 'single', 'color': 'CBD5E1'}
+            )
+
+    # Final universal sweep: enforce Times New Roman on every paragraph and table cell run
+    for p in doc.paragraphs:
+        for run in p.runs:
+            run.font.name = 'Times New Roman'
+    for tbl in doc.tables:
+        for row in tbl.rows:
+            for cell in row.cells:
+                for p in cell.paragraphs:
+                    for run in p.runs:
+                        run.font.name = 'Times New Roman'
+                        if not run.font.size:
+                            run.font.size = Pt(11)
 
     doc.save('project_submission_ete/Chitkara_COOP1_Project_Report.docx')
     print('V2 Project Report Word Document generated successfully!')
