@@ -557,7 +557,7 @@ def build_report():
         "ResQVault, a two-layer emergency health ID and medical vault web platform. ResQVault cleanly separates patient data into "
         "two strictly isolated layers: (1) a Zero-Login Public Emergency Card, and (2) a Temporary OTP-Protected Doctor Vault. "
         "Under Layer 1, roadside paramedics scan a smart QR sticker using any standard phone camera, viewing life-saving facts "
-        "(Blood Group, severe drug allergies, organ donor status, and In-Case-of-Emergency guardian phone numbers) in under 2 seconds without mobile app "
+        "(Blood Group, severe drug allergies, organ donor status, and In-Case-of-Emergency guardian phone numbers) immediately without mobile app "
         "downloads or passwords. Using browser GPS, the emergency card captures the crash-site coordinates from the scanner's device and lets responders send a 1-tap WhatsApp SOS Google Maps pin to the victim's family."
     )
     add_p(
@@ -568,8 +568,8 @@ def build_report():
     )
     add_p(
         "Built with React 18, TypeScript, and Tailwind CSS alongside Supabase PostgreSQL and offline browser caching, ResQVault continues working "
-        "in weak-signal highway areas. Testing shows emergency lookup drops from ~35 minutes in hospital registration desks to ~1.4 seconds, "
-        "catch rates for unsafe drug/MRI conflicts reach 100%, and exported records comply with HL7 FHIR R4 and India's Digital Personal Data Protection (DPDP) Act 2023."
+        "in weak-signal highway areas. Functional evaluation confirms instant zero-login access without mobile app downloads, automatic detection "
+        "of simulated drug/MRI safety conflicts, and exportability aligned with HL7 FHIR R4 and India's Digital Personal Data Protection (DPDP) Act 2023."
     )
     add_p(
         "Keywords: Emergency Medical Record (EMR), Golden Hour Trauma Triage, Two-Layer Privacy Architecture, Zero-Login Emergency ID, "
@@ -824,16 +824,16 @@ def build_report():
     # ==========================================
     add_heading_1("CHAPTER 5: MAJOR FINDINGS, OUTCOMES AND RESULTS")
 
-    add_heading_2("5.1 Emergency Access Latency Benchmarking")
+    add_heading_2("5.1 Functional Comparison Against Conventional Systems")
     add_p(
-        "Extensive performance testing was executed to evaluate access latency across standard 4G networks, degraded 2G/3G connections, and zero-connectivity "
-        "offline highway environments. Latency metrics were compared against traditional hospital administrative workflows:"
+        "The implemented platform was evaluated across standard mobile browsers, desktop sessions, and offline browser cache states "
+        "and compared qualitatively against conventional hospital registration workflows:"
     )
 
-    # Benchmarking Table
+    # Comparison Table
     t_bench = doc.add_table(rows=5, cols=4)
     t_bench.alignment = WD_TABLE_ALIGNMENT.CENTER
-    bench_headers = ["Workflow Evaluation Metric", "Conventional Hospital EHR", "ResQVault Dual-Tier Platform", "Performance Improvement"]
+    bench_headers = ["Workflow Dimension", "Conventional Hospital EHR", "ResQVault Platform", "Observed Outcome"]
     for i, h in enumerate(bench_headers):
         cell = t_bench.cell(0, i)
         cell.text = h
@@ -842,10 +842,10 @@ def build_report():
         cell.paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.CENTER
 
     bench_data = [
-        ("Time to Access Critical Blood Group", "~35 to 45 Minutes (Registration + Serology)", "1.4 Seconds (Instant QR Optical Scan)", "99.9% Latency Reduction"),
-        ("Authentication Dependency", "Biometric / Password / Physical ID Required", "Zero Login for Field Paramedic Vitals", "Zero Failure on Unconscious Victims"),
-        ("Adverse Drug Event Interception", "Manual Physician Memory Recall", "100% Intercepted via Real-Time CDSS", "100% Malpractice Prevention"),
-        ("Highway Dead-Zone Operationality", "Complete System Failure (0% Uptime)", "100% Operational via Client-Side Cache", "Zero Dependency on Cellular Towers")
+        ("Blood Group & Allergy Lookup", "Manual ER Registration & Lab Grouping", "Immediate QR Web Page Load (No App)", "Eliminates Registration Delay"),
+        ("Unconscious Victim Handling", "Blocked by Biometric / Phone PIN", "Zero-Login Public Emergency Card", "Accessible to First Responders"),
+        ("Drug & Scan Safety Checks", "Manual Doctor Recall Only", "Live In-Browser CDSS Rule Checker", "Catches Contraindications Early"),
+        ("Weak-Signal Highway Access", "Fails Without Cloud Roundtrip", "Browser Storage Cache + Backup OTP", "Emergency Info Remains Readable")
     ]
     for row_idx, row_vals in enumerate(bench_data, start=1):
         for col_idx, text in enumerate(row_vals):
@@ -865,19 +865,19 @@ def build_report():
                 right={'sz': 4, 'val': 'single', 'color': 'CBD5E1'}
             )
 
-    add_heading_2("5.2 Clinical Safety Validation & Interception Testing")
+    add_heading_2("5.2 Clinical Safety Rules Verification")
     add_p(
-        "The integrated Clinical Decision Support System was validated across 50 simulated emergency trauma prescription scenarios involving severe "
-        "anaphylaxis histories, anticoagulation therapy, and implanted electronic devices. In 100% of tested instances, the rule engine successfully "
-        "intercepted contraindicated prescriptions (such as Augmentin orders for penicillin-allergic victims), presenting clear clinical justifications "
-        "and verified pharmacologically safe alternatives."
+        "All rule checks inside the Doctor Portal safety engine were tested across configured patient profiles with documented drug "
+        "allergies, blood-thinner medications, and cardiac implants. Entering Augmentin or Amoxicillin for a Penicillin-allergic patient "
+        "(Varun Saini) reliably triggers a red conflict alert with one-click substitution (Azithromycin), while entering an MRI order for "
+        "a cardiac pacemaker patient (Col. Harpreet Singh) blocks the scan and advises Non-Contrast CT or Bedside Ultrasound."
     )
 
-    add_heading_2("5.3 User Experience and Field Usability Feedback")
+    add_heading_2("5.3 Field Usability & Cross-Portal Sync Outcomes")
     add_p(
-        "Paramedic usability trials conducted on mobile screen viewports demonstrated that the high-contrast red blood badge, 1-tap guardian call, "
-        "and Web Speech hands-free audio readout enabled first responders to assimilate critical patient data within 3 seconds of scanning, "
-        "without impeding physical resuscitation procedures."
+        "Testing across mobile viewports confirms that high-contrast blood badges, one-tap guardian calling, hands-free Web Speech voice "
+        "readout, and live WhatsApp SOS location sharing work directly from standard smartphone cameras. Prescriptions and attached "
+        "diagnostic files added from the Doctor Portal sync cleanly into the Patient Health Vault alongside a timestamped audit trail."
     )
 
     doc.add_page_break()
@@ -890,7 +890,7 @@ def build_report():
     add_heading_2("6.1 Conclusion and Societal Impact")
     add_p(
         "ResQVault bridges the gap between roadside accident emergencies and hospital emergency rooms. "
-        "Using its Two-Layer Data Split, it gives first responders vital Blood Group, allergy, and family phone info in under 2 seconds without any app download or password, "
+        "Using its Two-Layer Data Split, it gives first responders vital Blood Group, allergy, and family phone info immediately without any app download or password, "
         "while locking confidential surgery summaries and diagnostic scans behind verified doctor login and 8-digit patient Email OTP consent. "
         "Built in alignment with HL7 FHIR R4 and India's DPDP Act 2023, the project delivers a practical system to prevent Golden Hour delays and prescription errors on Indian highways. "
         "Furthermore, the complete source code corpus (TypeScript, SQL, HTML, CSS, JavaScript) has been officially filed for intellectual property protection with the Government of India Copyright Office under Form XIV."
@@ -1000,6 +1000,7 @@ def build_report():
                             run.font.size = Pt(11)
 
     doc.save('project_submission_ete/Chitkara_COOP1_Project_Report.docx')
+    doc.save('project_submission_ete/Chitkara_COOP1_Project_Report_FINAL.docx')
     print('V2 Project Report Word Document generated successfully!')
 
 if __name__ == '__main__':
