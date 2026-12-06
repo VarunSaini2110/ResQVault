@@ -318,8 +318,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (!beacon) return
         addNotification({
           type: 'DISPATCH_ALERT',
-          title: '🚑 Live 108 Incident Telemetry',
-          message: `Incident pin for patient ${beacon.patient_id} assigned to ${beacon.allocated_unit || 'Ambulance 108'}.`,
+          title: '📍 Live Emergency Location Pin',
+          message: `Emergency GPS pin received for patient ${beacon.patient_id}.`,
           patientId: beacon.patient_id,
           meta: {
             coordinates: { lat: Number(beacon.latitude), lng: Number(beacon.longitude) }
@@ -459,11 +459,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     // Record notification in audit log
     addNotification({
       type: log.verificationMethod === 'PATIENT_OTP' ? 'OTP_CONSENT' : 'EMERGENCY_SCAN',
-      title: log.verificationMethod === 'PATIENT_OTP' ? '🔐 Clinician Medical Decryption' : '🚨 Roadside Emergency QR Scanned',
+      title: log.verificationMethod === 'PATIENT_OTP' ? '🔐 Doctor Unlocked Medical Records' : '🚨 Emergency QR Card Scanned',
       message:
         log.verificationMethod === 'PATIENT_OTP'
-          ? `${log.doctorName} (${log.hospitalName}) verified via Patient OTP consent for ${patientName}.`
-          : `First Responder accessed roadside vitals (Blood group, allergies, ICE contacts) for ${patientName} (${targetId}).`,
+          ? `${log.doctorName} (${log.hospitalName}) unlocked records via Patient OTP for ${patientName}.`
+          : `Someone opened emergency info (Blood group, allergies, family phone) for ${patientName} (${targetId}).`,
       patientId: targetId,
       read: true
     })
