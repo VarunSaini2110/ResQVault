@@ -938,11 +938,11 @@ def build_report():
     # APPENDICES
     # ==========================================
     add_heading_1("APPENDICES")
-    add_heading_2("Appendix A: ETE COOP-1 Rubrics Alignment Matrix")
-    add_p("This project has been systematically designed and evaluated against the Chitkara University ETE External Evaluation Rubrics (Total: 60 Marks):")
-    add_bullet("Comprehensive problem formulation on trauma Golden Hour, deep technical command over two-layer privacy architecture, and clear justification of zero-login emergency layers.", bold_prefix="Component 1: Presentation & Viva-Voce (20 Marks) —")
-    add_bullet("Full adherence to university report format (16pt/14pt/12pt Times New Roman, 1.5 line spacing), structured chapters, complete academic declarations, and embedded screenshots.", bold_prefix="Component 2: File Work & Documentation (20 Marks) —")
-    add_bullet("100% functional live prototype, roadside trauma QR scanner, CDSS drug & MRI safety checker, Express ER intake, attachment sync, and highway dead-zone offline resilience.", bold_prefix="Component 3: Demonstration & Artifact (20 Marks) —")
+    add_heading_2("Appendix A: Database Schema & Copyright Filing Summary")
+    add_p("The cloud backend uses five normalized PostgreSQL tables protected by Row-Level Security (RLS), alongside our Government of India Copyright Office Form XIV filing:")
+    add_bullet("Stores each citizen's Case ID (RQV-XXXX), blood group, critical drug allergies, chronic conditions, and emergency flags.", bold_prefix="patients & emergency_contacts:")
+    add_bullet("Stores doctor prescriptions (including attached diagnostic scan/PDF URLs), surgery notes, and lab test archives linked by patient foreign key.", bold_prefix="medical_records & access_logs:")
+    add_bullet("Complete TypeScript, SQL, HTML, CSS, and JavaScript source corpus filed for copyright registration (Form XIV).", bold_prefix="Intellectual Property (Form XIV):")
 
     add_heading_2("Appendix B: Source Code File Structure")
     t_code = doc.add_table(rows=10, cols=2)
