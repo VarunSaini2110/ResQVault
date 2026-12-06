@@ -198,6 +198,8 @@ We solved this using a **"Two-Door" Idea**:
   -> *"Under privacy rules, a patient logging into `/dashboard` sees **only their own 1 vault** (`DPDP isolation`). But an ER doctor works at a hospital seeing dozens of incoming patients every shift, so `/doctor` lets the doctor look up **any registered patient** by ID, Name, or Email—or click **`+ New ER Patient`** at the top of the Doctor Portal to create a brand-new patient profile right inside the ER without logging out of their doctor session!"*
 - **Q28: How does attaching a file inside a Doctor Prescription work now?**
   -> *"When a doctor enters a prescription (`℞`) and also uploads an X-ray/lab PDF or image, both the digital `℞` slip and the attached scan/report sync together into the patient's vault. Opening that record on either `/doctor` or `/dashboard` renders the hospital `℞` slip on top plus the interactive scan/PDF viewer right below it (with zoom and invert controls)."*
+- **Q29: What realistic improvements can you add next in Future Scope?**
+  -> *"First, showing **Active Cashless Insurance Policy** status during hospital intake so both the victim's family and hospital billing desk skip deposit delays and start ICU care faster. Second, sending a **Pre-Arrival Alert** (blood group + allergies + ETA) to the nearest trauma hospital before the ambulance reaches. Third, adding **Hindi/regional language voice readout + SMS SOS backup** when highway data is too weak for WhatsApp."*
 
 ---
 

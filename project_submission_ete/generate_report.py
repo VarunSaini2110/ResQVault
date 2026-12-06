@@ -871,11 +871,11 @@ def build_report():
     )
 
     add_heading_2("6.2 Future Enhancements")
-    add_p("The future roadmap for ResQVault includes:")
-    add_num_item("1.", "Integrating directly with national hospital interoperability APIs so patient records sync seamlessly between partner trauma centers.", bold_prefix="National Hospital Network API Sync:")
-    add_num_item("2.", "Pairing the web platform with smart helmet accelerometers to automatically dispatch emergency beacons upon impact detection exceeding 20G force thresholds.", bold_prefix="Hardware BLE Crash Sensor Integration:")
-    add_num_item("3.", "Embedding ResQVault tokens into government driving licenses and vehicle registration plates for instant tap-to-read trauma resolution.", bold_prefix="Near-Field Communication (NFC) Physical Tokens:")
-    add_num_item("4.", "Incorporating machine learning models to predict internal occult hemorrhage risks based on real-time vital signs and crash velocity telemetry.", bold_prefix="AI-Powered Hemodynamic Triage Indexing:")
+    add_p("The realistic next-phase roadmap for ResQVault includes:")
+    add_num_item("1.", "Displaying verified active health or motor insurance policy details (insurer name, cashless eligibility, TPA helpline) on the hospital intake screen so cashless treatment approvals start faster without deposit delays for either hospital or family.", bold_prefix="Active Cashless Insurance Verification:")
+    add_num_item("2.", "Forwarding the scanned emergency profile (Blood Group, severe allergies, and ETA) directly to the nearest partner emergency room before the ambulance arrives so blood units and trauma teams are prepared.", bold_prefix="Pre-Arrival Hospital ER Alert:")
+    add_num_item("3.", "Adding Hindi and regional language cards/voice readout plus an automatic offline SMS location backup when cellular data is too weak for WhatsApp dispatch.", bold_prefix="Regional Languages & Offline SMS SOS Backup:")
+    add_num_item("4.", "Using OCR to digitize uploaded handwritten prescriptions automatically into searchable records while keeping our deterministic allergy-safety rule engine in full control.", bold_prefix="AI Prescription OCR Helper:")
 
     doc.add_page_break()
 
