@@ -76,6 +76,7 @@ export default function DoctorPortalPage() {
   const [erGuardianName, setErGuardianName] = useState('')
   const [erGuardianPhone, setErGuardianPhone] = useState('')
   const [erGuardianEmail, setErGuardianEmail] = useState('')
+  const [showMoreErFields, setShowMoreErFields] = useState(false)
 
   const [isOtpRequested, setIsOtpRequested] = useState(false)
   const [enteredOtp, setEnteredOtp] = useState('')
@@ -229,12 +230,15 @@ export default function DoctorPortalPage() {
     await requestOtpFromBackend(currentPatient.id, targetEmail)
   }
 
-  const handleCreateErPatient = (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!erName.trim() || !erEmail.trim() || !erGuardianPhone.trim()) return
+  const admitErPatient = (customName?: string) => {
+    const resolvedName = (customName ?? erName).trim()
+    if (!resolvedName) return
+    const fallbackEmail = `er-${Date.now().toString().slice(-6)}@hospital-intake.local`
+    const finalEmail = erEmail.trim() || fallbackEmail
+    const finalPhone = erGuardianPhone.trim() || erPhone.trim() || 'Pending Reception Update'
     const created = createNewPatient(
       {
-        name: erName.trim(),
+        name: resolvedName,
         age: Number(erAge) || 28,
         gender: erGender,
         bloodGroup: erBlood,
@@ -245,15 +249,15 @@ export default function DoctorPortalPage() {
         emergencyContacts: [
           {
             id: `c-${Date.now()}`,
-            name: erGuardianName.trim() || 'Emergency Contact',
+            name: erGuardianName.trim() || 'Family Contact (Pending)',
             relationship: 'Guardian',
-            phone: erGuardianPhone.trim(),
-            email: erGuardianEmail.trim() || erEmail.trim(),
+            phone: finalPhone,
+            email: erGuardianEmail.trim() || finalEmail,
             isPrimary: true
           }
         ],
-        email: erEmail.trim(),
-        phone: erPhone.trim() || erGuardianPhone.trim()
+        email: finalEmail,
+        phone: finalPhone
       },
       { preserveSession: true }
     )
@@ -262,6 +266,7 @@ export default function DoctorPortalPage() {
     setIsConsentVerified(true)
     setSessionSeconds(900)
     setShowRegisterPatientModal(false)
+    setShowMoreErFields(false)
     setErName('')
     setErEmail('')
     setErPhone('')
@@ -271,6 +276,11 @@ export default function DoctorPortalPage() {
     setErGuardianPhone('')
     setErGuardianEmail('')
     playAuthSuccessSound()
+  }
+
+  const handleCreateErPatient = (e: React.FormEvent) => {
+    e.preventDefault()
+    admitErPatient()
   }
 
   const handleResendOtp = async () => {
@@ -1398,10 +1408,10 @@ export default function DoctorPortalPage() {
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <div>
                 <h3 className="text-base font-bold text-white flex items-center gap-2">
-                  <PlusCircle size={18} className="text-emerald-400" /> Register New ER Patient
+                  <PlusCircle size={18} className="text-emerald-400" /> Quick ER Patient Intake
                 </h3>
                 <p className="text-[11px] text-slate-400">
-                  Creates a new ResQVault Patient ID for an unregistered arriving patient and opens their clinical chart.
+                  5-second triage admission (nurse/reception can add optional email & history later).
                 </p>
               </div>
               <button onClick={() => setShowRegisterPatientModal(false)} className="text-slate-400 hover:text-white">
@@ -1409,10 +1419,25 @@ export default function DoctorPortalPage() {
               </button>
             </div>
 
+            {/* 1-Click Unconscious Unknown Victim Shortcut */}
+            <div className="p-3 rounded-2xl bg-red-950/30 border border-red-800/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+              <div>
+                <div className="font-bold text-red-300">Unconscious Victim / No ID Yet?</div>
+                <div className="text-[11px] text-slate-400">Open a chart immediately in 1 click without typing anything.</div>
+              </div>
+              <button
+                type="button"
+                onClick={() => admitErPatient(`Unknown ER Trauma #${Math.floor(100 + Math.random() * 900)}`)}
+                className="px-3 py-2 bg-red-600 hover:bg-red-500 text-white rounded-xl font-bold whitespace-nowrap flex-shrink-0 transition active:scale-95"
+              >
+                1-Tap Admit Unknown
+              </button>
+            </div>
+
             <form onSubmit={handleCreateErPatient} className="space-y-3 text-xs">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="text-slate-300 font-semibold">Patient Full Name *</label>
+                  <label className="text-slate-300 font-semibold">Patient Name *</label>
                   <input
                     type="text"
                     required
@@ -1423,112 +1448,123 @@ export default function DoctorPortalPage() {
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-slate-300 font-semibold">Patient Email *</label>
-                  <input
-                    type="email"
-                    required
-                    placeholder="patient@example.com"
-                    value={erEmail}
-                    onChange={e => setErEmail(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white font-mono"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-3 gap-2">
-                <div className="space-y-1">
-                  <label className="text-slate-300 font-semibold">Age</label>
-                  <input
-                    type="number"
-                    min={0}
-                    max={130}
-                    value={erAge}
-                    onChange={e => setErAge(Number(e.target.value))}
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-slate-300 font-semibold">Gender</label>
-                  <select
-                    value={erGender}
-                    onChange={e => setErGender(e.target.value as any)}
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white"
-                  >
-                    <option value="Male">Male</option>
-                    <option value="Female">Female</option>
-                    <option value="Other">Other</option>
-                  </select>
-                </div>
-                <div className="space-y-1">
                   <label className="text-slate-300 font-semibold">Blood Group</label>
                   <select
                     value={erBlood}
                     onChange={e => setErBlood(e.target.value as any)}
                     className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white"
                   >
-                    {['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map(bg => (
+                    {['O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'].map(bg => (
                       <option key={bg} value={bg}>{bg}</option>
                     ))}
                   </select>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label className="text-slate-300 font-semibold">Critical Allergies (comma-separated)</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. Penicillin, Sulfa"
-                    value={erAllergies}
-                    onChange={e => setErAllergies(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-slate-300 font-semibold">Chronic Conditions / Implants</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. Cardiac Pacemaker, Asthma"
-                    value={erConditions}
-                    onChange={e => setErConditions(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white"
-                  />
-                </div>
+              <div className="space-y-1">
+                <label className="text-slate-300 font-semibold">Emergency Phone (Optional)</label>
+                <input
+                  type="text"
+                  placeholder="+91... (leave blank if unknown)"
+                  value={erGuardianPhone}
+                  onChange={e => setErGuardianPhone(e.target.value)}
+                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white font-mono"
+                />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-slate-800">
-                <div className="space-y-1">
-                  <label className="text-slate-300 font-semibold">Guardian Name</label>
-                  <input
-                    type="text"
-                    placeholder="Family Name"
-                    value={erGuardianName}
-                    onChange={e => setErGuardianName(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-white"
-                  />
+              <button
+                type="button"
+                onClick={() => setShowMoreErFields(v => !v)}
+                className="text-[11px] text-sky-400 hover:text-sky-300 font-semibold underline"
+              >
+                {showMoreErFields ? '− Hide Optional Reception / Allergy Fields' : '+ Add Allergies, Age, Email & Guardian Details (Optional)'}
+              </button>
+
+              {showMoreErFields && (
+                <div className="space-y-3 pt-2 border-t border-slate-800">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <div className="space-y-1">
+                      <label className="text-slate-300 font-semibold">Age</label>
+                      <input
+                        type="number"
+                        min={0}
+                        max={130}
+                        value={erAge}
+                        onChange={e => setErAge(Number(e.target.value))}
+                        className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-slate-300 font-semibold">Gender</label>
+                      <select
+                        value={erGender}
+                        onChange={e => setErGender(e.target.value as any)}
+                        className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white"
+                      >
+                        <option value="Male">Male</option>
+                        <option value="Female">Female</option>
+                        <option value="Other">Other</option>
+                      </select>
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-slate-300 font-semibold">Patient Email</label>
+                      <input
+                        type="email"
+                        placeholder="optional@email.com"
+                        value={erEmail}
+                        onChange={e => setErEmail(e.target.value)}
+                        className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white font-mono"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <label className="text-slate-300 font-semibold">Critical Allergies</label>
+                      <input
+                        type="text"
+                        placeholder="e.g. Penicillin, Sulfa"
+                        value={erAllergies}
+                        onChange={e => setErAllergies(e.target.value)}
+                        className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-slate-300 font-semibold">Chronic Conditions / Implants</label>
+                      <input
+                        type="text"
+                        placeholder="e.g. Cardiac Pacemaker, Asthma"
+                        value={erConditions}
+                        onChange={e => setErConditions(e.target.value)}
+                        className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div className="space-y-1">
+                      <label className="text-slate-300 font-semibold">Guardian Name</label>
+                      <input
+                        type="text"
+                        placeholder="Family Name"
+                        value={erGuardianName}
+                        onChange={e => setErGuardianName(e.target.value)}
+                        className="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-white"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-slate-300 font-semibold">Guardian Email</label>
+                      <input
+                        type="email"
+                        placeholder="guardian@email.com"
+                        value={erGuardianEmail}
+                        onChange={e => setErGuardianEmail(e.target.value)}
+                        className="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-white font-mono"
+                      />
+                    </div>
+                  </div>
                 </div>
-                <div className="space-y-1">
-                  <label className="text-slate-300 font-semibold">Guardian Phone *</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="+91..."
-                    value={erGuardianPhone}
-                    onChange={e => setErGuardianPhone(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-white font-mono"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-slate-300 font-semibold">Guardian Email</label>
-                  <input
-                    type="email"
-                    placeholder="guardian@email.com"
-                    value={erGuardianEmail}
-                    onChange={e => setErGuardianEmail(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-white font-mono"
-                  />
-                </div>
-              </div>
+              )}
 
               <div className="flex justify-end gap-2 pt-2">
                 <button
@@ -1542,7 +1578,7 @@ export default function DoctorPortalPage() {
                   type="submit"
                   className="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-bold"
                 >
-                  Register & Open Chart
+                  Quick Admit & Open Chart
                 </button>
               </div>
             </form>

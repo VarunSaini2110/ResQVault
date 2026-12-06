@@ -200,6 +200,8 @@ We solved this using a **"Two-Door" Idea**:
   -> *"When a doctor enters a prescription (`℞`) and also uploads an X-ray/lab PDF or image, both the digital `℞` slip and the attached scan/report sync together into the patient's vault. Opening that record on either `/doctor` or `/dashboard` renders the hospital `℞` slip on top plus the interactive scan/PDF viewer right below it (with zoom and invert controls)."*
 - **Q29: What realistic improvements can you add next in Future Scope?**
   -> *"First, showing **Active Cashless Insurance Policy** status during hospital intake so both the victim's family and hospital billing desk skip deposit delays and start ICU care faster. Second, sending a **Pre-Arrival Alert** (blood group + allergies + ETA) to the nearest trauma hospital before the ambulance reaches. Third, adding **Hindi/regional language voice readout + SMS SOS backup** when highway data is too weak for WhatsApp."*
+- **Q30: Won't an ER doctor be too busy to type 9–10 fields when registering a new patient in an emergency?**
+  -> *"Yes! That is why we redesigned **`+ New ER Patient`** as a **5-second Express ER Intake**: (1) For a conscious or accompanied patient, the doctor or reception nurse only types **Patient Name** and picks **Blood Group** (even phone/email/allergies are hidden under Optional), OR (2) for an **unconscious unknown crash victim**, the doctor clicks **`1-Tap Admit Unknown`**, which creates an `Unknown ER Trauma` chart in **1 click** with zero typing so treatment and GCS scoring start immediately."*
 
 ---
 
