@@ -411,7 +411,7 @@ export default function DoctorPortalPage() {
               <ShieldCheck size={13} /> National Medical Commission (NMC) • Level 2 Clinical Gateway
             </div>
             <h1 className="text-xl sm:text-3xl font-black text-white">
-              Physician & Surgeon Sign-In / Register
+              Doctor & Surgeon Sign-In / Register
             </h1>
             <p className="text-xs text-slate-400 max-w-md mx-auto leading-relaxed">
               Access to confidential clinical records, surgical archives, and CDSS drug interaction engines is restricted to verified medical practitioners.
@@ -425,7 +425,7 @@ export default function DoctorPortalPage() {
               <span>What is an MCI / NMC Registration Number?</span>
             </div>
             <p className="text-[11px] text-slate-400 leading-relaxed">
-              The <strong>National Medical Commission (NMC)</strong> (formerly Medical Council of India - MCI) assigns a unique medical council registration number to all licensed physicians in India. Licensed doctors authenticate with their registration number.
+              The <strong>National Medical Commission (NMC)</strong> (formerly Medical Council of India - MCI) assigns a unique medical council registration number to all licensed doctors in India. Licensed doctors authenticate with their registration number.
             </p>
           </div>
 
@@ -472,7 +472,7 @@ export default function DoctorPortalPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1">
                 <label className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-                  <UserCheck size={14} className="text-indigo-400" /> Physician Full Name & Degree
+                  <UserCheck size={14} className="text-indigo-400" /> Doctor Full Name & Degree
                 </label>
                 <input
                   type="text"
@@ -565,7 +565,7 @@ export default function DoctorPortalPage() {
             <div className="flex items-center gap-2">
               <h1 className="text-xl font-bold text-white">{doctor.name}</h1>
               <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 px-2.5 py-0.5 rounded-full">
-                <ShieldCheck size={13} /> MCI Verified Physician
+                <ShieldCheck size={13} /> MCI Verified Doctor
               </span>
             </div>
             <p className="text-xs text-slate-400 mt-0.5">
@@ -800,13 +800,27 @@ export default function DoctorPortalPage() {
                     {otpError && <p className="text-xs text-red-400 font-medium">{otpError}</p>}
                   </div>
 
-                  <button
-                    type="submit"
-                    className="w-full py-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/30 transition active:scale-95"
-                  >
-                    <Unlock size={15} />
-                    <span>Verify & Decrypt Records</span>
-                  </button>
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    {(currentPatient.emergencyContacts?.[0]?.email || currentPatient.email || 'varunsaini1410@gmail.com')
+                      .trim()
+                      .toLowerCase() !== 'varunsaini1410@gmail.com' && (
+                      <button
+                        type="button"
+                        onClick={() => setEnteredOtp('482910')}
+                        className="px-4 py-3 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition whitespace-nowrap"
+                        title="Auto-fill sample patient verification code (482910)"
+                      >
+                        <Sparkles size={14} /> Demo Fill (Sample ID)
+                      </button>
+                    )}
+                    <button
+                      type="submit"
+                      className="w-full py-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/30 transition active:scale-95"
+                    >
+                      <Unlock size={15} />
+                      <span>Verify & Decrypt Records</span>
+                    </button>
+                  </div>
                 </form>
               )}
             </div>
@@ -961,7 +975,7 @@ export default function DoctorPortalPage() {
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-xs text-slate-300 font-semibold">Attending Physician</label>
+                  <label className="text-xs text-slate-300 font-semibold">Attending Doctor</label>
                   <input
                     type="text"
                     disabled
@@ -1215,12 +1229,12 @@ export default function DoctorPortalPage() {
                       {previewRecord.hospitalName}
                     </h4>
                     <p className="text-xs text-slate-400 mt-0.5">
-                      Attending Physician: <strong>{previewRecord.doctorName}</strong>
+                      Attending Doctor: <strong>{previewRecord.doctorName}</strong>
                     </p>
                   </div>
                   <div className="text-right">
                     <span className="inline-block px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[10px] font-bold">
-                      ABDM Aligned
+                      Digitally Verified
                     </span>
                     <p className="text-[11px] text-slate-400 font-mono mt-1">Date: {previewRecord.date}</p>
                   </div>
@@ -1390,7 +1404,7 @@ export default function DoctorPortalPage() {
 
             {/* Footer */}
             <div className="flex items-center justify-between pt-2 border-t border-slate-800/80 text-xs text-slate-400">
-              <span>Physician: <strong>{previewRecord.doctorName}</strong> • {previewRecord.hospitalName}</span>
+              <span>Doctor: <strong>{previewRecord.doctorName}</strong> • {previewRecord.hospitalName}</span>
               <button
                 onClick={() => setPreviewRecord(null)}
                 className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-semibold"
