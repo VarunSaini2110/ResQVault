@@ -42,7 +42,7 @@ export default function ResQNavbar() {
                 ResQVault
               </span>
               <span className="text-[10px] font-mono font-medium px-1.5 py-0.5 rounded bg-slate-900 text-slate-300 border border-slate-700">
-                ABDM
+                DPDP
               </span>
             </div>
             <span className="hidden sm:block text-[10px] text-slate-400 -mt-0.5 font-medium truncate">

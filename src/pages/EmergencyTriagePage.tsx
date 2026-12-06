@@ -102,33 +102,63 @@ export default function EmergencyTriagePage() {
     }
   }
 
+  const queryDevicePosition = (highAccuracy: boolean, timeoutMs: number, maxAgeMs: number) =>
+    new Promise<GeolocationPosition>((resolve, reject) => {
+      navigator.geolocation.getCurrentPosition(resolve, reject, {
+        enableHighAccuracy: highAccuracy,
+        timeout: timeoutMs,
+        maximumAge: maxAgeMs
+      })
+    })
+
+  const acquireBrowserLocation = async (timeoutMs = 12000): Promise<{ lat: number; lng: number; acc: number } | null> => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) return null
+    try {
+      const pos = await queryDevicePosition(true, timeoutMs, 10000)
+      return {
+        lat: Number(pos.coords.latitude.toFixed(6)),
+        lng: Number(pos.coords.longitude.toFixed(6)),
+        acc: Math.round(pos.coords.accuracy)
+      }
+    } catch (err: any) {
+      // If user explicitly blocked permission (code 1), skip redundant retry
+      if (err && err.code === 1) throw err
+      // Indoors, high-accuracy satellite lock may time out; try fast Wi-Fi/Cell browser triangulation (~20-200m)
+      try {
+        const netPos = await queryDevicePosition(false, 8000, 60000)
+        return {
+          lat: Number(netPos.coords.latitude.toFixed(6)),
+          lng: Number(netPos.coords.longitude.toFixed(6)),
+          acc: Math.round(netPos.coords.accuracy)
+        }
+      } catch (err2) {
+        throw err2
+      }
+    }
+  }
+
   const detectLocation = async () => {
-    // 1. Try Browser Geolocation with high accuracy
+    // 1. Try Browser Geolocation (High-Accuracy GPS -> Wi-Fi/Cell Triangulation)
     if (typeof navigator !== 'undefined' && navigator.geolocation) {
       try {
-        const pos = await new Promise<GeolocationPosition>((resolve, reject) => {
-          navigator.geolocation.getCurrentPosition(resolve, reject, {
-            enableHighAccuracy: true,
-            timeout: 7000,
-            maximumAge: 10000
-          })
-        })
-        const lat = Number(pos.coords.latitude.toFixed(6))
-        const lng = Number(pos.coords.longitude.toFixed(6))
-        const acc = Math.round(pos.coords.accuracy)
-        setGpsAccuracy(acc)
-        setLocationSource('GPS')
-        const detailedLoc = await reverseGeocode(lat, lng)
-        const finalLabel = detailedLoc || (acc <= 50 ? 'Live High-Precision Device GPS' : 'Live Device GPS Fix')
-        setLocationName(finalLabel)
-        handleRegisterBeacon(lat, lng, finalLabel)
-        return
-      } catch (_geoErr) {
-        // Browser geolocation blocked, waiting on permission, or timed out, resolve via real IP
+        const fix = await acquireBrowserLocation(12000)
+        if (fix) {
+          setGpsAccuracy(fix.acc)
+          setLocationSource('GPS')
+          const detailedLoc = await reverseGeocode(fix.lat, fix.lng)
+          const finalLabel = detailedLoc || (fix.acc <= 100 ? 'Live Device GPS Fix' : 'Live Wi-Fi/Cell Device Fix')
+          setLocationName(finalLabel)
+          handleRegisterBeacon(fix.lat, fix.lng, finalLabel)
+          return
+        }
+      } catch (geoErr: any) {
+        if (geoErr && geoErr.code === 1) {
+          setGeoNotice('⚠️ Location permission denied. Enable browser Location for exact street pin (currently using ISP tower estimate).')
+        }
       }
     }
 
-    // 2. Real Physical IP Geolocation (Accurately resolves to user's real location, e.g. Hyderabad)
+    // 2. Real Physical IP Geolocation (Approximate ISP Hub — only if browser GPS denied/unavailable)
     try {
       const res = await fetch('https://ipwho.is/')
       if (res.ok) {
@@ -136,7 +166,7 @@ export default function EmergencyTriagePage() {
         if (data && data.latitude && data.longitude) {
           const lat = Number(data.latitude.toFixed(4))
           const lng = Number(data.longitude.toFixed(4))
-          const city = data.city ? `${data.city}, ${data.region || 'Telangana'}` : 'Hyderabad, Telangana'
+          const city = data.city ? `${data.city}, ${data.region || 'India'}` : 'Approximate ISP Location'
           setLocationSource('IP')
           setLocationName(city)
           handleRegisterBeacon(lat, lng, city)
@@ -153,7 +183,7 @@ export default function EmergencyTriagePage() {
         if (data2 && data2.latitude && data2.longitude) {
           const lat = Number(data2.latitude.toFixed(4))
           const lng = Number(data2.longitude.toFixed(4))
-          const city2 = data2.city ? `${data2.city}, Telangana` : 'Hyderabad, Telangana'
+          const city2 = data2.city ? `${data2.city}, ${data2.region || 'India'}` : 'Approximate ISP Location'
           setLocationSource('IP')
           setLocationName(city2)
           handleRegisterBeacon(lat, lng, city2)
@@ -173,29 +203,22 @@ export default function EmergencyTriagePage() {
     setGeoNotice(null)
     if (typeof navigator !== 'undefined' && navigator.geolocation) {
       try {
-        const pos = await new Promise<GeolocationPosition>((resolve, reject) => {
-          navigator.geolocation.getCurrentPosition(resolve, reject, {
-            enableHighAccuracy: true,
-            timeout: 10000,
-            maximumAge: 0
-          })
-        })
-        const lat = Number(pos.coords.latitude.toFixed(6))
-        const lng = Number(pos.coords.longitude.toFixed(6))
-        const acc = Math.round(pos.coords.accuracy)
-        setCoords({ lat, lng })
-        setGpsAccuracy(acc)
-        setLocationSource('GPS')
-        const detailedLoc = await reverseGeocode(lat, lng)
-        setLocationName(detailedLoc || (acc <= 50 ? 'Live High-Precision Device GPS' : 'Live Device GPS Fix'))
-        setGeoNotice(`🎯 Device GPS Locked! Accuracy: ±${acc}m`)
-        setTimeout(() => setGeoNotice(null), 5000)
-        setIsRefreshingGeo(false)
-        return
+        const fix = await acquireBrowserLocation(12000)
+        if (fix) {
+          setCoords({ lat: fix.lat, lng: fix.lng })
+          setGpsAccuracy(fix.acc)
+          setLocationSource('GPS')
+          const detailedLoc = await reverseGeocode(fix.lat, fix.lng)
+          setLocationName(detailedLoc || (fix.acc <= 100 ? 'Live Device GPS Fix' : 'Live Wi-Fi/Cell Device Fix'))
+          setGeoNotice(`🎯 Live Location Locked! Accuracy: ±${fix.acc}m`)
+          setTimeout(() => setGeoNotice(null), 5000)
+          setIsRefreshingGeo(false)
+          return { lat: fix.lat, lng: fix.lng }
+        }
       } catch (err: any) {
         if (err && err.code === 1) {
-          setGeoNotice('⚠️ Location permission blocked. Please allow Location in your browser address bar.')
-          setTimeout(() => setGeoNotice(null), 6000)
+          setGeoNotice('⚠️ Location permission blocked in browser. Allow Location in address bar / phone Settings -> Site Settings.')
+          setTimeout(() => setGeoNotice(null), 7000)
         }
       }
     }
@@ -209,11 +232,12 @@ export default function EmergencyTriagePage() {
           const lng = Number(data.longitude.toFixed(4))
           setCoords({ lat, lng })
           setLocationSource('IP')
-          setLocationName(data.city ? `${data.city}, ${data.region || 'Telangana'}` : 'Hyderabad, Telangana')
+          setLocationName(data.city ? `${data.city}, ${data.region || 'India'}` : 'Approximate ISP Location')
         }
       }
     } catch (_e) {}
     setIsRefreshingGeo(false)
+    return null
   }
 
   useEffect(() => {
@@ -237,15 +261,52 @@ export default function EmergencyTriagePage() {
 
     // 2. Fetch live real-time location (also records geo-tagged Tier-1 scan audit)
     detectLocation()
+
+    // 3. Keep watchPosition active briefly to lock sharper GPS fix automatically if initial fix was coarse/IP
+    let watchId: number | null = null
+    let stopTimer: ReturnType<typeof setTimeout> | null = null
+    if (typeof navigator !== 'undefined' && navigator.geolocation) {
+      watchId = navigator.geolocation.watchPosition(
+        async pos => {
+          const lat = Number(pos.coords.latitude.toFixed(6))
+          const lng = Number(pos.coords.longitude.toFixed(6))
+          const acc = Math.round(pos.coords.accuracy)
+          setCoords({ lat, lng })
+          setGpsAccuracy(acc)
+          setLocationSource('GPS')
+          const detailedLoc = await reverseGeocode(lat, lng)
+          setLocationName(detailedLoc || (acc <= 100 ? 'Live Device GPS Fix' : 'Live Wi-Fi/Cell Device Fix'))
+          if (acc <= 50 && watchId !== null) {
+            navigator.geolocation.clearWatch(watchId)
+            watchId = null
+          }
+        },
+        () => {},
+        { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 }
+      )
+      stopTimer = setTimeout(() => {
+        if (watchId !== null && typeof navigator !== 'undefined' && navigator.geolocation) {
+          navigator.geolocation.clearWatch(watchId)
+          watchId = null
+        }
+      }, 20000)
+    }
+
+    return () => {
+      if (watchId !== null && typeof navigator !== 'undefined' && navigator.geolocation) {
+        navigator.geolocation.clearWatch(watchId)
+      }
+      if (stopTimer) clearTimeout(stopTimer)
+    }
   }, [currentPatient.id])
 
-  const getWhatsAppUrl = () => {
+  const getWhatsAppUrl = (overrideCoords?: { lat: number; lng: number } | null) => {
     if (!primaryContact?.phone) return '#'
     const cleanPhone = primaryContact.phone.replace(/[^0-9]/g, '')
     const phoneWithCountry = cleanPhone.length === 10 ? `91${cleanPhone}` : cleanPhone
 
-    const lat = coords?.lat || HYDERABAD_DEFAULT.lat
-    const lng = coords?.lng || HYDERABAD_DEFAULT.lng
+    const lat = overrideCoords?.lat ?? coords?.lat ?? HYDERABAD_DEFAULT.lat
+    const lng = overrideCoords?.lng ?? coords?.lng ?? HYDERABAD_DEFAULT.lng
 
     const text = `🚨 *RESQVAULT EMERGENCY TRAUMA SOS* 🚨\n\n` +
       `*Patient:* ${currentPatient.name} (${currentPatient.age} Yrs, ${currentPatient.gender})\n` +
@@ -259,6 +320,22 @@ export default function EmergencyTriagePage() {
       `📞 *Emergency Callback:* ${primaryContact.phone}`
 
     return `https://wa.me/${phoneWithCountry}?text=${encodeURIComponent(text)}`
+  }
+
+  const handleSendWhatsAppSos = async () => {
+    try {
+      playEmergencyAlertSound()
+    } catch (_e) {}
+
+    if (locationSource === 'GPS' && coords) {
+      window.open(getWhatsAppUrl(coords), '_blank', 'noopener,noreferrer')
+      return
+    }
+
+    // Attempt one fresh live GPS/Wi-Fi lock on click (triggers browser prompt on mobile Safari/Chrome)
+    const fresh = await refreshGeolocation()
+    const targetUrl = getWhatsAppUrl(fresh || coords)
+    window.location.href = targetUrl
   }
 
   const handleCopyHandover = () => {
@@ -379,7 +456,7 @@ Authenticated via ResQVault Level-1 Emergency Public Layer`
           <div className="flex items-center gap-2 self-start sm:self-auto">
             <span className="text-[11px] font-mono px-2 py-1 rounded-lg bg-slate-900 text-emerald-400 border border-emerald-900/60 font-medium flex items-center gap-1.5">
               <ShieldCheck size={12} className="text-emerald-400" />
-              <span>ABDM Verified</span>
+              <span>Emergency ID Verified</span>
             </span>
             <span className="text-[11px] font-mono px-2 py-1 rounded-lg bg-slate-900 text-slate-400 border border-slate-800">
               DPDP Compliant
@@ -406,8 +483,8 @@ Authenticated via ResQVault Level-1 Emergency Public Layer`
                         <Radio size={11} className="animate-pulse text-emerald-400" /> Live Device GPS {gpsAccuracy ? `(±${gpsAccuracy}m)` : ''}
                       </span>
                     ) : (
-                      <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-slate-900 text-sky-300 border border-sky-600/40 flex items-center gap-1">
-                        <Radio size={11} className="animate-pulse text-sky-400" /> Network Telemetry: {locationName}
+                      <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-amber-950/80 text-amber-300 border border-amber-600/50 flex items-center gap-1">
+                        <Radio size={11} className="animate-pulse text-amber-400" /> Approximate ISP City ({locationName}) — Allow Location
                       </span>
                     )}
                   </div>
@@ -421,22 +498,17 @@ Authenticated via ResQVault Level-1 Emergency Public Layer`
             {/* Bottom row: Balanced Symmetrical 2-Column Action Bar */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {/* Primary Action: 1-Tap WhatsApp SOS */}
-              <a
-                href={getWhatsAppUrl()}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => {
-                  try {
-                    playEmergencyAlertSound()
-                  } catch (_e) {}
-                }}
-                className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 shadow-lg shadow-emerald-950/60 border border-emerald-500/80"
+              <button
+                type="button"
+                onClick={handleSendWhatsAppSos}
+                disabled={isRefreshingGeo}
+                className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 shadow-lg shadow-emerald-950/60 border border-emerald-500/80 disabled:opacity-60"
                 style={{ backgroundColor: '#059669', color: '#ffffff' }}
-                title="Send instant WhatsApp SOS distress dispatch with live GPS pin to Big Bro"
+                title="Send instant WhatsApp SOS distress dispatch with live GPS pin to guardian"
               >
                 <MessageCircle size={16} className="text-white" />
-                <span>WhatsApp SOS</span>
-              </a>
+                <span>{isRefreshingGeo ? 'Locking Exact GPS...' : 'WhatsApp SOS'}</span>
+              </button>
 
               {/* Secondary Action: Direct Email GPS Alert */}
               <a
@@ -652,7 +724,7 @@ Authenticated via ResQVault Level-1 Emergency Public Layer`
                   ) : (
                     <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-950/80 text-amber-300 border border-amber-600/50 flex items-center gap-1 font-semibold">
                       <Radio size={9} className="animate-pulse text-amber-400" />
-                      Network / IP Geolocation
+                      Approximate ISP Estimate (Allow GPS)
                     </span>
                   )}
                 </div>
@@ -671,7 +743,7 @@ Authenticated via ResQVault Level-1 Emergency Public Layer`
                   </button>
                 </div>
                 {geoNotice && (
-                  <p className="text-[11px] text-emerald-400 font-medium mt-1 animate-pulse">
+                  <p className={`text-[11px] font-medium mt-1 ${geoNotice.startsWith('⚠️') ? 'text-amber-300' : 'text-emerald-400 animate-pulse'}`}>
                     {geoNotice}
                   </p>
                 )}
