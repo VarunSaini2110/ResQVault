@@ -190,3 +190,24 @@ We solved this using a **"Two-Door" Idea**:
   -> *"Patients or doctors can upload any scan photo or PDF from their device, or test with a sample CT/surgery scan. Inside the viewer, doctors can zoom in up to 3x to inspect details and invert dark/light colors like a hospital radiology lightbox."*
 - **Q25: How are the Vitals summary cards calculated, and what does Export FHIR JSON do?**
   -> *"The top summary cards compare the newest BP reading with the previous one, calculate the average heart rate across all readings, and flag high BP or high blood sugar automatically. Clicking Export FHIR JSON downloads the patient's entire record in the universal hospital format (HL7 FHIR R4) so any hospital system can import it."*
+
+### D. Location Security, Multi-Patient ER Flow & Live Demo Questions
+- **Q26: If someone scans my QR card from 100 km away, does it change my saved home/profile location to that 100 km-away place? Isn't that a security flaw?**
+  -> *"No — it NEVER modifies the patient's saved profile or home location! The location shown on `/emergency/RQV-XXXX` is strictly **that single scan's crash-site GPS** taken from the rescuer's phone browser at that exact moment so family gets the real accident spot on Google Maps. Second, even if someone scans your card 100 km away out of curiosity, that scan's city, actor, and timestamp are immediately written to your **Audit Log** — and **zero private surgeries, scans, or prescriptions** open without your 8-digit Email OTP. So an unauthorized remote scan gives away neither past medical records nor permanent profile control, and immediately leaves an audit trace!"*
+- **Q27: Why does the Doctor Portal show multiple patients (Varun, Ananya, Col. Harpreet Singh), while Patient Login shows only one person? And how does a doctor add a brand-new walk-in crash victim?**
+  -> *"Under privacy rules, a patient logging into `/dashboard` sees **only their own 1 vault** (`DPDP isolation`). But an ER doctor works at a hospital seeing dozens of incoming patients every shift, so `/doctor` lets the doctor look up **any registered patient** by ID, Name, or Email—or click **`+ New ER Patient`** at the top of the Doctor Portal to create a brand-new patient profile right inside the ER without logging out of their doctor session!"*
+- **Q28: How does attaching a file inside a Doctor Prescription work now?**
+  -> *"When a doctor enters a prescription (`℞`) and also uploads an X-ray/lab PDF or image, both the digital `℞` slip and the attached scan/report sync together into the patient's vault. Opening that record on either `/doctor` or `/dashboard` renders the hospital `℞` slip on top plus the interactive scan/PDF viewer right below it (with zoom and invert controls)."*
+
+---
+
+## 9. Exact 2-Minute Live Demo Script (What to Click in Front of Examiners)
+
+1. **Public Emergency Card (`/emergency/RQV-8821`):** Show `Blood Group A+`, `Penicillin Anaphylaxis`, `Big Bro (+91 87085 62470)`, tap **`Voice Readout`** and **`Send WhatsApp SOS`** (explaining live GPS crash pin).
+2. **Verified Doctor Login (`/doctor`):** Show **`Dr. Sameer Kulkarni (MCI-2018-8842)`** and patient selector pills (`Varun`, `Ananya`, `Col. Harpreet Singh`) + **`+ New ER Patient`** button.
+3. **2FA Consent Unlock:** Enter backup code `482910` (or real 8-digit email OTP) -> show **`15:00` countdown timer** unlocking private records.
+4. **Live Drug-Allergy & MRI Safety Checker:**
+   - Select **`Varun Saini`** -> open **`Add Record / Prescribe ℞`** -> type **`Augmentin 625mg`** -> show **RED LETHAL BLOCK** recommending **`Azithromycin / Macrolides`** (click **`Use Azithromycin`** to auto-replace!).
+   - Select **`Col. Harpreet Singh`** -> type **`MRI Brain Scan`** -> show **RED PACEMAKER HAZARD** recommending **`Non-Contrast CT Scan or Bedside Ultrasound (USG)`**.
+   - Toggle **GCS Eye (1-4), Verbal (1-5), Motor (1-6)** sliders to show live brain-injury score (`3–15`).
+5. **Prescription + Attachment Sync & Patient Vault (`/dashboard`):** Attach any image/PDF with a prescription -> switch to `/dashboard` -> open that record to show both the **`℞` slip AND uploaded attachment**, plus **Card Theme colors**, **QR Studio**, and **Doctor Access Audit Log**.

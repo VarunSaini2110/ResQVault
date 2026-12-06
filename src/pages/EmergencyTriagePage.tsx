@@ -502,7 +502,7 @@ Authenticated via ResQVault Level-1 Emergency Public Layer`
                   Case ID: {currentPatient.id}
                 </span>
                 <span className="text-[10px] sm:text-[11px] font-mono text-slate-400">
-                  ABHA: 91-8821-4432-1098
+                  Zero-Login Emergency ID
                 </span>
               </div>
               <h1 className="text-xl sm:text-3xl font-black text-white tracking-tight truncate">

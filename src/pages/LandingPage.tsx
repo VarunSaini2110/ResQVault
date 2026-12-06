@@ -336,12 +336,12 @@ export default function LandingPage() {
                   </div>
                 </div>
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-950/60 text-emerald-400 border border-emerald-800">
-                  ABHA Linked
+                  2FA Protected
                 </span>
               </div>
 
               <p className="text-xs text-slate-400 leading-relaxed">
-                National ABHA-linked health locker. Generate printable physical emergency cards (Wallet Card, Helmet Decal, Lockscreen Wallpaper) and inspect the immutable access audit trail.
+                Encrypted personal health vault. Generate printable physical emergency cards (Wallet Card, Helmet Decal, Lockscreen Wallpaper) and inspect your live access audit trail.
               </p>
 
               <div className="space-y-2 text-xs text-slate-300">

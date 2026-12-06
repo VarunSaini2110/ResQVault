@@ -100,7 +100,10 @@ interface AppContextType {
   logoutAll: () => void
   sendRealEmailOtp: (email: string) => Promise<{ success: boolean; error?: string }>
   verifyRealEmailOtp: (email: string, token: string) => Promise<{ success: boolean; error?: string; notRegistered?: boolean }>
-  createNewPatient: (profile: Omit<PatientProfile, 'id' | 'accessLogs' | 'medicalRecords'>) => PatientProfile
+  createNewPatient: (
+    profile: Omit<PatientProfile, 'id' | 'accessLogs' | 'medicalRecords'>,
+    options?: { preserveSession?: boolean }
+  ) => PatientProfile
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined)
@@ -646,7 +649,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }
 
   const createNewPatient = (
-    profile: Omit<PatientProfile, 'id' | 'accessLogs' | 'medicalRecords'>
+    profile: Omit<PatientProfile, 'id' | 'accessLogs' | 'medicalRecords'>,
+    options?: { preserveSession?: boolean }
   ): PatientProfile => {
     const newId = `RQV-${Math.floor(1000 + Math.random() * 9000)}`
     const cleanEmail = profile.email?.trim().toLowerCase() || ''
@@ -656,8 +660,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       accessLogs: [
         {
           id: `log-${Date.now()}`,
-          doctorName: 'System Registration',
-          doctorLicense: 'NHA-ABDM',
+          doctorName: options?.preserveSession ? 'ER Physician Intake' : 'System Registration',
+          doctorLicense: options?.preserveSession ? 'MCI-ER-INTAKE' : 'RESQVAULT-ID',
           hospitalName: 'ResQVault Health Identity Registry',
           timestamp: new Date().toLocaleString(),
           purpose: 'New Emergency ID Card & QR Created',
@@ -673,9 +677,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         p => !(cleanEmail && p.email && p.email.trim().toLowerCase() === cleanEmail && p.id !== 'RQV-8821')
       )
     ])
-    setActivePatientId(newId)
-    setIsPatientAuthenticated(true)
-    setActiveUserRole('CIVILIAN_PATIENT')
+    if (!options?.preserveSession) {
+      setActivePatientId(newId)
+      setIsPatientAuthenticated(true)
+      setActiveUserRole('CIVILIAN_PATIENT')
+    }
     if (!isOfflineMode) {
       syncPatientToSupabase(newPatient).catch(() => {})
     }

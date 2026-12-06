@@ -338,8 +338,8 @@ export default function ArchitectureSecurityPage() {
                     </div>
                   </td>
                   <td className="py-4 px-4 font-mono text-emerald-300 font-bold">
-                    14-Digit ABHA ID
-                    <div className="text-[10px] text-slate-500 font-normal">+ Mobile / Aadhaar OTP</div>
+                    Registered Email
+                    <div className="text-[10px] text-slate-500 font-normal">+ 8-Digit Email OTP</div>
                   </td>
                   <td className="py-4 px-4 space-y-1">
                     <div className="flex items-center gap-1.5 text-slate-200">
@@ -377,7 +377,7 @@ export default function ArchitectureSecurityPage() {
                   </td>
                 </tr>
 
-                {/* Role 4: Dispatcher */}
+                {/* Role 4: Automated Telemetry & Audit */}
                 <tr className="hover:bg-slate-950/40">
                   <td className="py-4 px-4">
                     <div className="flex items-center gap-2">
@@ -385,27 +385,27 @@ export default function ArchitectureSecurityPage() {
                         <Radio size={14} />
                       </div>
                       <div>
-                        <div className="font-bold text-white">108 Dispatch Command</div>
-                        <div className="text-[10px] text-amber-400 font-mono">Emergency Telemetry</div>
+                        <div className="font-bold text-white">Emergency Telemetry Engine</div>
+                        <div className="text-[10px] text-amber-400 font-mono">Automated GPS &amp; Audit</div>
                       </div>
                     </div>
                   </td>
                   <td className="py-4 px-4 font-mono text-amber-300 font-bold">
-                    Incident Operator Portal
-                    <div className="text-[10px] text-slate-500 font-normal">Command Center Network</div>
+                    Triggered on QR Scan
+                    <div className="text-[10px] text-slate-500 font-normal">Browser GPS + IP Fallback</div>
                   </td>
                   <td className="py-4 px-4 space-y-1">
                     <div className="flex items-center gap-1.5 text-slate-200">
                       <CheckCircle2 size={13} className="text-emerald-400 flex-shrink-0" />
-                      <span>Live Roadside Crash Feed & GPS Coordinates</span>
+                      <span>Scanner Live GPS Coordinates &amp; City Name</span>
                     </div>
                     <div className="flex items-center gap-1.5 text-slate-200">
                       <CheckCircle2 size={13} className="text-emerald-400 flex-shrink-0" />
-                      <span>Victim Blood Group & High-Priority Allergies</span>
+                      <span>Primary Guardian Contact for WhatsApp SOS</span>
                     </div>
                     <div className="flex items-center gap-1.5 text-slate-200">
                       <CheckCircle2 size={13} className="text-emerald-400 flex-shrink-0" />
-                      <span>City ICU Bed & Blood Bank Reserve Monitor</span>
+                      <span>15-Min Deduplicated Scan Timestamp</span>
                     </div>
                   </td>
                   <td className="py-4 px-4 space-y-1">
@@ -415,13 +415,13 @@ export default function ArchitectureSecurityPage() {
                     </div>
                     <div className="flex items-center gap-1.5 text-red-400">
                       <XCircle size={13} className="flex-shrink-0" />
-                      <span>Long-term diagnostic records</span>
+                      <span>Cannot overwrite patient home profile</span>
                     </div>
                   </td>
                   <td className="py-4 px-4 text-slate-300">
-                    <div>• 1-Click ALS ambulance unit dispatch</div>
-                    <div>• Monitor real-time ETA countdown timer</div>
-                    <div>• Hospital ICU trauma bay pre-alert</div>
+                    <div>• Generate 1-Tap WhatsApp SOS Maps pin</div>
+                    <div>• Log GPS scan event to Supabase audit table</div>
+                    <div>• Notify patient dashboard via Realtime sync</div>
                   </td>
                 </tr>
               </tbody>

@@ -73,7 +73,16 @@ export default function PatientDashboardPage() {
   const [isVerifyingLoginOtp, setIsVerifyingLoginOtp] = useState(false)
   const [loginSuccessNotice, setLoginSuccessNotice] = useState('')
   const [activeTab, setActiveTab] = useState<'CARD' | 'VITALS' | 'RECORDS' | 'AUDIT'>('CARD')
-  const [cardTheme, setCardTheme] = useState<'OBSIDIAN' | 'CRIMSON' | 'COBALT' | 'HAZARD_YELLOW' | 'PRINT_WHITE'>('OBSIDIAN')
+  const [cardTheme, setCardThemeState] = useState<'OBSIDIAN' | 'CRIMSON' | 'COBALT' | 'HAZARD_YELLOW' | 'PRINT_WHITE'>(() => {
+    const saved = localStorage.getItem('resqvault_card_theme') as any
+    return saved && ['OBSIDIAN', 'CRIMSON', 'COBALT', 'HAZARD_YELLOW', 'PRINT_WHITE'].includes(saved) ? saved : 'OBSIDIAN'
+  })
+  const setCardTheme = (theme: 'OBSIDIAN' | 'CRIMSON' | 'COBALT' | 'HAZARD_YELLOW' | 'PRINT_WHITE') => {
+    setCardThemeState(theme)
+    try {
+      localStorage.setItem('resqvault_card_theme', theme)
+    } catch (_e) {}
+  }
   const [cardFormat, setCardFormat] = useState<'WALLET' | 'STICKER' | 'LOCKSCREEN'>('WALLET')
 
   const patientContacts = patient.emergencyContacts || []
@@ -131,14 +140,6 @@ export default function PatientDashboardPage() {
   const [newRegContactRel, setNewRegContactRel] = useState('Mother')
   const [newRegContactPhone, setNewRegContactPhone] = useState('+91 98765-43210')
   const [newRegContactEmail, setNewRegContactEmail] = useState('')
-
-  const abhaId = patient.id === 'RQV-8821'
-    ? '91-8821-4910-3329'
-    : patient.id === 'RQV-4102'
-    ? '91-4102-7714-9021'
-    : patient.id === 'RQV-7719'
-    ? '91-7719-2234-8891'
-    : `91-${patient.id.replace('RQV-', '')}-4412-8821`
 
   // Upload Record modal
   const [showUploadModal, setShowUploadModal] = useState(false)
@@ -475,7 +476,7 @@ export default function PatientDashboardPage() {
               <div className="space-y-1">
                 <label className="text-xs font-bold text-slate-300 flex items-center justify-between">
                   <span>Registered Email (for 2FA OTP) *</span>
-                  <span className="text-[10px] text-emerald-400 font-mono">Gmail SMTP</span>
+                  <span className="text-[10px] text-emerald-400 font-mono">OTP Verified</span>
                 </label>
                 <input
                   type="email"
@@ -1098,7 +1099,7 @@ export default function PatientDashboardPage() {
                     <span className={`text-xs font-mono font-bold px-2 py-1 rounded-lg border block ${isPrintWhite ? 'text-slate-900 bg-slate-100 border-slate-300' : 'text-slate-300 bg-slate-950/60 border-slate-800'}`}>
                       {patient.id}
                     </span>
-                    <span className={`text-[9px] font-mono block mt-0.5 ${isPrintWhite ? 'text-slate-500' : 'text-slate-400'}`}>ABHA: {abhaId}</span>
+                    <span className={`text-[9px] font-mono block mt-0.5 ${isPrintWhite ? 'text-slate-500' : 'text-slate-400'}`}>Verified Emergency ID</span>
                   </div>
                 </div>
 
@@ -1880,9 +1881,16 @@ export default function PatientDashboardPage() {
               >
                 <div className="flex items-start justify-between">
                   <div className="space-y-1">
-                    <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 uppercase font-bold">
-                      {rec.category.replace('_', ' ')}
-                    </span>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 uppercase font-bold">
+                        {rec.category.replace('_', ' ')}
+                      </span>
+                      {rec.fileUrl && rec.fileUrl !== '#' && (
+                        <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-semibold flex items-center gap-1">
+                          <Paperclip size={10} /> Attachment
+                        </span>
+                      )}
+                    </div>
                     <h4 className="text-base font-bold text-white mt-1">{rec.title}</h4>
                     <p className="text-xs text-slate-400">
                       {rec.doctorName} • {rec.hospitalName}
@@ -2336,6 +2344,54 @@ export default function PatientDashboardPage() {
                     {previewRecord.notes}
                   </div>
                 </div>
+
+                {/* Attached Scan / Document on Prescription if uploaded */}
+                {previewRecord.fileUrl && previewRecord.fileUrl !== '#' && (
+                  <div className="space-y-2 pt-2 border-t border-slate-800/80">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-bold text-indigo-300 flex items-center gap-1.5">
+                        <Paperclip size={13} /> Attached Scan / Document
+                      </span>
+                      {!previewRecord.fileUrl.startsWith('data:application/pdf') && (
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setInvertContrast(!invertContrast)}
+                            className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-[11px] font-semibold"
+                          >
+                            Invert: {invertContrast ? 'ON' : 'OFF'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setZoomLevel(prev => (prev === 1 ? 1.25 : 1))}
+                            className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-[11px] font-semibold"
+                          >
+                            Zoom {zoomLevel}x
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                    <div className="p-2.5 rounded-xl bg-slate-900 border border-slate-800 overflow-hidden flex items-center justify-center">
+                      {previewRecord.fileUrl.startsWith('data:application/pdf') ? (
+                        <iframe
+                          src={previewRecord.fileUrl}
+                          title="Attached Prescription Document"
+                          className="w-full h-72 rounded-lg bg-white"
+                        />
+                      ) : (
+                        <img
+                          src={previewRecord.fileUrl}
+                          alt="Attached Prescription Document"
+                          className="max-h-72 w-full object-contain rounded-lg transition-all duration-300"
+                          style={{
+                            transform: `scale(${zoomLevel})`,
+                            filter: invertContrast ? 'invert(1) hue-rotate(180deg)' : 'none'
+                          }}
+                        />
+                      )}
+                    </div>
+                  </div>
+                )}
 
                 {/* Official Electronic Verification Stamp */}
                 <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">

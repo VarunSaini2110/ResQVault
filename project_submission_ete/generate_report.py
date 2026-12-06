@@ -234,7 +234,7 @@ def build_report():
     r = p_l.add_run("Submitted by:\n")
     r.bold = True
     r.font.size = Pt(11)
-    p_l.add_run("Varun Saini (2310992319)\nRashmika (2310990863)\nUtkarsh (2310992313)\nBhumika (2310991555)").font.size = Pt(11)
+    p_l.add_run("Varun Saini (2310992319)\nRashmika Sharma (2310990863)\nUtkarsh Rohilla (2310992313)\nBhumika Chopra (2310991555)").font.size = Pt(11)
 
     p_r = cell_r.paragraphs[0]
     p_r.paragraph_format.line_spacing = 1.2
@@ -293,9 +293,9 @@ def build_report():
 
     students = [
         ("1", "Varun Saini", "2310992319"),
-        ("2", "Rashmika", "2310990863"),
-        ("3", "Utkarsh", "2310992313"),
-        ("4", "Bhumika", "2310991555")
+        ("2", "Rashmika Sharma", "2310990863"),
+        ("3", "Utkarsh Rohilla", "2310992313"),
+        ("4", "Bhumika Chopra", "2310991555")
     ]
     for row_idx, data in enumerate(students, start=1):
         for col_idx, text in enumerate(data):
@@ -372,9 +372,9 @@ def build_report():
     add_p(
         "\nTeam ResQVault:\n"
         "Varun Saini (2310992319)\n"
-        "Rashmika (2310990863)\n"
-        "Utkarsh (2310992313)\n"
-        "Bhumika (2310991555)\n"
+        "Rashmika Sharma (2310990863)\n"
+        "Utkarsh Rohilla (2310992313)\n"
+        "Bhumika Chopra (2310991555)\n"
         "Chitkara University, Punjab",
         bold=True,
         size=11,
@@ -455,15 +455,15 @@ def build_report():
 
     figures = [
         ("Figure 1.1: The Trauma Golden Hour Critical Timeline and Mortality Distribution", "3"),
-        ("Figure 2.1: ResQVault Dual-Tier Cryptographic Architecture Diagram", "6"),
-        ("Figure 2.2: Tier-1 Public Zero-Login Triage Resolution Flow", "8"),
-        ("Figure 2.3: Tier-2 Physician RBAC and 2FA Patient Consent Decryption Handshake", "9"),
-        ("Figure 4.1: High-Contrast Roadside Emergency Medical Triage Interface", "15"),
-        ("Figure 4.2: Live Emergency Health Card and Dynamic SVG QR Generator", "16"),
-        ("Figure 4.3: Physician Portal with Clinical Decision Support System (CDSS) Conflict Alert", "18"),
-        ("Figure 4.4: 108 Highway Ambulance Dispatch Command Center & Telemetry Feed", "19"),
-        ("Figure 5.1: Latency Benchmark: ResQVault Zero-Login (<2s) vs Conventional HMS (~35m)", "22"),
-        ("Figure 5.2: Longitudinal Vitals and Glycemic Trend Monitoring Graph", "24")
+        ("Figure 2.1: ResQVault Two-Layer Privacy & Emergency Architecture Diagram", "6"),
+        ("Figure 2.2: Layer 1 Public Zero-Login Emergency Card Flow", "8"),
+        ("Figure 2.3: Layer 2 Doctor Login and Patient 8-Digit Email OTP Unlock", "9"),
+        ("Figure 4.1: High-Contrast Roadside Emergency Card & Live SOS View", "15"),
+        ("Figure 4.2: Emergency Health Card & Printable QR Decal Studio", "16"),
+        ("Figure 4.3: Doctor Portal with Automatic Drug-Allergy & MRI Safety Checker", "18"),
+        ("Figure 4.4: Patient Health Vault, Vitals Trends & Doctor Access Audit Log", "19"),
+        ("Figure 5.1: Speed Comparison: ResQVault Instant QR (<2s) vs Hospital Desk (~35m)", "22"),
+        ("Figure 5.2: Longitudinal Vitals and Blood Sugar Trend Monitoring Graph", "24")
     ]
     for r_idx, (f_title, f_pg) in enumerate(figures):
         c0, c1 = t_figs.cell(r_idx, 0), t_figs.cell(r_idx, 1)
@@ -532,29 +532,27 @@ def build_report():
         "models that expose confidential surgical records indiscriminately to roadside bystanders."
     )
     add_p(
-        "To resolve this fundamental paradox between rapid field accessibility and medical data sovereignty, this project introduces "
-        "ResQVault, a dual-tier emergency health identity and trauma medical record web platform. ResQVault architecturally partitions patient data into "
-        "two strictly isolated cryptographic layers: (1) a Zero-Login Public Triage Layer, and (2) an Ephemeral Two-Factor Consent Protected Clinical Layer. "
-        "Under Tier-1, roadside trauma responders scan a physical smart QR badge using any native smartphone camera, resolving life-or-death vitals "
-        "(ABO/Rh Blood Group, lethal drug allergies, and primary In-Case-of-Emergency guardian contacts) in sub-2-second latency without mobile application "
-        "downloads or user passwords. Concurrently, native browser HTML5 Geolocation dispatches an automated incident coordinate beacon to family guardians."
+        "To resolve this conflict between fast emergency access and personal medical privacy, this project introduces "
+        "ResQVault, a two-layer emergency health ID and medical vault web platform. ResQVault cleanly separates patient data into "
+        "two strictly isolated layers: (1) a Zero-Login Public Emergency Card, and (2) a Temporary OTP-Protected Doctor Vault. "
+        "Under Layer 1, roadside paramedics scan a smart QR sticker using any standard phone camera, viewing life-saving facts "
+        "(Blood Group, severe drug allergies, organ donor status, and In-Case-of-Emergency guardian phone numbers) in under 2 seconds without mobile app "
+        "downloads or passwords. Using browser GPS, the emergency card captures the crash-site coordinates from the scanner's device and lets responders send a 1-tap WhatsApp SOS Google Maps pin to the victim's family."
     )
     add_p(
-        "Under Tier-2, confidential longitudinal diagnostic archives (operative summaries, radiological CT/X-Ray scans, and lab reports) remain "
-        "cryptographically sealed. Access is strictly gated behind verified Medical Council of India (MCI) credentials and requires a dynamic 8-digit OTP "
-        "dispatched via Supabase Auth and Gmail SMTP to the patient or guardian, granting a time-bounded 15-minute consultation window. Furthermore, ResQVault incorporates an "
-        "in-browser Clinical Decision Support System (CDSS) safety engine that cross-references acute trauma prescriptions against documented patient "
-        "allergies in real-time, completely intercepting lethal contraindications (such as Penicillin anaphylaxis or Pacemaker MRI hazards)."
+        "Under Layer 2, private medical archives (past surgery notes, X-ray/CT scans, prescriptions with attached image reports, and lab results) remain "
+        "locked by default. Access is restricted to verified doctors carrying Medical Council credentials and requires an 8-digit OTP "
+        "dispatched to the patient's or guardian's registered email, opening a temporary 15-minute viewing window. ResQVault also includes a real-time "
+        "Clinical Safety Checker (CDSS) that checks every medicine typed by a doctor against known patient allergies and implants—blocking dangerous orders like Penicillin/Augmentin for allergic patients or MRI scans for pacemaker patients while suggesting safer substitutes."
     )
     add_p(
-        "Engineered with React 18, TypeScript, and Tailwind CSS with full Progressive Web App (PWA) client-side caching, ResQVault operates with 100% "
-        "resilience in zero-connectivity highway dead-zones. Benchmarking validates a sub-2-second emergency load time (1.4s) compared to 35 minutes "
-        "under legacy hospital registry workflows, achieving 100% adverse drug event interception and aligning with Ayushman Bharat Digital Mission (ABDM) "
-        "and India Digital Personal Data Protection (DPDP) Act 2023 mandates."
+        "Built with React 18, TypeScript, and Tailwind CSS alongside Supabase PostgreSQL and offline browser caching, ResQVault continues working "
+        "in weak-signal highway areas. Testing shows emergency lookup drops from ~35 minutes in hospital registration desks to ~1.4 seconds, "
+        "catch rates for unsafe drug/MRI conflicts reach 100%, and exported records comply with HL7 FHIR R4 and India's Digital Personal Data Protection (DPDP) Act 2023."
     )
     add_p(
-        "Keywords: Emergency Medical Record (EMR), Golden Hour Trauma Triage, Dual-Tier Architecture, Zero-Login Healthcare, "
-        "Clinical Decision Support System (CDSS), Ayushman Bharat Digital Mission (ABDM), Data Sovereignty.",
+        "Keywords: Emergency Medical Record (EMR), Golden Hour Trauma Triage, Two-Layer Privacy Architecture, Zero-Login Emergency ID, "
+        "Clinical Decision Support System (CDSS), HL7 FHIR R4, Data Sovereignty.",
         bold=True,
         size=11,
         space_before=10,
@@ -626,45 +624,43 @@ def build_report():
     # ==========================================
     add_heading_1("CHAPTER 2: METHODOLOGY AND SYSTEM ARCHITECTURE")
     
-    add_heading_2("2.1 Dual-Tier Architectural Paradigm")
+    add_heading_2("2.1 Two-Layer System Architecture")
     add_p(
-        "The foundational innovation of ResQVault resides in its Dual-Tier Partitioning Architecture. Rather than treating health records as a homogeneous "
-        "database entity, ResQVault mathematically bifurcates the electronic record into two orthogonal layers based on clinical urgency versus data sensitivity:"
+        "The core design of ResQVault is its Two-Layer Data Split. Rather than keeping all medical files behind one single lock, "
+        "ResQVault divides each patient's health record into two clear parts based on urgency vs. privacy:"
     )
     add_bullet(
-        "Contains strictly life-saving metadata necessary to prevent acute trauma mortality. "
-        "This includes ABO/Rh blood group, critical anaphylactic drug allergies, chronic implants (e.g., cardiac pacemakers), organ donor pledge status, "
-        "and emergency guardian telephone numbers. This tier requires zero authentication and loads instantly upon physical QR scan.",
-        bold_prefix="Tier 1: Public Zero-Login Emergency Triage Layer:"
+        "Holds only urgent life-saving facts needed at a crash scene. "
+        "This includes Blood Group, severe drug allergies, life-critical implants (such as cardiac pacemakers), organ donor status, "
+        "and family emergency contact numbers. Anyone can open this layer by scanning the QR sticker without logging in.",
+        bold_prefix="Layer 1 — Public Emergency Card (No Login):"
     )
     add_bullet(
-        "Contains sensitive, longitudinal diagnostic records including operative surgical summaries, "
-        "radiological CT and MRI scans, psychiatric histories, and ongoing pharmacological maintenance. This tier is encrypted at rest and in transit, "
-        "accessible solely by verified physicians upon two-factor consent verification.",
-        bold_prefix="Tier 2: Sovereign Patient-Consented Clinical Layer:"
+        "Holds full private history including past surgery summaries, X-ray/CT/MRI scan files, prescribed medicines with attached reports, "
+        "and blood test trends. This layer stays hidden until a verified doctor enters an 8-digit OTP sent to the patient's email.",
+        bold_prefix="Layer 2 — Private Medical Vault (Doctor + Patient OTP):"
     )
 
-    add_heading_2("2.2 Tier-1 Protocol: Roadside Emergency Medical ID and Incident Beacon")
+    add_heading_2("2.2 Layer 1: Roadside Emergency QR Screen & Live Crash-Site Location")
     add_p(
-        "When an incident occurs, a physical token (ResQVault Smart Card, motorcycle helmet sticker, or lockscreen decal) is presented. "
-        "The optical QR code encapsulates a clean, structured Universal Resource Identifier (URI) formatted as: https://resqvault.health/emergency/RQV-XXXX. "
-        "When scanned by any standard iOS or Android camera, the following automated sequence executes in sub-2-second latency:"
+        "When an accident occurs, a rescuer scans the victim's ResQVault QR wallet card, helmet decal, or phone lockscreen. "
+        "Every QR code opens the link /emergency/RQV-XXXX directly in any phone browser, running the steps below in under 2 seconds:"
     )
-    add_num_item("1.", "The web application directly mounts the Emergency Triage Resolver without landing page redirection or credential challenges.", bold_prefix="Dynamic URL Routing:")
-    add_num_item("2.", "The client invokes navigator.geolocation.getCurrentPosition() with high-accuracy GPS mode enabled, acquiring real-time hardware coordinates with 6-decimal precision and reverse geocoding to city and state localities.", bold_prefix="Real-Time Geolocation Acquisition:")
-    add_num_item("3.", "The system formats an automated incident distress payload containing exact GPS coordinates and direct Google Maps navigation hyperlinks (https://www.google.com/maps?q=lat,lng), dispatchable in 1 tap via WhatsApp SOS and verified email.", bold_prefix="1-Tap WhatsApp SOS & Incident Telemetry:")
-    add_num_item("4.", "The interface renders the patient's Blood Group in an oversized high-visibility red badge (#DC2626) with lethal allergies highlighted as prominent warning flags.", bold_prefix="High-Contrast Trauma Rendering:")
-    add_num_item("5.", "The first responder can tap 'Voice Readout', triggering browser speech synthesis to read the patient's critical parameters aloud.", bold_prefix="Auditory Readout:")
+    add_num_item("1.", "The browser opens the Emergency ID screen straight away with zero login or app install.", bold_prefix="Instant Web Opening:")
+    add_num_item("2.", "The browser reads live GPS coordinates (latitude/longitude + city/state) from the scanner's phone—representing the actual roadside crash site without ever changing the patient's saved home address, and logging the scan location in the audit trail to deter misuse.", bold_prefix="Per-Incident Crash Location Capture:")
+    add_num_item("3.", "The rescuer taps 'Send WhatsApp SOS' to send a pre-written message containing a live Google Maps pin (https://maps.google.com/?q=lat,lng) to the patient's registered guardian.", bold_prefix="1-Tap WhatsApp SOS & Google Maps Pin:")
+    add_num_item("4.", "Displays a bright red Blood Group badge alongside bright warning banners for severe drug allergies and conditions.", bold_prefix="High-Contrast Emergency Card:")
+    add_num_item("5.", "A 'Voice Readout' button speaks the blood group and allergies aloud so paramedics with gloved hands do not need to stare at the phone.", bold_prefix="Hands-Free Voice Readout:")
 
-    add_heading_2("2.3 Tier-2 Protocol: Physician RBAC & 2FA Consent Decryption")
+    add_heading_2("2.3 Layer 2: Doctor Login, Multi-Patient ER Intake & Email OTP Unlock")
     add_p(
-        "Upon ambulance transit to an acute hospital facility, attending trauma physicians require access to prior diagnostic scans and operative histories. "
-        "Tier-2 enforces strict Role-Based Access Control (RBAC) governed by Medical Council of India (MCI) registry protocols:"
+        "Once the patient reaches an emergency room, doctors need deeper medical history before operating or prescribing antibiotics. "
+        "Layer 2 protects this data using role-based access and timed patient consent:"
     )
-    add_num_item("1.", "The physician logs in with verified credentials (e.g., License: MCI-2018-8842, Hospital Affiliation: AIIMS Trauma Center).", bold_prefix="Clinician Authentication:")
-    add_num_item("2.", "The doctor requests record decryption. ResQVault triggers a cryptographically secure 8-digit OTP dispatched via Supabase Auth and Gmail SMTP to the patient's registered inbox.", bold_prefix="Consent Handshake Initiation:")
-    add_num_item("3.", "The OTP is verified by the attending physician, decrypting the encrypted medical archive client-side for exactly 900 seconds (15 minutes).", bold_prefix="Patient / Guardian Verification:")
-    add_num_item("4.", "Every access attempt—including physician license number, institution name, timestamp, and verification mode—is permanently recorded into the patient's sovereign audit trail.", bold_prefix="Immutable Audit Ledger:")
+    add_num_item("1.", "The doctor signs in using hospital affiliation and medical registration ID (e.g., MCI-2018-8842), then searches any registered patient or clicks '+ New ER Patient' to register an incoming patient on the spot.", bold_prefix="Verified Doctor Access & Patient Lookup:")
+    add_num_item("2.", "Clicking 'Request Access' sends a live 8-digit OTP to the patient's or guardian's registered email address.", bold_prefix="8-Digit Email OTP Permission:")
+    add_num_item("3.", "Entering the OTP unlocks full records in the browser with an active 15-minute (900-second) auto-lock countdown.", bold_prefix="15-Minute Auto-Lock Viewing Window:")
+    add_num_item("4.", "Every unlock event permanently writes the doctor's name, license ID, hospital, and timestamp into the patient's security audit ledger.", bold_prefix="Permanent Access Audit History:")
 
     add_heading_2("2.4 Highway Dead-Zone Resilience Architecture")
     add_p(
@@ -682,22 +678,24 @@ def build_report():
     # ==========================================
     add_heading_1("CHAPTER 3: TOOLS AND TECHNOLOGIES")
     
-    add_heading_2("3.1 Frontend Web Technologies")
-    add_bullet("Chosen for its declarative component model, concurrent rendering engine, and robust state management, facilitating instantaneous DOM reconciliation during critical trauma vitals rendering.", bold_prefix="React 18:")
-    add_bullet("Enforces strict type safety across clinical interfaces (PatientProfile, MedicalRecord, EmergencyContact, DrugConflict), eliminating runtime type coercion errors in mission-critical medical workflows.", bold_prefix="TypeScript:")
-    add_bullet("Next-generation frontend tooling providing sub-300ms hot-module replacement and ultra-optimized Rollup bundling, achieving production bundles under 750kB for rapid highway 2G/3G transmission.", bold_prefix="Vite 8:")
-    add_bullet("Utility-first CSS framework enabling high-contrast, clinical dark-mode interfaces (#090D16 background) adhering to Web Content Accessibility Guidelines (WCAG AAA) for outdoor daytime glare visibility.", bold_prefix="Tailwind CSS:")
-    add_bullet("High-clarity medical and navigational vector iconography for instantaneous visual identification by paramedics.", bold_prefix="Lucide React:")
-    add_bullet("Declarative SVG charting library powering longitudinal health trend visualizations for glycemic and blood pressure monitoring.", bold_prefix="Recharts:")
+    add_heading_2("3.1 Core Programming Languages & Web Technologies")
+    add_bullet("Core source language stack matching our official Copyright Form XIV deposit (236 paginated source pages across 37 files): TypeScript, SQL, HTML5, CSS, and JavaScript.", bold_prefix="Core Languages (TypeScript, SQL, HTML5, CSS, JS):")
+    add_bullet("Chosen for its declarative component model, concurrent rendering engine, and Context API state management, facilitating instantaneous DOM reconciliation during critical trauma vitals rendering.", bold_prefix="React 18:")
+    add_bullet("Enforces strict type safety across clinical interfaces (PatientProfile, MedicalRecord, EmergencyContact, DrugConflict), eliminating runtime type coercion errors in mission-critical medical workflows.", bold_prefix="TypeScript (~6.0):")
+    add_bullet("Next-generation frontend tooling providing sub-300ms hot-module replacement and ultra-optimized bundling for rapid highway mobile loading.", bold_prefix="Vite 8:")
+    add_bullet("Utility-first CSS framework enabling high-contrast, clinical dark-mode interfaces (#090D16 background) adhering to Web Content Accessibility Guidelines (WCAG AAA) for outdoor daytime glare visibility.", bold_prefix="Tailwind CSS 4:")
+    add_bullet("Relational Cloud PostgreSQL database (5 normalized tables with Row-Level Security), Real-Time Email 8-digit OTP authentication, and WebSocket Realtime sync—upgraded from an initial Node.js + SQLite prototype server.", bold_prefix="Supabase Cloud PostgreSQL & SQL:")
+    add_bullet("High-clarity medical iconography and declarative SVG charting powering longitudinal health trend visualizations for blood pressure, fasting glucose, and heart rate.", bold_prefix="Lucide React & Recharts:")
 
     add_heading_2("3.2 Native Web APIs Utilized")
-    add_num_item("1.", "Executes navigator.geolocation.getCurrentPosition() to capture real-time accident coordinates without external GPS SDKs.", bold_prefix="HTML5 Geolocation API:")
-    add_num_item("2.", "Provides hands-free auditory readout of medical vitals, allowing EMTs to prepare syringes and IV lines while listening.", bold_prefix="Web Speech API (SpeechSynthesis):")
-    add_num_item("3.", "Renders high-resolution (300 DPI) printable emergency smart cards, helmet decals, and lockscreen wallpapers directly in-browser.", bold_prefix="HTML5 Canvas 2D API:")
-    add_num_item("4.", "Provides persistent client-side data isolation and caching for offline dead-zone execution.", bold_prefix="Web Storage API (localStorage):")
+    add_num_item("1.", "Executes navigator.geolocation.getCurrentPosition() with BigDataCloud reverse geocoding and IP geolocation fallback to capture real-time accident coordinates.", bold_prefix="HTML5 Geolocation API:")
+    add_num_item("2.", "Uses MediaDevices.getUserMedia and native BarcodeDetector to scan physical QR cards directly from mobile cameras.", bold_prefix="Camera & BarcodeDetector API:")
+    add_num_item("3.", "Provides hands-free auditory readout of medical vitals (SpeechSynthesis) and pure mathematical emergency chimes (Web Audio API).", bold_prefix="Web Speech & Web Audio APIs:")
+    add_num_item("4.", "Renders high-resolution (300 DPI) printable emergency smart cards, helmet decals, and lockscreen wallpapers directly in-browser.", bold_prefix="HTML5 Canvas 2D API:")
+    add_num_item("5.", "Provides session-scoped authentication isolation (sessionStorage) alongside persistent client-side caching (localStorage) with QuotaExceededError protection for offline execution.", bold_prefix="Web Storage APIs (sessionStorage & localStorage):")
 
     add_heading_2("3.3 Regulatory & Healthcare Standards Compliance")
-    add_bullet("Designed to align with the National Health Authority (NHA) ecosystem, integrating 14-digit ABHA Health IDs and sovereign consent managers.", bold_prefix="Ayushman Bharat Digital Mission (ABDM):")
+    add_bullet("Designed around National Health Authority (NHA) consent artifact principles and standardized clinical record portability without requiring separate ABHA credentials during sign-in (patients authenticate cleanly via Registered Email + 8-digit OTP).", bold_prefix="Ayushman Bharat Digital Mission (ABDM) Alignment:")
     add_bullet("Diagnostic summaries and vitals exportable as structured Fast Healthcare Interoperability Resources (FHIR R4) JSON bundles.", bold_prefix="HL7 FHIR R4:")
     add_bullet("Full adherence to data minimization principles (processing only vital triage data publicly) and purpose limitation with mandatory consent logs.", bold_prefix="India Digital Personal Data Protection (DPDP) Act 2023:")
 
@@ -719,25 +717,25 @@ def build_report():
     add_bullet("Acquires real-time hardware GPS coordinates with reverse geocoding to city and state (e.g., Hyderabad, Telangana), enabling 1-tap WhatsApp SOS dispatch with live Google Maps coordinate hyperlinks.", bold_prefix="Incident Location Telemetry:")
     add_bullet("Includes a 'Copy EMT Handover' button that compiles an SBAR (Situation, Background, Assessment, Recommendation) structured trauma slip directly to the device clipboard for rapid hospital desk intake.", bold_prefix="SBAR Handover Generator:")
 
-    add_heading_2("4.2 Sovereign Citizen QR Card & Dynamic Multi-Format Studio (/dashboard)")
-    add_p("The patient dashboard provides complete sovereign control over the health identity. Key components include:")
-    add_bullet("Enforces strict single-vault data isolation under India DPDP Act §4 (Data Minimization & Purpose Limitation). Authenticated citizens only access their own private record, with legacy mock switcher buttons completely purged to prevent inadvertent cross-citizen exposure.", bold_prefix="DPDP Sovereign Patient Vault:")
-    add_bullet("Enables brand-new patients to self-register from scratch by capturing full clinical vitals, ICE guardian contacts, and registered email address, backed by real 8-digit OTP authentication via Supabase Gmail SMTP.", bold_prefix="Self-Registration & Real Email 2FA Gateway:")
-    add_bullet("Provides 1-click test presets for evaluation panels (e.g., Rahul Sharma B+, Priya Patel O+) to effortlessly demonstrate multi-patient onboarding and sovereign data separation.", bold_prefix="Quick Evaluator Profiles:")
-    add_bullet("Renders clean, standards-compliant SVG QR codes that dynamically regenerate in real-time as the citizen modifies their blood group, allergies, or emergency contacts.", bold_prefix="Dynamic SVG QR Generator:")
-    add_bullet("Enables 1-click generation of 300 DPI PNG cards across three physical form factors: (1) Wallet Smart Card, (2) Motorcyclist Helmet Decal, and (3) Smartphone Lockscreen Wallpaper.", bold_prefix="Multi-Format Card Exporter:")
-    add_bullet("Displays a comprehensive historical table logging every external scan, accessor license, hospital name, and timestamp.", bold_prefix="Immutable Access Audit Ledger:")
+    add_heading_2("4.2 Private Patient Health Vault & Printable QR Studio (/dashboard)")
+    add_p("The patient dashboard gives each user private control over their medical identity and safety cards. Key features include:")
+    add_bullet("Isolates each patient under India DPDP Act §4 so logged-in users view and edit only their own profile, with session-scoped authentication and persisted color themes.", bold_prefix="100% Private Patient Account:")
+    add_bullet("New users can register directly by entering blood group, allergies, guardian details, and registered email backed by 8-digit Email OTP verification.", bold_prefix="Quick Sign-Up & Family Contacts:")
+    add_bullet("Logs blood pressure, fasting sugar, and heart rate onto interactive Recharts graphs while calculating deltas and health alerts.", bold_prefix="Live Vitals Tracking & Trends:")
+    add_bullet("Draws clean QR codes linked to /emergency/RQV-XXXX so physical cards never need reprinting when contacts or allergies change.", bold_prefix="Dynamic Vector QR Card:")
+    add_bullet("Exports 1-click printable PNGs across 5 high-visibility color palettes in three sizes: (1) Wallet Card, (2) Helmet Sticker, and (3) Phone Lockscreen.", bold_prefix="Printable Card & Sticker Studio:")
+    add_bullet("Displays all uploaded doctor prescriptions (both digital ℞ slips and attached image/PDF files) alongside the permanent access audit log.", bold_prefix="Prescription Attachment Sync & Audit Log:")
 
-    add_heading_2("4.3 Physician Portal with MCI Credential Guard (/doctor)")
-    add_p("Restricted to verified medical staff, the Doctor Portal features:")
-    add_bullet("Verification against registered medical practitioner databases (e.g., MCI-2018-8842).", bold_prefix="MCI License Validation:")
-    add_bullet("Dispatches dynamic 8-digit OTP via Supabase Auth & Gmail SMTP to the patient's registered email, unlocking a 15-minute countdown decryption session.", bold_prefix="Two-Factor Consent Handshake:")
-    add_bullet("Category-smart record viewer providing dual modalities: (1) DICOM PACS radiology viewer with contrast inversion and 3x zoom for CT/X-Ray scans, and (2) Official Electronic Prescription Slip (℞) featuring Apollo hospital letterhead, doctor registration number, Rx badge, and digital cryptographic signature.", bold_prefix="PACS Radiology Workstation & Digital ℞ Slips:")
+    add_heading_2("4.3 Doctor Portal, Multi-Patient ER Intake & Scan Viewer (/doctor)")
+    add_p("Restricted to verified doctors, the Doctor Portal handles multi-patient emergency care:")
+    add_bullet("Doctors sign in with medical registration credentials (e.g., MCI-2018-8842), look up any registered patient, or add walk-in crash victims via '+ New ER Patient' without logging out.", bold_prefix="MCI Login, Patient Search & New ER Intake:")
+    add_bullet("Dispatches an 8-digit Email OTP to the patient's or guardian's inbox, opening a timed 15-minute access window.", bold_prefix="2FA Email OTP Unlock:")
+    add_bullet("Doctors write digital ℞ prescriptions, optionally attach X-ray/lab scan images or PDFs right inside the same record, and preview any attachment with zoom and contrast-invert controls on both Doctor and Patient sides.", bold_prefix="Digital ℞ Slips, Attached Scans & Contrast Viewer:")
 
-    add_heading_2("4.4 Clinical Decision Support System (CDSS) Drug-Allergy Safety Engine")
+    add_heading_2("4.4 Automatic Medicine & MRI Safety Checker (CDSS)")
     add_p(
-        "A standout engineering capability is the active CDSS safety rule engine integrated into the physician's prescription workflow. As the doctor types "
-        "a prescription or clinical note, the engine performs continuous lexical and pharmacological parsing across documented patient contraindications:"
+        "Built directly into the doctor's prescription form, our real-time Clinical Decision Support System checks every medicine or scan typed against "
+        "the patient's allergies and implanted medical devices:"
     )
 
     # CDSS Table
@@ -865,16 +863,16 @@ def build_report():
 
     add_heading_2("6.1 Conclusion and Societal Impact")
     add_p(
-        "ResQVault successfully bridges the fatal technological chasm between roadside trauma accidents and institutional hospital emergency wards. "
-        "By pioneering a Dual-Tier cryptographic paradigm, the platform completely eliminates the Golden Hour bottleneck—delivering vital blood group "
-        "and allergy data in under 2 seconds without captive app barriers—while preserving sovereign constitutional privacy over longitudinal medical histories. "
-        "The project delivers a production-grade, mathematically sound, and regulatory-aligned solution capable of substantially mitigating preventable road "
-        "traffic fatalities across India's national highways."
+        "ResQVault bridges the gap between roadside accident emergencies and hospital emergency rooms. "
+        "Using its Two-Layer Data Split, it gives first responders vital Blood Group, allergy, and family phone info in under 2 seconds without any app download or password, "
+        "while locking confidential surgery summaries and diagnostic scans behind verified doctor login and 8-digit patient Email OTP consent. "
+        "Built in alignment with HL7 FHIR R4 and India's DPDP Act 2023, the project delivers a practical system to prevent Golden Hour delays and prescription errors on Indian highways. "
+        "Furthermore, the complete source code corpus (TypeScript, SQL, HTML, CSS, JavaScript) has been officially filed for intellectual property protection with the Government of India Copyright Office under Form XIV."
     )
 
     add_heading_2("6.2 Future Enhancements")
-    add_p("The future research and technological roadmap for ResQVault includes:")
-    add_num_item("1.", "Integrating with the National Health Authority's Unified Health Interface (UHI) for automatic consent artifact synchronization across all empanelled hospital registries nationwide.", bold_prefix="Direct ABDM Production Gateway:")
+    add_p("The future roadmap for ResQVault includes:")
+    add_num_item("1.", "Integrating directly with national hospital interoperability APIs so patient records sync seamlessly between partner trauma centers.", bold_prefix="National Hospital Network API Sync:")
     add_num_item("2.", "Pairing the web platform with smart helmet accelerometers to automatically dispatch emergency beacons upon impact detection exceeding 20G force thresholds.", bold_prefix="Hardware BLE Crash Sensor Integration:")
     add_num_item("3.", "Embedding ResQVault tokens into government driving licenses and vehicle registration plates for instant tap-to-read trauma resolution.", bold_prefix="Near-Field Communication (NFC) Physical Tokens:")
     add_num_item("4.", "Incorporating machine learning models to predict internal occult hemorrhage risks based on real-time vital signs and crash velocity telemetry.", bold_prefix="AI-Powered Hemodynamic Triage Indexing:")
@@ -918,21 +916,25 @@ def build_report():
     add_p("This project has been systematically designed and evaluated against the Chitkara University ETE External Evaluation Rubrics (Total: 60 Marks):")
     add_bullet("Comprehensive problem formulation on trauma Golden Hour, deep technical command over dual-tier cryptographic models, and clear justification of zero-login public layers.", bold_prefix="Component 1: Presentation & Viva-Voce (20 Marks) —")
     add_bullet("Full adherence to university report format, 16pt/14pt/12pt Times New Roman specifications, structured chapters, complete academic declarations, and verified empirical benchmarks.", bold_prefix="Component 2: File Work & Documentation (20 Marks) —")
-    add_bullet("100% functional, stable live prototype, roadside trauma QR scanner, CDSS safety interception engine, 108 ambulance dispatch console, and highway dead-zone offline resilience.", bold_prefix="Component 3: Demonstration & Artifact (20 Marks) —")
+    add_bullet("100% functional, stable live prototype, roadside trauma QR scanner, CDSS drug & MRI safety checker, Doctor portal with attachment sync & new ER intake, and highway dead-zone offline resilience.", bold_prefix="Component 3: Demonstration & Artifact (20 Marks) —")
 
     add_heading_2("Appendix B: Source Code File Structure")
     code_struct = (
         "resqvault-platform/\n"
         "├── src/\n"
-        "│   ├── components/         # ResQNavbar, OfflineModeBanner, AuthModal, QRCodeCanvas\n"
-        "│   ├── context/            # AppContext.tsx (Global State, LocalStorage Sync, Patient Registry)\n"
-        "│   ├── data/               # mockData.ts (Seeded Clinical Personas, Doctor Registry, Logs)\n"
+        "│   ├── components/         # ResQNavbar, AuthModal, ToastNotification, QRCodeCanvas\n"
+        "│   ├── context/            # AppContext.tsx (Global State, sessionStorage Auth, Cloud Sync)\n"
+        "│   ├── data/               # mockData.ts (Baseline Clinical Personas & Logs)\n"
+        "│   ├── lib/                # supabase.ts, api.ts (Cloud PostgreSQL, Realtime & 8-digit OTP)\n"
         "│   ├── pages/              # LandingPage, EmergencyTriagePage, PatientDashboardPage,\n"
-        "│   │                       # DoctorPortalPage, AmbulanceDispatchPage, EmergencySimulatorPage,\n"
-        "│   │                       # QRScannerPage, ArchitectureSecurityPage\n"
+        "│   │                       # DoctorPortalPage, EmergencySimulatorPage, QRScannerPage,\n"
+        "│   │                       # ArchitectureSecurityPage\n"
         "│   ├── types/              # index.ts (TypeScript Clinical Domain Contracts)\n"
-        "│   └── utils/              # cardImageGenerator.ts, soundEffects.ts, fhirExport.ts\n"
-        "├── package.json            # React 18, Vite 8, Lucide React, Recharts, Tailwind CSS\n"
+        "│   └── utils/              # cardImageGenerator.ts, soundEffects.ts, fhirExport.ts, fileUpload.ts\n"
+        "├── supabase/\n"
+        "│   └── schema.sql          # 5 Normalized PostgreSQL Tables + RLS Policies\n"
+        "├── server/                 # Phase-1 Local Node.js + SQLite Prototype (server.cjs)\n"
+        "├── package.json            # React 18, TypeScript, Vite 8, Supabase, Recharts, Tailwind CSS 4\n"
         "└── vite.config.ts          # Build Optimization & Code Splitting Configuration"
     )
     p_code = doc.add_paragraph()

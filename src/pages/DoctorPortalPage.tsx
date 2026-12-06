@@ -49,7 +49,8 @@ export default function DoctorPortalPage() {
     addAccessLog,
     isDoctorAuthenticated,
     loginDoctor,
-    logoutDoctor
+    logoutDoctor,
+    createNewPatient
   } = useApp()
 
   // In-page Doctor Login form state (Empty by default for realistic production entry)
@@ -62,8 +63,21 @@ export default function DoctorPortalPage() {
   const [activeCaseId, setActiveCaseId] = useState('RQV-8821')
   const currentPatient = getPatientById(activeCaseId)
 
+  // ER New Patient Intake modal state (Doctor registers arriving patient)
+  const [showRegisterPatientModal, setShowRegisterPatientModal] = useState(false)
+  const [erName, setErName] = useState('')
+  const [erAge, setErAge] = useState(28)
+  const [erGender, setErGender] = useState<'Male' | 'Female' | 'Other'>('Male')
+  const [erBlood, setErBlood] = useState<'A+' | 'A-' | 'B+' | 'B-' | 'AB+' | 'AB-' | 'O+' | 'O-'>('O+')
+  const [erEmail, setErEmail] = useState('')
+  const [erPhone, setErPhone] = useState('')
+  const [erAllergies, setErAllergies] = useState('')
+  const [erConditions, setErConditions] = useState('')
+  const [erGuardianName, setErGuardianName] = useState('')
+  const [erGuardianPhone, setErGuardianPhone] = useState('')
+  const [erGuardianEmail, setErGuardianEmail] = useState('')
+
   const [isOtpRequested, setIsOtpRequested] = useState(false)
-  const [generatedOtp, setGeneratedOtp] = useState('')
   const [enteredOtp, setEnteredOtp] = useState('')
   const [isConsentVerified, setIsConsentVerified] = useState(false)
   const [otpError, setOtpError] = useState('')
@@ -167,6 +181,21 @@ export default function DoctorPortalPage() {
       }
     }
 
+    if (text.includes('mri') || text.includes('magnetic resonance')) {
+      const hasPacemaker = (currentPatient.chronicConditions || []).some(c =>
+        c.toLowerCase().includes('pacemaker')
+      )
+      if (hasPacemaker) {
+        setDetectedConflict({
+          drug: 'MRI Diagnostic Imaging',
+          severity: 'LETHAL',
+          matchedReason: 'Patient has an implanted Cardiac Pacemaker — MRI magnetic field risks fatal heating & pacing failure.',
+          safeAlternative: 'Non-Contrast CT Scan or Bedside Ultrasound (USG)'
+        })
+        return
+      }
+    }
+
     setDetectedConflict(null)
   }, [prescribedDrugInput, recordNotes, recordTitle, currentPatient])
 
@@ -197,13 +226,51 @@ export default function DoctorPortalPage() {
       currentPatient.emergencyContacts?.[0]?.email ||
       currentPatient.email ||
       'varunsaini1410@gmail.com'
-    const resp = await requestOtpFromBackend(currentPatient.id, targetEmail)
-    if (resp && resp.simulatedOtp) {
-      setGeneratedOtp(resp.simulatedOtp)
-    } else {
-      const code = Math.floor(100000 + Math.random() * 900000).toString()
-      setGeneratedOtp(code)
-    }
+    await requestOtpFromBackend(currentPatient.id, targetEmail)
+  }
+
+  const handleCreateErPatient = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!erName.trim() || !erEmail.trim() || !erGuardianPhone.trim()) return
+    const created = createNewPatient(
+      {
+        name: erName.trim(),
+        age: Number(erAge) || 28,
+        gender: erGender,
+        bloodGroup: erBlood,
+        organDonor: false,
+        criticalAllergies: erAllergies ? erAllergies.split(',').map(s => s.trim()).filter(Boolean) : [],
+        chronicConditions: erConditions ? erConditions.split(',').map(s => s.trim()).filter(Boolean) : [],
+        currentMedications: [],
+        emergencyContacts: [
+          {
+            id: `c-${Date.now()}`,
+            name: erGuardianName.trim() || 'Emergency Contact',
+            relationship: 'Guardian',
+            phone: erGuardianPhone.trim(),
+            email: erGuardianEmail.trim() || erEmail.trim(),
+            isPrimary: true
+          }
+        ],
+        email: erEmail.trim(),
+        phone: erPhone.trim() || erGuardianPhone.trim()
+      },
+      { preserveSession: true }
+    )
+    setActiveCaseId(created.id)
+    setSearchQuery(created.id)
+    setIsConsentVerified(true)
+    setSessionSeconds(900)
+    setShowRegisterPatientModal(false)
+    setErName('')
+    setErEmail('')
+    setErPhone('')
+    setErAllergies('')
+    setErConditions('')
+    setErGuardianName('')
+    setErGuardianPhone('')
+    setErGuardianEmail('')
+    playAuthSuccessSound()
   }
 
   const handleResendOtp = async () => {
@@ -528,9 +595,18 @@ export default function DoctorPortalPage() {
         <div className="space-y-6">
           {/* Patient Lookup Card */}
           <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-5 shadow-lg space-y-4">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
-              <Search size={16} className="text-indigo-400" /> Patient Record Lookup
-            </h2>
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
+                <Search size={16} className="text-indigo-400" /> Patient Lookup
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShowRegisterPatientModal(true)}
+                className="px-2.5 py-1 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/40 rounded-lg text-[11px] font-bold flex items-center gap-1 transition"
+              >
+                <PlusCircle size={12} /> New ER Patient
+              </button>
+            </div>
 
             <div className="space-y-2">
               <label className="text-xs text-slate-400">Search by Patient ID, Name, or Email</label>
@@ -558,13 +634,13 @@ export default function DoctorPortalPage() {
               </div>
             </div>
 
-            {/* ER Patient Selector */}
+            {/* Registered ER Patients Selector */}
             <div className="space-y-1.5 pt-1">
               <span className="text-[11px] text-slate-300 block font-semibold">
-                ER Admitted / Registered Patients (Select Case):
+                Registered Hospital Patients ({allPatients.length}):
               </span>
               <div className="flex flex-wrap gap-1.5">
-                {allPatients.slice(0, 2).map(p => (
+                {allPatients.map(p => (
                   <button
                     key={p.id}
                     onClick={() => {
@@ -582,7 +658,7 @@ export default function DoctorPortalPage() {
                 ))}
               </div>
               <p className="text-[10px] text-slate-500 leading-snug">
-                Doctors can search & consult any registered patient arriving in the ER (unlike Patient Profile, which stays locked to 1 user).
+                Doctors can search any registered patient or click <strong>+ New ER Patient</strong> when an unregistered victim arrives.
               </p>
             </div>
           </div>
@@ -657,30 +733,30 @@ export default function DoctorPortalPage() {
                     <KeyRound size={17} /> Request 2FA Consent OTP
                   </button>
                   <p className="text-[11px] text-slate-500">
-                    8-digit dynamic OTP will be dispatched to patient / guardian mobile via National Health Authority Gateway.
+                    8-digit verification OTP will be sent to the patient / guardian email address.
                   </p>
                 </div>
               ) : (
                 <form onSubmit={handleVerifyOtp} className="max-w-md mx-auto space-y-4">
-                  {/* Guardian 2FA SMS/Email Verification Card */}
+                  {/* Guardian 2FA Email Verification Card */}
                   <div className="p-4 rounded-2xl bg-slate-950 border border-emerald-500/40 text-left space-y-2.5 shadow-inner">
                     <div className="flex items-center justify-between">
                       <span className="text-[11px] font-mono text-emerald-400 font-bold flex items-center gap-1.5">
-                        <Smartphone size={13} className="text-emerald-400" /> ABDM Consent Gateway • Real-Time 2FA OTP Dispatched
+                        <Smartphone size={13} className="text-emerald-400" /> 2FA Email Consent • OTP Dispatched
                       </span>
                       <span className="text-[10px] font-mono text-emerald-300 bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-800">
-                        Active 300s
+                        OTP Sent
                       </span>
                     </div>
                     <div className="bg-slate-900/90 p-3.5 rounded-xl border border-slate-800 text-xs text-slate-200 leading-relaxed space-y-1">
                       <p>
-                        A dynamic consent OTP has been transmitted in real-time to the patient's registered guardian:
+                        A real-time consent OTP has been sent to the patient's registered guardian email:
                       </p>
                       <p className="font-mono text-emerald-400 font-bold">
-                        📧 {currentPatient.emergencyContacts?.[0]?.email || 'varunsaini1410@gmail.com'}
+                        📧 {currentPatient.emergencyContacts?.[0]?.email || currentPatient.email || 'varunsaini1410@gmail.com'}
                       </p>
                       <p className="text-[11px] text-slate-400 italic pt-1">
-                        Please ask the patient or guardian for the code received on their device to complete decryption.
+                        Ask the patient or guardian for the code received in their email inbox to unlock history for 15 minutes.
                       </p>
                     </div>
                   </div>
@@ -688,14 +764,14 @@ export default function DoctorPortalPage() {
                   <div className="space-y-1.5 text-left">
                     <label className="text-xs text-slate-300 font-bold flex items-center justify-between">
                       <span>Enter Consent Code:</span>
-                      <span className="text-[10px] font-mono text-slate-500">HMAC SHA-256 Verified</span>
+                      <span className="text-[10px] font-mono text-slate-500">8-Digit Email OTP</span>
                     </label>
                     <input
                       type="text"
                       maxLength={12}
                       value={enteredOtp}
                       onChange={e => setEnteredOtp(e.target.value.replace(/[^0-9a-zA-Z]/g, ''))}
-                      placeholder="e.g. 86076312"
+                      placeholder="Enter code from email"
                       className="w-full text-center text-2xl tracking-[0.25em] font-mono font-bold bg-slate-950 border border-indigo-500/60 rounded-xl py-3 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-inner"
                       autoFocus
                     />
@@ -714,24 +790,13 @@ export default function DoctorPortalPage() {
                     {otpError && <p className="text-xs text-red-400 font-medium">{otpError}</p>}
                   </div>
 
-                  <div className="flex gap-2.5">
-                    <button
-                      type="button"
-                      onClick={() => setEnteredOtp(generatedOtp || '482910')}
-                      className="w-2/5 py-2.5 text-xs bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 rounded-xl font-bold flex items-center justify-center gap-1.5 transition active:scale-95"
-                      title="Viva / Demo quick-fill key"
-                    >
-                      <Sparkles size={13} className="text-amber-400" />
-                      <span>Demo Fill</span>
-                    </button>
-                    <button
-                      type="submit"
-                      className="w-3/5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/30 transition active:scale-95"
-                    >
-                      <Unlock size={15} />
-                      <span>Verify & Decrypt Records</span>
-                    </button>
-                  </div>
+                  <button
+                    type="submit"
+                    className="w-full py-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/30 transition active:scale-95"
+                  >
+                    <Unlock size={15} />
+                    <span>Verify & Decrypt Records</span>
+                  </button>
                 </form>
               )}
             </div>
@@ -771,10 +836,15 @@ export default function DoctorPortalPage() {
                     >
                       <div className="flex items-start justify-between">
                         <div>
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-2 flex-wrap">
                             <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
                               {rec.category.replace('_', ' ')}
                             </span>
+                            {rec.fileUrl && rec.fileUrl !== '#' && (
+                              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-semibold flex items-center gap-1">
+                                <Paperclip size={10} /> Attachment
+                              </span>
+                            )}
                             <span className="text-xs text-slate-400 font-mono">{rec.date}</span>
                           </div>
                           <h4 className="text-base font-bold text-white mt-1.5">{rec.title}</h4>
@@ -1180,6 +1250,54 @@ export default function DoctorPortalPage() {
                   </div>
                 </div>
 
+                {/* Attached Scan / Document on Prescription if uploaded */}
+                {previewRecord.fileUrl && previewRecord.fileUrl !== '#' && (
+                  <div className="space-y-2 pt-2 border-t border-slate-800/80">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-bold text-indigo-300 flex items-center gap-1.5">
+                        <Paperclip size={13} /> Attached Scan / Document
+                      </span>
+                      {!previewRecord.fileUrl.startsWith('data:application/pdf') && (
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setInvertContrast(!invertContrast)}
+                            className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-[11px] font-semibold"
+                          >
+                            Invert: {invertContrast ? 'ON' : 'OFF'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setZoomLevel(prev => (prev === 1 ? 1.25 : 1))}
+                            className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-[11px] font-semibold"
+                          >
+                            Zoom {zoomLevel}x
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                    <div className="p-2.5 rounded-xl bg-slate-900 border border-slate-800 overflow-hidden flex items-center justify-center">
+                      {previewRecord.fileUrl.startsWith('data:application/pdf') ? (
+                        <iframe
+                          src={previewRecord.fileUrl}
+                          title="Attached Prescription Document"
+                          className="w-full h-72 rounded-lg bg-white"
+                        />
+                      ) : (
+                        <img
+                          src={previewRecord.fileUrl}
+                          alt="Attached Prescription Document"
+                          className="max-h-72 w-full object-contain rounded-lg transition-all duration-300"
+                          style={{
+                            transform: `scale(${zoomLevel})`,
+                            filter: invertContrast ? 'invert(1) hue-rotate(180deg)' : 'none'
+                          }}
+                        />
+                      )}
+                    </div>
+                  </div>
+                )}
+
                 {/* Official Electronic Verification Stamp */}
                 <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
                   <span className="flex items-center gap-1.5 text-emerald-400 font-medium text-[11px]">
@@ -1270,6 +1388,164 @@ export default function DoctorPortalPage() {
                 Close Viewer
               </button>
             </div>
+          </div>
+        </div>
+      )}
+      {/* ER New Patient Intake Modal (Doctor registers arriving patient) */}
+      {showRegisterPatientModal && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div>
+                <h3 className="text-base font-bold text-white flex items-center gap-2">
+                  <PlusCircle size={18} className="text-emerald-400" /> Register New ER Patient
+                </h3>
+                <p className="text-[11px] text-slate-400">
+                  Creates a new ResQVault Patient ID for an unregistered arriving patient and opens their clinical chart.
+                </p>
+              </div>
+              <button onClick={() => setShowRegisterPatientModal(false)} className="text-slate-400 hover:text-white">
+                <X size={18} />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateErPatient} className="space-y-3 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="text-slate-300 font-semibold">Patient Full Name *</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Rohan Verma"
+                    value={erName}
+                    onChange={e => setErName(e.target.value)}
+                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-slate-300 font-semibold">Patient Email *</label>
+                  <input
+                    type="email"
+                    required
+                    placeholder="patient@example.com"
+                    value={erEmail}
+                    onChange={e => setErEmail(e.target.value)}
+                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white font-mono"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2">
+                <div className="space-y-1">
+                  <label className="text-slate-300 font-semibold">Age</label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={130}
+                    value={erAge}
+                    onChange={e => setErAge(Number(e.target.value))}
+                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-slate-300 font-semibold">Gender</label>
+                  <select
+                    value={erGender}
+                    onChange={e => setErGender(e.target.value as any)}
+                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white"
+                  >
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+                <div className="space-y-1">
+                  <label className="text-slate-300 font-semibold">Blood Group</label>
+                  <select
+                    value={erBlood}
+                    onChange={e => setErBlood(e.target.value as any)}
+                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white"
+                  >
+                    {['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map(bg => (
+                      <option key={bg} value={bg}>{bg}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="text-slate-300 font-semibold">Critical Allergies (comma-separated)</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Penicillin, Sulfa"
+                    value={erAllergies}
+                    onChange={e => setErAllergies(e.target.value)}
+                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-slate-300 font-semibold">Chronic Conditions / Implants</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Cardiac Pacemaker, Asthma"
+                    value={erConditions}
+                    onChange={e => setErConditions(e.target.value)}
+                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-slate-800">
+                <div className="space-y-1">
+                  <label className="text-slate-300 font-semibold">Guardian Name</label>
+                  <input
+                    type="text"
+                    placeholder="Family Name"
+                    value={erGuardianName}
+                    onChange={e => setErGuardianName(e.target.value)}
+                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-white"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-slate-300 font-semibold">Guardian Phone *</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="+91..."
+                    value={erGuardianPhone}
+                    onChange={e => setErGuardianPhone(e.target.value)}
+                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-white font-mono"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-slate-300 font-semibold">Guardian Email</label>
+                  <input
+                    type="email"
+                    placeholder="guardian@email.com"
+                    value={erGuardianEmail}
+                    onChange={e => setErGuardianEmail(e.target.value)}
+                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-white font-mono"
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowRegisterPatientModal(false)}
+                  className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl font-semibold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-bold"
+                >
+                  Register & Open Chart
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}
