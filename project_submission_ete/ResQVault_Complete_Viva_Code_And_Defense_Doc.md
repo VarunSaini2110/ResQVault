@@ -1,5 +1,5 @@
 # ResQVault — Complete Teammate Guide, Live Demo Playbook & Viva Defense
-**Chitkara University • CSE • COOP-I (`22CS411`) • Mentor Code:** `CET1002509`  
+**Chitkara University • CSE • COOP-I (`22CS411`) • Mentor:** Dr. Ashish Kumar (`CET1002509`)  
 **Team:** Varun Saini (`2310992319`), Rashmika Sharma (`2310990863`), Utkarsh Rohilla (`2310992313`), Bhumika Chopra (`2310991555`)  
 **Live Website:** `https://res-q-vault.vercel.app`
 

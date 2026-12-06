@@ -263,7 +263,7 @@ def build_report():
     r.bold = True
     r.font.name = 'Times New Roman'
     r.font.size = Pt(12)
-    r_r2 = p_r.add_run("Faculty Mentor\nMentor Code: CET1002509\nAssistant Professor\nDept. of CSE, CUIET")
+    r_r2 = p_r.add_run("Dr. Ashish Kumar\nMentor Code: CET1002509\nAssistant Professor\nDept. of CSE, CUIET")
     r_r2.font.name = 'Times New Roman'
     r_r2.font.size = Pt(12)
 
@@ -294,7 +294,7 @@ def build_report():
         'We, the undersigned candidates, hereby declare that the project report entitled "ResQVault: Dual-Tier Emergency Health Identity and Trauma Medical Record Platform", '
         'submitted in partial fulfilment of the requirements for the award of the degree of Bachelor of Engineering (Computer Science and Engineering) at the '
         'Chitkara University Institute of Engineering and Technology, Chitkara University, Punjab, India, is an authentic record of the work carried out by our team '
-        'under the guidance and supervision of Faculty Mentor (Mentor Code: CET1002509).'
+        'under the guidance and supervision of Dr. Ashish Kumar (Mentor Code: CET1002509).'
     )
     add_p(
         'We further declare that the work presented in this project report is original and has been carried out collectively by all the team members. '
@@ -360,7 +360,7 @@ def build_report():
     p_sig.paragraph_format.line_spacing = 1.5
     r_sig = p_sig.add_run(
         "____________________________________\n"
-        "Faculty Mentor (Mentor Code: CET1002509)\n"
+        "Dr. Ashish Kumar (Mentor Code: CET1002509)\n"
         "Assistant Professor\n"
         "Department of Computer Science and Engineering\n"
         "Chitkara University Institute of Engineering and Technology\n"
@@ -377,7 +377,7 @@ def build_report():
     # ==========================================
     add_heading_1("ACKNOWLEDGEMENT", center=True)
     add_p(
-        "We express our deepest gratitude and profound respect to our project supervisor, Faculty Mentor (Mentor Code: CET1002509), "
+        "We express our deepest gratitude and profound respect to our project supervisor, Dr. Ashish Kumar (Mentor Code: CET1002509), "
         "Department of Computer Science and Engineering, Chitkara University Institute of Engineering and Technology, for invaluable guidance, "
         "constructive criticism, and constant encouragement throughout the ideation, architectural design, and implementation of ResQVault."
     )
